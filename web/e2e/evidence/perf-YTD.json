@@ -1,0 +1,249 @@
+{
+  "success": true,
+  "period": "YTD",
+  "snapshots": [
+    {
+      "date": "2026-01-01",
+      "value": 148777.07,
+      "cost_basis": 79943.95,
+      "net_deposits": 73731.44,
+      "cash_balance": 2701.99,
+      "holdings": null
+    },
+    {
+      "date": "2026-01-08",
+      "value": 149080.05,
+      "cost_basis": 81266.83,
+      "net_deposits": 73731.44,
+      "cash_balance": 1150.29,
+      "holdings": null
+    },
+    {
+      "date": "2026-01-15",
+      "value": 149292.02,
+      "cost_basis": 81266.83,
+      "net_deposits": 73731.44,
+      "cash_balance": 1267.91,
+      "holdings": null
+    },
+    {
+      "date": "2026-01-22",
+      "value": 149155.63,
+      "cost_basis": 81266.83,
+      "net_deposits": 73731.44,
+      "cash_balance": 1277.81,
+      "holdings": null
+    },
+    {
+      "date": "2026-01-30",
+      "value": 148232.1,
+      "cost_basis": 82167.03,
+      "net_deposits": 73731.44,
+      "cash_balance": 1405.95,
+      "holdings": null
+    },
+    {
+      "date": "2026-02-06",
+      "value": 149495.24,
+      "cost_basis": 83121.03,
+      "net_deposits": 73731.44,
+      "cash_balance": 718.97,
+      "holdings": null
+    },
+    {
+      "date": "2026-02-13",
+      "value": 149204.14,
+      "cost_basis": 83121.03,
+      "net_deposits": 73731.44,
+      "cash_balance": 797.58,
+      "holdings": null
+    },
+    {
+      "date": "2026-02-20",
+      "value": 149498.95,
+      "cost_basis": 83121.03,
+      "net_deposits": 73731.44,
+      "cash_balance": 815.2,
+      "holdings": null
+    },
+    {
+      "date": "2026-02-27",
+      "value": 143210.24,
+      "cost_basis": 83121.03,
+      "net_deposits": 73731.44,
+      "cash_balance": 902.82,
+      "holdings": null
+    },
+    {
+      "date": "2026-03-06",
+      "value": 143375.62,
+      "cost_basis": 83121.03,
+      "net_deposits": 73731.44,
+      "cash_balance": 1089.67,
+      "holdings": null
+    },
+    {
+      "date": "2026-03-13",
+      "value": 147347.98,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 3386.19,
+      "holdings": null
+    },
+    {
+      "date": "2026-03-20",
+      "value": 147764.8,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 3422.43,
+      "holdings": null
+    },
+    {
+      "date": "2026-03-27",
+      "value": 148286.03,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 3515.51,
+      "holdings": null
+    },
+    {
+      "date": "2026-04-06",
+      "value": 141922.25,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 3800.87,
+      "holdings": null
+    },
+    {
+      "date": "2026-04-15",
+      "value": 141432.55,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 3945.3,
+      "holdings": null
+    },
+    {
+      "date": "2026-04-23",
+      "value": 141110.21,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 3963.34,
+      "holdings": null
+    },
+    {
+      "date": "2026-04-30",
+      "value": 151138.95,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 4109.23,
+      "holdings": null
+    },
+    {
+      "date": "2026-05-07",
+      "value": 151262.61,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 4364.18,
+      "holdings": null
+    },
+    {
+      "date": "2026-05-31",
+      "value": 158983.71,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 4431.02,
+      "holdings": null
+    },
+    {
+      "date": "2026-07-01",
+      "value": 153211.58,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 4431.02,
+      "holdings": null
+    },
+    {
+      "date": "2026-07-09",
+      "value": 153065.32,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 4431.02,
+      "holdings": null
+    },
+    {
+      "date": "2026-07-31",
+      "value": 150234.64,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 4431.02,
+      "holdings": null
+    },
+    {
+      "date": "2026-08-18",
+      "value": 141579.91,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 4431.02,
+      "holdings": null
+    },
+    {
+      "date": "2026-08-25",
+      "value": 141579.91,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 4431.02,
+      "holdings": null
+    },
+    {
+      "date": "2026-09-04",
+      "value": 143458.73,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 4431.02,
+      "holdings": null
+    },
+    {
+      "date": "2026-09-13",
+      "value": 143458.73,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 4431.02,
+      "holdings": null
+    },
+    {
+      "date": "2026-09-20",
+      "value": 143458.73,
+      "cost_basis": 85091.62,
+      "net_deposits": 78017.9,
+      "cash_balance": 4431.02,
+      "holdings": null
+    },
+    {
+      "date": "2026-09-21",
+      "value": 199234.45,
+      "cost_basis": 99340.07,
+      "net_deposits": 78017.9,
+      "cash_balance": 4431.02,
+      "holdings": null
+    }
+  ],
+  "total_return": 50457.38,
+  "total_return_pct": 33.91,
+  "twr_pct": 30.02,
+  "mwr_pct": 30.39,
+  "cagr_pct": 43.95,
+  "best_day": {
+    "date": "2026-09-21",
+    "return_pct": 38.88
+  },
+  "worst_day": {
+    "date": "2026-08-18",
+    "return_pct": -5.76
+  },
+  "error": null,
+  "data_source": "snapshots",
+  "data_quality_flag": "OK",
+  "return_methodology": "twr",
+  "spike_detected": true,
+  "locf_count": 0
+}

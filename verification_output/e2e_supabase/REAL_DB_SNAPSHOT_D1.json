@@ -1,0 +1,65 @@
+{
+  "captured_at": "2026-11-25T22:35:35.073386+00:00",
+  "container": "supabase_db_StockerPro",
+  "method": "ordered-copy-to-stdout",
+  "tables": [
+    "auth.users",
+    "public.users",
+    "public.watchlists",
+    "public.watchlist_items",
+    "public.securities",
+    "public.quotes",
+    "public.companies",
+    "public.cdr_ratio_registry",
+    "public.sequences"
+  ],
+  "details": {
+    "auth.users": {
+      "rows": 3,
+      "bytes": 1888,
+      "sha256": "ecfbb0d56904a6c8ae3c290870703f040c7c388899d85ca3295ad3aaa286fb81"
+    },
+    "public.users": {
+      "rows": 5,
+      "bytes": 958,
+      "sha256": "769b4a74bc14949d68fbe088fe79ad506784bad7d137100674803511843aa1bb"
+    },
+    "public.watchlists": {
+      "rows": 5,
+      "bytes": 479,
+      "sha256": "f1de8a48b435a6655891f5f9697b98d86b9653de98514a2f2f238b9e2de740bd"
+    },
+    "public.watchlist_items": {
+      "rows": 84,
+      "bytes": 7528,
+      "sha256": "e70d8fdc953ada45408e8e35067a1b885b7fc703169bd9000494019c0b0e2ab8"
+    },
+    "public.securities": {
+      "rows": 3162,
+      "bytes": 367229,
+      "sha256": "9c10481ee1f1d232b4b3949f0b701303bb1e8d0b693b12294e56b87ec7d35676"
+    },
+    "public.quotes": {
+      "rows": 189,
+      "bytes": 19992,
+      "sha256": "624852c571fdb318b1d4e6aa19e831531ad7987be2385fa6177f5f9a5ac6dbf9"
+    },
+    "public.companies": {
+      "rows": 3161,
+      "bytes": 4195656,
+      "sha256": "6bf666a7bd9a29d2f102a26e56da5f34b8e94e06db9a3edc4b5f640c49a5390e"
+    },
+    "public.cdr_ratio_registry": {
+      "rows": 1,
+      "bytes": 87,
+      "sha256": "6278abcf13ef387789fe0c0e838c7c824979d7fe2595a5003a498916708104b3"
+    },
+    "public.sequences": {
+      "rows": 3,
+      "bytes": 86,
+      "sha256": "8d600319bd706a465b3b07c1d1c41f479bf246ca3fbeddc6ca87a26fc02ff108"
+    }
+  },
+  "bytes": 4594060,
+  "sha256": "88d81a8679595ac55d3a2e21dd2ee6a3d0a58092f94ef9e4da51c199c4236431"
+}

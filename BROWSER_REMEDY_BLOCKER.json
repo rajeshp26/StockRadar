@@ -1,0 +1,7 @@
+{
+  "signal": "BLOCKED",
+  "task_id": "browser-rca-remedy",
+  "agent": "implementer",
+  "missing_item": "Port 3000 is occupied by stale Next.js PID 32604, so the freshly built production server is not running. The external env file now points E2E_BASE_URL at http://localhost:3001; the owner must start the server with PORT=3001 before CSP preflight, targeted Playwright specs, and full G6.",
+  "tried": "Probed port 3000 and identified the listener as a Node process running next/dist/server/lib/start-server.js from 2026-11-25; did not kill it. Verified port 3001 is free and changed only E2E_BASE_URL in the external env file to http://localhost:3001."
+}

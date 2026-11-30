@@ -1,0 +1,1739 @@
+﻿[g6-browser] requirement shape: visible_behaviour (source: env), frontend files changed: 0
+[g6-browser] specs: 36 file(s) under web/e2e
+[g6-browser] e2e preflight passed; evidence framework/telemetry/browser/runs/20261130T032457Z/e2e-preflight.json
+[g6-browser] running playwright against web/playwright.config.ts (all configured projects/viewports)
+[E2E] Navigating to login page at http://localhost:3100/login
+[E2E] Login form found
+[E2E] Navigation complete ΓÇö current URL: http://localhost:3100/dashboard
+[E2E] Global setup complete ΓÇö auth state saved.
+
+Running 436 tests using 1 worker
+
+  Γ£ô    1 [chromium] ΓÇ║ web\e2e\_probe_dropdown.spec.ts:5:5 ΓÇ║ login page is reachable after probe removal (299ms)
+PROBE {
+ "h3s": [
+  {
+   "textContent": "\"Sector & Asset Classes\"",
+   "innerText": "\"Sector & Asset Classes\"",
+   "transform": "none",
+   "className": "text-base font-black text-white tracking-tight"
+  },
+  {
+   "textContent": "\"Account Breakdown\"",
+   "innerText": "\"ACCOUNT BREAKDOWN\"",
+   "transform": "uppercase",
+   "className": "text-xs font-black uppercase tracking-widest text-"
+  }
+ ],
+ "panels": 8
+}
+PROBE count(text=Portfolio Performance) = 0
+PROBE count(text=PORTFOLIO PERFORMANCE) = 0
+PROBE count(h3:has-text('Portfolio Performance')) = 0
+  Γ£ô    2 [chromium] ΓÇ║ web\e2e\_probe_heading.spec.ts:4:5 ΓÇ║ probe heading text (5.2s)
+PROBE seen = [
+ {
+  "url": "/portfolio/performance?period=1Y&account_ids=14,15,16,17",
+  "bytes": 1938,
+  "hasHoldings": false,
+  "status": 200
+ }
+]
+PROBE recharts paths = 6
+  Γ£ô    3 [chromium] ΓÇ║ web\e2e\_probe_layer1_payload.spec.ts:10:7 ΓÇ║ Layer 1 - chart payload + render ΓÇ║ performance + compare responses carry no holdings_json; chart renders (10.7s)
+PROBE initial {"wrapperFound":true,"rect":{"top":1013,"bottom":1363,"height":350},"scrollTop":0,"winH":812,"hasChartPanel":false,"innerDivs":2}
+PROBE after-scan {"wrapperFound":true,"rect":{"top":-835,"bottom":-371,"height":464},"scrollTop":1848,"winH":812,"hasChartPanel":false,"innerDivs":13}
+  Γ£ô    4 [chromium] ΓÇ║ web\e2e\_probe_lazy.spec.ts:5:5 ΓÇ║ probe lazy wrapper geometry (8.9s)
+PROBE mobile state={"loading":false,"failed":false,"unable":false,"needTwo":false,"allZero":false,"hasHeading":false}
+PROBE mobile net=[]
+  Γ£ô    5 [chromium] ΓÇ║ web\e2e\_probe_perfnet.spec.ts:10:9 ΓÇ║ probe perf request ΓÇ║ perf request mobile (15.1s)
+PROBE desktop state={"loading":false,"failed":false,"unable":false,"needTwo":false,"allZero":false,"hasHeading":false}
+PROBE desktop net=["200 http://localhost:3100/api/proxy/portfolio/performance","200 http://localhost:3100/api/proxy/portfolio/performance"]
+  Γ£ô    6 [chromium] ΓÇ║ web\e2e\_probe_perfnet.spec.ts:10:9 ΓÇ║ probe perf request ΓÇ║ perf request desktop (15.1s)
+PROBE no control for 5Y
+PROBE no control for ALL
+PROBE timings = [
+ {
+  "url": "period=1Y&account_ids=14,15,16,17",
+  "ms": 83,
+  "bytes": 1938
+ },
+ {
+  "url": "period=1M&account_ids=14,15,16,17",
+  "ms": 57,
+  "bytes": 608
+ },
+ {
+  "url": "period=YTD&account_ids=14,15,16,17",
+  "ms": 70,
+  "bytes": 1698
+ }
+]
+  Γ£ô    7 [chromium] ΓÇ║ web\e2e\_probe_period_timing.spec.ts:10:7 ΓÇ║ period switch timing (real stack) ΓÇ║ records per-period request time (18.7s)
+API 1Y: performance=58ms compare=113ms
+API YTD: performance=59ms compare=113ms
+API ALL: performance=68ms compare=107ms
+All Time: active=59ms response=208ms paint=303ms
+  immediate: Q4'25 | Q1'26 | Q2'26 | Q3'26 | Q4'26
+  final:     Q1'24 | Q2'24 | Q3'24 | Q4'24 | Q1'25 | Q2'25 | Q3'25 | Q4'25 | Q1'26 | Q2'26 | Q3'26 | Q4'26
+YTD: active=83ms response=203ms paint=301ms
+  immediate: Jan'24 | Jun'24 | Sep'24 | Dec'24 | Mar'25 | Jun'25 | Sep'25 | Dec'25 | Mar'26 | Jun'26 | Sep'26 | Nov'26
+  final:     Jan | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | Nov
+1M: active=56ms response=205ms paint=304ms
+  immediate: Jan 31 | Feb 28 | Mar 31 | Apr 30 | May 31 | Jun 30 | Jul 31 | Aug 31 | Sep 30 | Oct 31 | Nov 29
+  final:     Oct 31 | Nov 29
+All Time (cached): active=52ms response=93ms paint=195ms
+  immediate: Q1'24 | Q2'24 | Q3'24 | Q4'24 | Q1'25 | Q2'25 | Q3'25 | Q4'25 | Q1'26 | Q2'26 | Q3'26 | Q4'26
+  final:     Q1'24 | Q2'24 | Q3'24 | Q4'24 | Q1'25 | Q2'25 | Q3'25 | Q4'25 | Q1'26 | Q2'26 | Q3'26 | Q4'26
+1Y (cached): active=63ms response=103ms paint=208ms
+  immediate: Nov'25 | Dec'25 | Jan'26 | Feb'26 | Mar'26 | Apr'26 | May'26 | Jun'26 | Jul'26 | Aug'26 | Sep'26 | Oct'26 | Nov'26
+  final:     Nov'25 | Dec'25 | Jan'26 | Feb'26 | Mar'26 | Apr'26 | May'26 | Jun'26 | Jul'26 | Aug'26 | Sep'26 | Oct'26 | Nov'26
+{
+  "measured_at": "2026-11-30T03:26:20.794Z",
+  "api": {
+    "1Y": {
+      "performance_ms": 58,
+      "compare_ms": 113
+    },
+    "YTD": {
+      "performance_ms": 59,
+      "compare_ms": 113
+    },
+    "ALL": {
+      "performance_ms": 68,
+      "compare_ms": 107
+    }
+  },
+  "ui": [
+    {
+      "label": "All Time",
+      "period": "ALL",
+      "cached": false,
+      "clickToActive_ms": 59,
+      "clickToResponse_ms": 208,
+      "clickToPaint_ms": 303,
+      "immediateTicks": [
+        "Q4'25",
+        "Q1'26",
+        "Q2'26",
+        "Q3'26",
+        "Q4'26"
+      ],
+      "finalTicks": [
+        "Q1'24",
+        "Q2'24",
+        "Q3'24",
+        "Q4'24",
+        "Q1'25",
+        "Q2'25",
+        "Q3'25",
+        "Q4'25",
+        "Q1'26",
+        "Q2'26",
+        "Q3'26",
+        "Q4'26"
+      ],
+      "immediateMs": 90
+    },
+    {
+      "label": "YTD",
+      "period": "YTD",
+      "cached": false,
+      "clickToActive_ms": 83,
+      "clickToResponse_ms": 203,
+      "clickToPaint_ms": 301,
+      "immediateTicks": [
+        "Jan'24",
+        "Jun'24",
+        "Sep'24",
+        "Dec'24",
+        "Mar'25",
+        "Jun'25",
+        "Sep'25",
+        "Dec'25",
+        "Mar'26",
+        "Jun'26",
+        "Sep'26",
+        "Nov'26"
+      ],
+      "finalTicks": [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov"
+      ],
+      "immediateMs": 133
+    },
+    {
+      "label": "1M",
+      "period": "1M",
+      "cached": false,
+      "clickToActive_ms": 56,
+      "clickToResponse_ms": 205,
+      "clickToPaint_ms": 304,
+      "immediateTicks": [
+        "Jan 31",
+        "Feb 28",
+        "Mar 31",
+        "Apr 30",
+        "May 31",
+        "Jun 30",
+        "Jul 31",
+        "Aug 31",
+        "Sep 30",
+        "Oct 31",
+        "Nov 29"
+      ],
+      "finalTicks": [
+        "Oct 31",
+        "Nov 29"
+      ],
+      "immediateMs": 97
+    },
+    {
+      "label": "All Time",
+      "period": "ALL",
+      "cached": true,
+      "clickToActive_ms": 52,
+      "clickToResponse_ms": 93,
+      "clickToPaint_ms": 195,
+      "immediateTicks": [
+        "Q1'24",
+        "Q2'24",
+        "Q3'24",
+        "Q4'24",
+        "Q1'25",
+        "Q2'25",
+        "Q3'25",
+        "Q4'25",
+        "Q1'26",
+        "Q2'26",
+        "Q3'26",
+        "Q4'26"
+      ],
+      "finalTicks": [
+        "Q1'24",
+        "Q2'24",
+        "Q3'24",
+        "Q4'24",
+        "Q1'25",
+        "Q2'25",
+        "Q3'25",
+        "Q4'25",
+        "Q1'26",
+        "Q2'26",
+        "Q3'26",
+        "Q4'26"
+      ],
+      "immediateMs": 93
+    },
+    {
+      "label": "1Y",
+      "period": "1Y",
+      "cached": true,
+      "clickToActive_ms": 63,
+      "clickToResponse_ms": 103,
+      "clickToPaint_ms": 208,
+      "immediateTicks": [
+        "Nov'25",
+        "Dec'25",
+        "Jan'26",
+        "Feb'26",
+        "Mar'26",
+        "Apr'26",
+        "May'26",
+        "Jun'26",
+        "Jul'26",
+        "Aug'26",
+        "Sep'26",
+        "Oct'26",
+        "Nov'26"
+      ],
+      "finalTicks": [
+        "Nov'25",
+        "Dec'25",
+        "Jan'26",
+        "Feb'26",
+        "Mar'26",
+        "Apr'26",
+        "May'26",
+        "Jun'26",
+        "Jul'26",
+        "Aug'26",
+        "Sep'26",
+        "Oct'26",
+        "Nov'26"
+      ],
+      "immediateMs": 103
+    }
+  ]
+}
+  Γ£ô    8 [chromium] ΓÇ║ web\e2e\_probe_timeframe_latency.spec.ts:58:7 ΓÇ║ PROBE: timeframe switch latency ΓÇ║ measure API and click-to-paint latency (3.4s)
+PROBE mobile BEFORE {"hasHeading":false,"lazyWrapper":1,"scrollers":["HTML.dark sh=2546 ch=812"],"bodyH":2546,"winH":812}
+PROBE mobile AFTER  {"hasHeading":false,"lazyWrapper":1}
+  Γ£ô    9 [chromium] ΓÇ║ web\e2e\_probe_viewport.spec.ts:10:9 ΓÇ║ probe ΓÇ║ probe mobile (9.2s)
+PROBE desktop BEFORE {"hasHeading":false,"lazyWrapper":1,"scrollers":["HTML.dark sh=2068 ch=720"],"bodyH":2068,"winH":720}
+PROBE desktop AFTER  {"hasHeading":false,"lazyWrapper":1}
+  Γ£ô   10 [chromium] ΓÇ║ web\e2e\_probe_viewport.spec.ts:10:9 ΓÇ║ probe ΓÇ║ probe desktop (9.2s)
+  Γ£ô   11 [chromium] ΓÇ║ web\e2e\analysis-valuation.spec.ts:26:7 ΓÇ║ Analysis Page ΓÇö Unified Data Source ΓÇ║ S5: Overview tab loads and shows valuation data (701ms)
+  Γ£ô   12 [chromium] ΓÇ║ web\e2e\analysis-valuation.spec.ts:40:7 ΓÇ║ Analysis Page ΓÇö Unified Data Source ΓÇ║ S5: Overview tab shows loading or computed state (372ms)
+  Γ£ô   13 [chromium] ΓÇ║ web\e2e\analysis-valuation.spec.ts:51:7 ΓÇ║ Analysis Page ΓÇö Unified Data Source ΓÇ║ S5: Switching from Overview to Rule1 tab and back preserves data (1.5s)
+  Γ£ô   14 [chromium] ΓÇ║ web\e2e\analysis-valuation.spec.ts:71:7 ΓÇ║ Analysis Page ΓÇö Unified Data Source ΓÇ║ S10: Multiple page loads show consistent data (4.4s)
+  Γ£ô   15 [chromium] ΓÇ║ web\e2e\analysis-valuation.spec.ts:87:7 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ Tab bar renders all tabs (319ms)
+  Γ£ô   16 [chromium] ΓÇ║ web\e2e\analysis-valuation.spec.ts:97:7 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ Clicking Fundamentals tab shows correct content (1.3s)
+  Γ£ô   17 [chromium] ΓÇ║ web\e2e\analysis-valuation.spec.ts:108:7 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ Method selector renders inside Intrinsic Value tab (333ms)
+  Γ£ô   18 [chromium] ΓÇ║ web\e2e\analysis-valuation.spec.ts:117:7 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ Changing method selector renders correct panel (1.3s)
+  Γ£ô   19 [chromium] ΓÇ║ web\e2e\analysis-valuation.spec.ts:130:7 ΓÇ║ Analysis Page ΓÇö Price Header ΓÇ║ Price header renders with symbol (332ms)
+  Γ£ô   20 [chromium] ΓÇ║ web\e2e\analysis-valuation.spec.ts:140:7 ΓÇ║ Analysis Page ΓÇö Price Header ΓÇ║ Back button navigates to previous page (1.4s)
+  Γ£ô   21 [chromium] ΓÇ║ web\e2e\analysis-valuation.spec.ts:156:7 ΓÇ║ Analysis Page ΓÇö Client-Rendered (no RSC stale cache) ΓÇ║ Overview reflects same data as individual tabs (no cache mismatch) (528ms)
+  Γ£ô   22 [chromium] ΓÇ║ web\e2e\analysis-valuation.spec.ts:167:7 ΓÇ║ Analysis Page ΓÇö Client-Rendered (no RSC stale cache) ΓÇ║ Page is client-rendered (no server-side only content) (288ms)
+  Γ£ô   23 [chromium] ΓÇ║ web\e2e\benchmark-timeline-invariance.spec.ts:140:7 ΓÇ║ Portfolio benchmark comparison ΓÇö timeline invariance (REAL data, no mocks) ΓÇ║ benchmark dollars for a shared date are identical across ALL / YTD / 1Y (874ms)
+  Γ£ô   24 [chromium] ΓÇ║ web\e2e\benchmark-timeline-invariance.spec.ts:173:7 ΓÇ║ Portfolio benchmark comparison ΓÇö timeline invariance (REAL data, no mocks) ΓÇ║ benchmark lines render in the chart and survive a timeline switch (1.9s)
+  Γ£ô   25 [chromium] ΓÇ║ web\e2e\canary.spec.ts:14:7 ΓÇ║ Production canary (read-only) ΓÇ║ authenticated dashboard renders watchlist cards (388ms)
+  Γ£ô   26 [chromium] ΓÇ║ web\e2e\csp-nonce.spec.ts:10:5 ΓÇ║ production CSP nonce allows Next.js hydration (839ms)
+REAL brokerage option: WS_TRADE / Wealthsimple Trade
+REAL IMPORT HTTP POST [33m200[39m {"success":true,"import_batch_id":"50ef98c5-d589-46a3-b300-2b242634d08c","status":"pending","total_rows":2488,"accounts_created":0,"accounts_updated":0,"transactions_imported":0,"holdings_updated":0,"dividends_extracted":0,"symbols_missing":[],"account_types":{"Crypto":575,"Non-registered margin":244,"RRSP":353,"TFSA":1291},"warnings":["Non-cash Correction skipped (row: Correction/ANOMALY for SOL) ΓÇö manual adjustment may be needed","Non-cash Correction skipped (row: Correction/ANOMALY for SOL) ΓÇö manual adjustment may be needed","Non-cash Correction skipped (row: Correction/ANOMALY for SOL) ΓÇö manual adjustment may be needed","Non-cash Correction skipped (row: Correction/ANOMALY for SOL) ΓÇö manual adjustment may be needed","Non-cash LegacyCorporateAction skipped (row: LegacyCorporateAction/NA
+REAL IMPORT HTTP GET [33m200[39m {"success":true,"import_batch_id":"50ef98c5-d589-46a3-b300-2b242634d08c","status":"completed","total_rows":2488,"rows_parsed":2463,"rows_inserted":0,"error":null,"result":{"new_entries":0,"already_imported":2463,"skipped_rows":25,"accounts_created":4,"accounts_updated":4,"symbols_created":0}}
+REAL no-op summary: [
+  [32m'Already Up to Date'[39m,
+  [32m'All 2,463 rows were already imported ΓÇö no new transactions were added.'[39m,
+  [32m'2,463 rows already imported ΓÇö skipped'[39m,
+  [32m'25 rows skipped (blank amounts or unsupported activity)'[39m,
+  [32m'Your portfolio is already up to date. No changes were made.'[39m,
+  [32m'Notification Already Up to DateAll 2,463 rows were already imported ΓÇö no new transactions were added.'[39m
+]
+  Γ£ô   27 [chromium] ΓÇ║ web\e2e\csv-import-realstack.spec.ts:19:5 ΓÇ║ real stack: re-upload via the legacy WS_TRADE option reports no-op with counts (2.0s)
+  Γ£ô   28 [chromium] ΓÇ║ web\e2e\csv-import-realstack.spec.ts:66:5 ΓÇ║ real stack: a malformed CSV shows the backend reason, not a generic failure (1.0s)
+  Γ£ô   29 [chromium] ΓÇ║ web\e2e\csv-import-resume.spec.ts:94:5 ΓÇ║ a repeat CSV upload warns but remains importable so the import can resume (1.1s)
+  Γ£ô   30 [chromium] ΓÇ║ web\e2e\csv-import-resume.spec.ts:118:5 ΓÇ║ a rejected queue request shows the backend error instead of a generic failure (1.1s)
+  Γ£ô   31 [chromium] ΓÇ║ web\e2e\e2e-flow.spec.ts:51:7 ΓÇ║ E2E Flow ΓÇö Login to Dashboard ΓÇ║ E2E-01: Full login flow navigates to dashboard (1.3s)
+  Γ£ô   32 [chromium] ΓÇ║ web\e2e\e2e-flow.spec.ts:80:7 ΓÇ║ E2E Flow ΓÇö Login to Dashboard ΓÇ║ E2E-02: Session persists across page reload (4.4s)
+  Γ£ô   33 [chromium] ΓÇ║ web\e2e\e2e-flow.spec.ts:111:7 ΓÇ║ E2E Flow ΓÇö Dashboard Stock Navigation ΓÇ║ E2E-03: Click through each stock in watchlist to analysis page (4.2s)
+  Γ£ô   34 [chromium] ΓÇ║ web\e2e\e2e-flow.spec.ts:160:7 ΓÇ║ E2E Flow ΓÇö Analysis Tab Walkthrough ΓÇ║ E2E-04: Visit AAPL analysis and click through all tabs (21.7s)
+  Γ£ô   35 [chromium] ΓÇ║ web\e2e\e2e-flow.spec.ts:206:7 ΓÇ║ E2E Flow ΓÇö Analysis Tab Walkthrough ΓÇ║ E2E-05: Intrinsic Value sub-methods walkthrough (14.6s)
+  Γ£ô   36 [chromium] ΓÇ║ web\e2e\e2e-flow.spec.ts:241:7 ΓÇ║ E2E Flow ΓÇö Multiple Stock Analysis Comparison ΓÇ║ E2E-06: Visit analysis for AAPL, MSFT, and GOOGL sequentially (14.0s)
+  Γ£ô   37 [chromium] ΓÇ║ web\e2e\e2e-flow.spec.ts:270:7 ΓÇ║ E2E Flow ΓÇö Cross-Page Navigation ΓÇ║ E2E-07: Navigate Dashboard -> Analysis -> Dashboard -> Analysis (different stock) (7.4s)
+  Γ£ô   38 [chromium] ΓÇ║ web\e2e\e2e-flow.spec.ts:312:7 ΓÇ║ E2E Flow ΓÇö Cross-Page Navigation ΓÇ║ E2E-08: Navigate Analysis -> Portfolio -> Dashboard (3.4s)
+  Γ£ô   39 [chromium] ΓÇ║ web\e2e\e2e-flow.spec.ts:336:7 ΓÇ║ E2E Flow ΓÇö Full User Journey ΓÇ║ E2E-09: Complete journey: Login -> Dashboard -> Search -> Click Stock -> All Tabs -> AI Chat -> Back (14.2s)
+  Γ£ô   40 [chromium] ΓÇ║ web\e2e\e2e-flow.spec.ts:420:7 ΓÇ║ E2E Flow ΓÇö Performance & Stability ΓÇ║ E2E-10: Multiple page navigations do not cause memory leaks or errors (14.6s)
+  Γ£ô   41 [chromium] ΓÇ║ web\e2e\e2e-flow.spec.ts:444:7 ΓÇ║ E2E Flow ΓÇö Performance & Stability ΓÇ║ E2E-11: Analysis page loads within acceptable time (312ms)
+  Γ£ô   42 [chromium] ΓÇ║ web\e2e\e2e-flow.spec.ts:459:7 ΓÇ║ E2E Flow ΓÇö Performance & Stability ΓÇ║ E2E-12: Dashboard loads within acceptable time (395ms)
+  Γ£ô   43 [chromium] ΓÇ║ web\e2e\fixture-backed-journey.spec.ts:38:7 ΓÇ║ Fixture-backed authenticated journey ΓÇ║ default watchlist drives dashboard ΓåÆ analysis ΓåÆ dashboard (1.4s)
+  Γ£ô   44 [chromium] ΓÇ║ web\e2e\listing-identity.spec.ts:67:7 ΓÇ║ Dual listing (AC-5) ΓÇ║ badges, prices, reload, SSE (6.0s)
+  Γ£ô   45 [chromium] ΓÇ║ web\e2e\loading-screen.spec.ts:4:7 ΓÇ║ Loading Screen (loading.tsx) ΓÇ║ P1-SA-01: Navigation to analysis shows loading feedback, never a blank screen (848ms)
+  Γ£ô   46 [chromium] ΓÇ║ web\e2e\login.spec.ts:22:7 ΓÇ║ Login Page ΓÇö Rendering & Layout ΓÇ║ LOGIN-01: Login page renders with correct heading and form (259ms)
+  Γ£ô   47 [chromium] ΓÇ║ web\e2e\login.spec.ts:38:7 ΓÇ║ Login Page ΓÇö Rendering & Layout ΓÇ║ LOGIN-02: Login page has correct input types (233ms)
+  Γ£ô   48 [chromium] ΓÇ║ web\e2e\login.spec.ts:48:7 ΓÇ║ Login Page ΓÇö Rendering & Layout ΓÇ║ LOGIN-03: Passkey sign-in button is present (207ms)
+  Γ£ô   49 [chromium] ΓÇ║ web\e2e\login.spec.ts:56:7 ΓÇ║ Login Page ΓÇö Rendering & Layout ΓÇ║ LOGIN-04: Sign up link navigates to /signup (197ms)
+  Γ£ô   50 [chromium] ΓÇ║ web\e2e\login.spec.ts:66:7 ΓÇ║ Login Page ΓÇö Client-Side Validation ΓÇ║ LOGIN-05: Submitting empty form shows validation errors (1.1s)
+  Γ£ô   51 [chromium] ΓÇ║ web\e2e\login.spec.ts:76:7 ΓÇ║ Login Page ΓÇö Client-Side Validation ΓÇ║ LOGIN-06: Invalid email format shows validation error (1.2s)
+  Γ£ô   52 [chromium] ΓÇ║ web\e2e\login.spec.ts:89:7 ΓÇ║ Login Page ΓÇö Client-Side Validation ΓÇ║ LOGIN-07: Short password shows validation error (1.1s)
+  Γ£ô   53 [chromium] ΓÇ║ web\e2e\login.spec.ts:104:7 ΓÇ║ Login Page ΓÇö Valid Authentication ΓÇ║ LOGIN-08: Successful login redirects to /dashboard (1.3s)
+  Γ£ô   54 [chromium] ΓÇ║ web\e2e\login.spec.ts:130:7 ΓÇ║ Login Page ΓÇö Valid Authentication ΓÇ║ LOGIN-09: Submit button shows loading state during authentication (1.2s)
+  Γ£ô   55 [chromium] ΓÇ║ web\e2e\login.spec.ts:152:7 ΓÇ║ Login Page ΓÇö Invalid Authentication ΓÇ║ LOGIN-10: Invalid credentials shows error message (6.2s)
+  Γ£ô   56 [chromium] ΓÇ║ web\e2e\login.spec.ts:179:7 ΓÇ║ Login Page ΓÇö Invalid Authentication ΓÇ║ LOGIN-11: Wrong password does not navigate away from login (9.2s)
+  Γ£ô   57 [chromium] ΓÇ║ web\e2e\login.spec.ts:197:7 ΓÇ║ Login Page ΓÇö Navigation ΓÇ║ LOGIN-12: Clicking Sign up link navigates to /signup (1.2s)
+  Γ£ô   58 [chromium] ΓÇ║ web\e2e\login.spec.ts:207:7 ΓÇ║ Login Page ΓÇö Navigation ΓÇ║ LOGIN-13: Direct navigation to /login works (203ms)
+  Γ£ô   59 [chromium] ΓÇ║ web\e2e\login.spec.ts:213:7 ΓÇ║ Login Page ΓÇö Navigation ΓÇ║ LOGIN-14: Navigating to protected route redirects to /login when unauthenticated (278ms)
+  Γ£ô   60 [chromium] ΓÇ║ web\e2e\login.spec.ts:225:7 ΓÇ║ Login Page ΓÇö Accessibility ΓÇ║ LOGIN-15: Email input has proper autocomplete attribute (209ms)
+  Γ£ô   61 [chromium] ΓÇ║ web\e2e\login.spec.ts:232:7 ΓÇ║ Login Page ΓÇö Accessibility ΓÇ║ LOGIN-16: Password input has proper autocomplete attribute (230ms)
+  Γ£ô   62 [chromium] ΓÇ║ web\e2e\login.spec.ts:239:7 ΓÇ║ Login Page ΓÇö Accessibility ΓÇ║ LOGIN-17: Submit button is focusable via keyboard (229ms)
+  Γ£ô   63 [chromium] ΓÇ║ web\e2e\login.spec.ts:254:7 ΓÇ║ Login Page ΓÇö Responsive Design ΓÇ║ LOGIN-18: Login form renders correctly on mobile viewport (200ms)
+  Γ£ô   64 [chromium] ΓÇ║ web\e2e\login.spec.ts:264:7 ΓÇ║ Login Page ΓÇö Responsive Design ΓÇ║ LOGIN-19: Form elements are usable on small screens (243ms)
+  Γ£ô   65 [chromium] ΓÇ║ web\e2e\login.spec.ts:279:7 ΓÇ║ Login Page ΓÇö Error Boundaries ΓÇ║ LOGIN-20: Page does not crash on rapid form submissions (1.8s)
+  Γ£ô   66 [chromium] ΓÇ║ web\e2e\login.spec.ts:298:7 ΓÇ║ Login Page ΓÇö Error Boundaries ΓÇ║ LOGIN-21: Empty password field does not cause JS error (3.2s)
+  Γ£ô   67 [chromium] ΓÇ║ web\e2e\portfolio-all-tabs.spec.ts:146:7 ΓÇ║ Portfolio ΓÇö all tabs E2E ΓÇ║ Overview tab renders summary cards from /portfolio/overview (373ms)
+  Γ£ô   68 [chromium] ΓÇ║ web\e2e\portfolio-all-tabs.spec.ts:163:7 ΓÇ║ Portfolio ΓÇö all tabs E2E ΓÇ║ Dividends tab shows monthly summary when account selected (362ms)
+  Γ£ô   69 [chromium] ΓÇ║ web\e2e\portfolio-all-tabs.spec.ts:176:7 ΓÇ║ Portfolio ΓÇö all tabs E2E ΓÇ║ Transactions tab shows transactions when account selected (383ms)
+  Γ£ô   70 [chromium] ΓÇ║ web\e2e\portfolio-all-tabs.spec.ts:182:7 ΓÇ║ Portfolio ΓÇö all tabs E2E ΓÇ║ Risk tab renders risk analytics with period presets (372ms)
+  Γ£ô   71 [chromium] ΓÇ║ web\e2e\portfolio-allocation-overview.spec.ts:155:9 ΓÇ║ Portfolio Overview ΓÇö Combined Sector & Asset Classes card ΓÇ║ AOC-E2E-01: Card header, metrics strip, donut slices and full row lists render (399ms)
+  Γ£ô   72 [chromium] ΓÇ║ web\e2e\portfolio-allocation-overview.spec.ts:191:9 ΓÇ║ Portfolio Overview ΓÇö Combined Sector & Asset Classes card ΓÇ║ AOC-E2E-02: Table is a fixed-size scroll container holding all rows (418ms)
+  Γ£ô   73 [chromium] ΓÇ║ web\e2e\portfolio-allocation-overview.spec.ts:227:9 ΓÇ║ Portfolio Overview ΓÇö Combined Sector & Asset Classes card ΓÇ║ AOC-E2E-03: Hovering a slice updates the center bubble, shows the tooltip and dims others (2.0s)
+  Γ£ô   74 [chromium] ΓÇ║ web\e2e\portfolio-allocation-overview.spec.ts:278:9 ΓÇ║ Portfolio Overview ΓÇö Combined Sector & Asset Classes card ΓÇ║ AOC-E2E-04: Card animates and renders with zero page/console errors (2.3s)
+  Γ£ô   75 [chromium] ΓÇ║ web\e2e\portfolio-allocation-overview.spec.ts:299:9 ΓÇ║ Portfolio Overview ΓÇö Combined Sector & Asset Classes card ΓÇ║ AOC-E2E-05: Arbitrary asset classes (Crypto, Cash) render as dynamic metric chips (382ms)
+API window report:
+{
+  "1Y": {
+    "portfolio": {
+      "points": 13,
+      "first": "2025-11-30",
+      "last": "2026-11-29"
+    },
+    "spy": {
+      "points": 13,
+      "first": "2025-11-30",
+      "last": "2026-11-29"
+    }
+  },
+  "YTD": {
+    "portfolio": {
+      "points": 11,
+      "first": "2026-01-31",
+      "last": "2026-11-29"
+    },
+    "spy": {
+      "points": 11,
+      "first": "2026-01-31",
+      "last": "2026-11-29"
+    }
+  },
+  "ALL": {
+    "portfolio": {
+      "points": 12,
+      "first": "2024-01-31",
+      "last": "2026-11-29"
+    },
+    "spy": {
+      "points": 12,
+      "first": "2024-01-31",
+      "last": "2026-11-29"
+    }
+  }
+}
+  Γ£ô   76 [chromium] ΓÇ║ web\e2e\portfolio-benchmark-axis-repro.spec.ts:115:7 ΓÇ║ REPRO: benchmark leaks pre-window dates into the performance chart ΓÇ║ API: compare series is clipped to the selected window (1.0s)
+UI axis report:
+{
+  "oneYear": {
+    "ticks": [
+      "Nov'25",
+      "Dec'25",
+      "Jan'26",
+      "Feb'26",
+      "Mar'26",
+      "Apr'26",
+      "May'26",
+      "Jun'26",
+      "Jul'26",
+      "Aug'26",
+      "Sep'26",
+      "Oct'26",
+      "Nov'26"
+    ],
+    "height": 512.390625
+  },
+  "allTime": {
+    "ticks": [
+      "Q4'25",
+      "Q1'26",
+      "Q2'26",
+      "Q3'26",
+      "Q4'26"
+    ],
+    "height": 522.390625
+  },
+  "oneYearYears": [
+    2025,
+    2026
+  ],
+  "allTimeYears": [
+    2025,
+    2026
+  ]
+}
+  Γ£ô   77 [chromium] ΓÇ║ web\e2e\portfolio-benchmark-axis-repro.spec.ts:157:7 ΓÇ║ REPRO: benchmark leaks pre-window dates into the performance chart ΓÇ║ UI: 1Y x-axis stays inside the 1Y window when a benchmark is enabled (1.6s)
+  Γ£ô   78 [chromium] ΓÇ║ web\e2e\portfolio-benchmark-axis-repro.spec.ts:200:7 ΓÇ║ REPRO: benchmark leaks pre-window dates into the performance chart ΓÇ║ CONTROL: without a benchmark the 1Y x-axis stays inside the 1Y window (672ms)
+  Γ£ô   79 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:32:7 ΓÇ║ Portfolio Page ΓÇö Navigation & Shell ΓÇ║ PD-E2E-01: Portfolio page loads and renders the tab shell (507ms)
+  Γ£ô   80 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:42:7 ΓÇ║ Portfolio Page ΓÇö Navigation & Shell ΓÇ║ PD-E2E-02: All four tabs are visible in the tab bar (339ms)
+  Γ£ô   81 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:51:7 ΓÇ║ Portfolio Page ΓÇö Navigation & Shell ΓÇ║ PD-E2E-03: Default tab is Overview (503ms)
+  Γ£ô   82 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:57:7 ΓÇ║ Portfolio Page ΓÇö Navigation & Shell ΓÇ║ PD-E2E-04: Tabs are switchable and URL updates (555ms)
+  Γ£ô   83 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:70:7 ΓÇ║ Portfolio Page ΓÇö Account Filter (P0) ΓÇ║ PD-E2E-05: Account selector renders with accounts when data exists (959ms)
+  Γ£ô   84 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:81:7 ΓÇ║ Portfolio Page ΓÇö Account Filter (P0) ΓÇ║ PD-E2E-06: Selecting an account updates the URL with account param (1.4s)
+  Γ£ô   85 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:101:7 ΓÇ║ Portfolio Page ΓÇö Account Filter (P0) ΓÇ║ PD-E2E-07: "All Accounts" clears the account filter (1.8s)
+  Γ£ô   86 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:126:7 ΓÇ║ Portfolio Page ΓÇö Account Filter (P0) ΓÇ║ PD-E2E-08: Account filter persists across tab switches (1.6s)
+  Γ£ô   87 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:153:7 ΓÇ║ Portfolio Page ΓÇö Summary Cards ΓÇ║ PD-E2E-09: Current KPI cards render in the production DOM (976ms)
+  Γ£ô   88 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:167:7 ΓÇ║ Portfolio Page ΓÇö Summary Cards ΓÇ║ PD-E2E-10: Total Value card shows a formatted currency value (947ms)
+  Γ£ô   89 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:177:7 ΓÇ║ Portfolio Page ΓÇö Summary Cards ΓÇ║ PD-E2E-11: Gain/Loss card shows sign indicator (positive green, negative red) (1.0s)
+  Γ£ô   90 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:190:7 ΓÇ║ Portfolio Page ΓÇö Summary Cards ΓÇ║ PD-E2E-12: Total Dividends shows formatted value or ΓÇö when null (1.1s)
+  Γ£ô   91 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:201:7 ΓÇ║ Portfolio Page ΓÇö Account Breakdown (P0) ΓÇ║ PD-E2E-13: Account breakdown section renders when accounts exist (1.0s)
+  Γ£ô   92 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:217:7 ΓÇ║ Portfolio Page ΓÇö Top Movers (P1) ΓÇ║ PD-E2E-14: Top movers section renders when holdings exist (1.1s)
+  Γ£ô   93 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:231:7 ΓÇ║ Portfolio Page ΓÇö Performance Chart ΓÇ║ PD-E2E-15: Portfolio performance chart renders (1.7s)
+  Γ£ô   94 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:249:7 ΓÇ║ Portfolio Page ΓÇö Loading & Error States ΓÇ║ PD-E2E-16: Loading state shows skeleton placeholders (225ms)
+  Γ£ô   95 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:263:7 ΓÇ║ Portfolio Page ΓÇö Responsive Layout (Mobile) ΓÇ║ PD-E2E-17: Summary cards stack vertically on mobile (1.0s)
+  Γ£ô   96 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:277:7 ΓÇ║ Portfolio Page ΓÇö Responsive Layout (Mobile) ΓÇ║ PD-E2E-18: Tab bar is scrollable horizontally on mobile (320ms)
+  Γ£ô   97 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:288:7 ΓÇ║ Portfolio Page ΓÇö API Contract Verification ΓÇ║ PD-E2E-19: Overview response shape matches PortfolioOverview type (708ms)
+  Γ£ô   98 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:311:7 ΓÇ║ Portfolio Page ΓÇö API Contract Verification ΓÇ║ PD-E2E-20: Account-specific overview returns filtered data (2.1s)
+  Γ£ô   99 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:335:7 ΓÇ║ Portfolio Page ΓÇö Phase 1 Features (P1) ΓÇ║ PD-E2E-21: Top Movers sorts gainers descending, losers ascending (1.6s)
+  Γ£ô  100 [chromium] ΓÇ║ web\e2e\portfolio-overview.spec.ts:362:7 ΓÇ║ Portfolio Page ΓÇö Phase 1 Features (P1) ΓÇ║ PD-E2E-22: Price sparkline renders SVG for each holding (1.1s)
+  Γ£ô  101 [chromium] ΓÇ║ web\e2e\portfolio-performance-axis.spec.ts:216:7 ΓÇ║ Portfolio performance chart ΓÇö period axis labels ΓÇ║ 1M renders day (MMM d) tick labels (613ms)
+  Γ£ô  102 [chromium] ΓÇ║ web\e2e\portfolio-performance-axis.spec.ts:227:7 ΓÇ║ Portfolio performance chart ΓÇö period axis labels ΓÇ║ 1W renders weekday (EEE) tick labels (695ms)
+  Γ£ô  103 [chromium] ΓÇ║ web\e2e\portfolio-performance-axis.spec.ts:235:7 ΓÇ║ Portfolio performance chart ΓÇö period axis labels ΓÇ║ YTD renders month (MMM) tick labels ΓÇö every label, no repeats (687ms)
+  Γ£ô  104 [chromium] ΓÇ║ web\e2e\portfolio-performance-axis.spec.ts:246:7 ΓÇ║ Portfolio performance chart ΓÇö period axis labels ΓÇ║ 1Y (default) renders month+year (MMM'yy) tick labels ΓÇö every label, no repeats (547ms)
+  Γ£ô  105 [chromium] ΓÇ║ web\e2e\portfolio-performance-axis.spec.ts:256:7 ΓÇ║ Portfolio performance chart ΓÇö period axis labels ΓÇ║ All Time renders yearly (yyyy) tick labels on a 10-year span (710ms)
+  Γ£ô  106 [chromium] ΓÇ║ web\e2e\portfolio-performance-axis.spec.ts:264:7 ΓÇ║ Portfolio performance chart ΓÇö period axis labels ΓÇ║ All Time renders quarter (Qn'yy) labels on a ~5.5-year span, never month labels (616ms)
+  Γ£ô  107 [chromium] ΓÇ║ web\e2e\portfolio-performance-realdata.spec.ts:387:3 ΓÇ║ Portfolio performance chart ΓÇö All Time / YTD / 1Y, REAL data (no mocks) ΓÇ║ trend ALL: timeline years + compact y-axis + real tooltip + no frozen plateau (1.1s)
+  Γ£ô  108 [chromium] ΓÇ║ web\e2e\portfolio-performance-realdata.spec.ts:398:3 ΓÇ║ Portfolio performance chart ΓÇö All Time / YTD / 1Y, REAL data (no mocks) ΓÇ║ bar ALL: one rect per real snapshot + same axes and values (1.2s)
+  Γ£ô  109 [chromium] ΓÇ║ web\e2e\portfolio-performance-realdata.spec.ts:412:3 ΓÇ║ Portfolio performance chart ΓÇö All Time / YTD / 1Y, REAL data (no mocks) ΓÇ║ trend YTD: timeline months + compact y-axis + real tooltip + no frozen plateau (1.1s)
+  Γ£ô  110 [chromium] ΓÇ║ web\e2e\portfolio-performance-realdata.spec.ts:422:3 ΓÇ║ Portfolio performance chart ΓÇö All Time / YTD / 1Y, REAL data (no mocks) ΓÇ║ trend 1Y: timeline months + compact y-axis + real tooltip + no frozen plateau (1.1s)
+  Γ£ô  111 [chromium] ΓÇ║ web\e2e\portfolio-performance-toggle.spec.ts:101:7 ΓÇ║ Portfolio performance chart ΓÇö Trend | Bar view toggle ΓÇ║ switches between trend Areas and rendered Bar rectangles for the same data (1.1s)
+  Γ£ô  112 [chromium] ΓÇ║ web\e2e\race-conditions.spec.ts:4:7 ΓÇ║ Race Condition Elimination ΓÇ║ P0-LP-01: Stock cards use <Link> instead of router.push (351ms)
+  Γ£ô  113 [chromium] ΓÇ║ web\e2e\race-conditions.spec.ts:16:7 ΓÇ║ Race Condition Elimination ΓÇ║ P0-LP-02: Stock list rows use <Link> instead of button (463ms)
+  Γ£ô  114 [chromium] ΓÇ║ web\e2e\race-conditions.spec.ts:26:7 ΓÇ║ Race Condition Elimination ΓÇ║ P0-RC-03: Rapid double-click does not trigger two navigations (863ms)
+  Γ£ô  115 [chromium] ΓÇ║ web\e2e\race-conditions.spec.ts:41:7 ΓÇ║ Race Condition Elimination ΓÇ║ P0-RC-04: No console errors during navigation (2.9s)
+  Γ£ô  116 [chromium] ΓÇ║ web\e2e\real_browser_watchlist.spec.ts:72:7 ΓÇ║ Real-browser authenticated checks ΓÇ║ RB-01 fresh login reaches a loaded watchlist dashboard (1.5s)
+  Γ£ô  117 [chromium] ΓÇ║ web\e2e\real_browser_watchlist.spec.ts:89:7 ΓÇ║ Real-browser authenticated checks ΓÇ║ RB-02 seeded watchlist renders its exact row count and switcher (865ms)
+  Γ£ô  118 [chromium] ΓÇ║ web\e2e\real_browser_watchlist.spec.ts:117:7 ΓÇ║ Real-browser authenticated checks ΓÇ║ RB-03 portfolio and analysis routes load without proxy errors (600ms)
+  Γ£ô  119 [chromium] ΓÇ║ web\e2e\real_browser_watchlist.spec.ts:130:7 ΓÇ║ Real-browser authenticated checks ΓÇ║ RB-04 mobile viewport keeps the watchlist usable without horizontal overflow (406ms)
+  Γ£ô  120 [chromium] ΓÇ║ web\e2e\sse-adaptivity.spec.ts:4:7 ΓÇ║ SSE & Adaptive Polling ΓÇ║ P2-SS-04: SSE provides price data to avoid flash of empty state (1.1s)
+  Γ£ô  121 [chromium] ΓÇ║ web\e2e\sse-adaptivity.spec.ts:17:7 ΓÇ║ SSE & Adaptive Polling ΓÇ║ P0-PB-02: Price appears on analysis page (551ms)
+  Γ£ô  122 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:26:7 ΓÇ║ Analysis Page ΓÇö Rendering & Layout ΓÇ║ ANAL-01: Analysis page loads with price header (338ms)
+  Γ£ô  123 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:34:7 ΓÇ║ Analysis Page ΓÇö Rendering & Layout ΓÇ║ ANAL-02: Back button is visible (365ms)
+  Γ£ô  124 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:41:7 ΓÇ║ Analysis Page ΓÇö Rendering & Layout ΓÇ║ ANAL-03: Tab bar is visible with multiple tabs (329ms)
+  Γ£ô  125 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:53:7 ΓÇ║ Analysis Page ΓÇö Rendering & Layout ΓÇ║ ANAL-04: Default tab is Intrinsic Value (365ms)
+  Γ£ô  126 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:64:7 ΓÇ║ Analysis Page ΓÇö Rendering & Layout ΓÇ║ ANAL-05: Price is displayed in the header (3.2s)
+  Γ£ô  127 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-10: Clicking "Intrinsic" tab loads content (4.2s)
+  Γ£ô  128 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-11: Clicking "Fundamentals" tab loads content (4.3s)
+  Γ£ô  129 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-12: Clicking "Moat" tab loads content (4.3s)
+  Γ£ô  130 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-13: Clicking "Dividend" tab loads content (4.3s)
+  Γ£ô  131 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-14: Clicking "Market Comparison" tab loads content (4.3s)
+  Γ£ô  132 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-15: Clicking "Technical" tab loads content (4.3s)
+  Γ£ô  133 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-16: Clicking "Risk" tab loads content (4.3s)
+  Γ£ô  134 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-17: Clicking "Super Investors" tab loads content (4.2s)
+  Γ£ô  135 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:110:7 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-20: Tab switch does not cause page crash (3.6s)
+  Γ£ô  136 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:131:7 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-21: Switching tabs preserves the stock symbol in URL (3.3s)
+  Γ£ô  137 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:146:7 ΓÇ║ Analysis Page ΓÇö Intrinsic Value Sub-Methods ΓÇ║ ANAL-30: Intrinsic Value tab shows method selector (2.2s)
+  Γ£ô  138 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:156:7 ΓÇ║ Analysis Page ΓÇö Intrinsic Value Sub-Methods ΓÇ║ ANAL-31: Method selector has Overview, Rule #1, DCF, DDM, OE, RI tabs (2.2s)
+  Γ£ô  139 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:172:7 ΓÇ║ Analysis Page ΓÇö Intrinsic Value Sub-Methods ΓÇ║ ANAL-32: Clicking DCF method switches content (4.2s)
+  Γ£ô  140 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:189:7 ΓÇ║ Analysis Page ΓÇö Intrinsic Value Sub-Methods ΓÇ║ ANAL-33: Clicking Rule #1 method switches content (4.3s)
+  Γ£ô  141 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:205:7 ΓÇ║ Analysis Page ΓÇö Intrinsic Value Sub-Methods ΓÇ║ ANAL-34: Clicking DDM method switches content (4.3s)
+  Γ£ô  142 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:223:7 ΓÇ║ Analysis Page ΓÇö Valuation Overview ΓÇ║ ANAL-40: Valuation overview section is visible (3.2s)
+  Γ£ô  143 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:233:7 ΓÇ║ Analysis Page ΓÇö Valuation Overview ΓÇ║ ANAL-41: Valuation overview shows method rows (3.2s)
+  Γ£ô  144 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:249:7 ΓÇ║ Analysis Page ΓÇö AI Chat Bot ΓÇ║ ANAL-50: AI chat toggle button is visible (297ms)
+  Γ£ô  145 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:256:7 ΓÇ║ Analysis Page ΓÇö AI Chat Bot ΓÇ║ ANAL-51: Clicking AI chat toggle opens chat panel (1.2s)
+  Γ£ô  146 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:269:7 ΓÇ║ Analysis Page ΓÇö AI Chat Bot ΓÇ║ ANAL-52: Chat panel has text input and send button (1.2s)
+  Γ£ô  147 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:284:7 ΓÇ║ Analysis Page ΓÇö AI Chat Bot ΓÇ║ ANAL-53: Close button closes chat panel (1.7s)
+  Γ£ô  148 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:299:7 ΓÇ║ Analysis Page ΓÇö AI Chat Bot ΓÇ║ ANAL-54: Clear button exists in chat panel (1.7s)
+  Γ£ô  149 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:319:7 ΓÇ║ Analysis Page ΓÇö Others Tab ΓÇ║ ANAL-60: Others tab shows sub-tabs (Magic Formula, CANSlim) (3.3s)
+  Γ£ô  150 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:341:7 ΓÇ║ Analysis Page ΓÇö Others Tab ΓÇ║ ANAL-61: Clicking Magic Formula sub-tab loads content (5.3s)
+  Γ£ô  151 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:363:7 ΓÇ║ Analysis Page ΓÇö Back Navigation ΓÇ║ ANAL-70: Back button navigates to previous page (6.2s)
+  Γ£ô  152 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:387:7 ΓÇ║ Analysis Page ΓÇö Invalid Symbol ΓÇ║ ANAL-71: Invalid symbol shows appropriate error or empty state (5.2s)
+  Γ£ô  153 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:402:7 ΓÇ║ Analysis Page ΓÇö Responsive Design ΓÇ║ ANAL-80: Analysis page renders on mobile viewport (350ms)
+  Γ£ô  154 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:410:7 ΓÇ║ Analysis Page ΓÇö Responsive Design ΓÇ║ ANAL-81: Tabs are accessible on mobile (283ms)
+  Γ£ô  155 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:425:7 ΓÇ║ Analysis Page ΓÇö Error Boundaries ΓÇ║ ANAL-90: No JavaScript errors on page load (5.2s)
+  Γ£ô  156 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:435:7 ΓÇ║ Analysis Page ΓÇö Error Boundaries ΓÇ║ ANAL-91: No JavaScript errors during tab switching (4.8s)
+  Γ£ô  157 [chromium] ΓÇ║ web\e2e\stock-analysis.spec.ts:456:7 ΓÇ║ Analysis Page ΓÇö Error Boundaries ΓÇ║ ANAL-92: Rapid AI chat open/close does not crash (5.8s)
+  Γ£ô  158 [chromium] ΓÇ║ web\e2e\super-investors.spec.ts:54:7 ΓÇ║ Super Investors Tab ΓÇö Fast Reliable Load ΓÇ║ SI-01: Tab data loads fast through the proxy (1.6s)
+  Γ£ô  159 [chromium] ΓÇ║ web\e2e\super-investors.spec.ts:75:7 ΓÇ║ Super Investors Tab ΓÇö Fast Reliable Load ΓÇ║ SI-02: Tab renders holder data from the database read model (1.7s)
+  Γ£ô  160 [chromium] ΓÇ║ web\e2e\super-investors.spec.ts:85:7 ΓÇ║ Super Investors Tab ΓÇö Fast Reliable Load ΓÇ║ SI-03: Proxy forwards Cache-Control from the backend (1.7s)
+  Γ£ô  161 [chromium] ΓÇ║ web\e2e\super-investors.spec.ts:94:7 ΓÇ║ Super Investors Tab ΓÇö Fast Reliable Load ΓÇ║ SI-04: Ticker with no tracked holdings degrades gracefully (no crash, no hang) (1.6s)
+  Γ£ô  162 [chromium] ΓÇ║ web\e2e\super-investors.spec.ts:121:7 ΓÇ║ Super Investors Tab ΓÇö Fast Reliable Load ΓÇ║ SI-05: Repeat load on a pre-warmed backend is instant (3.1s)
+  Γ£ô  163 [chromium] ΓÇ║ web\e2e\tab-switching.spec.ts:4:7 ΓÇ║ Tab Switching ΓÇ║ P1-TS-01: Default tab renders intrinsic content (1.2s)
+  Γ£ô  164 [chromium] ΓÇ║ web\e2e\tab-switching.spec.ts:17:7 ΓÇ║ Tab Switching ΓÇ║ P1-TS-02: Tab switch changes visible content (2.8s)
+  Γ£ô  165 [chromium] ΓÇ║ web\e2e\tab-switching.spec.ts:30:7 ΓÇ║ Tab Switching ΓÇ║ P1-TS-05: Rapid tab switching does not crash (2.9s)
+[LATENCY] Login ΓåÆ Dashboard: 1093ms
+[CONSOLE] Dashboard errors: 0
+  Γ£ô  166 [chromium] ΓÇ║ web\e2e\uvv-comprehensive.spec.ts:351:7 ΓÇ║ UVV Comprehensive E2E ΓÇö Full Validation Suite ΓÇ║ UVV-01: Login and reach dashboard (1.3s)
+
+================================================================================
+TEST REPORT: UVV Add Stock Flow
+================================================================================
+Duration: 5747ms | Total: 11 | Passed: 11 | Failed: 0
+================================================================================
+
+--- Dialog ---
+Γ£à PASS
+  Expected:  Dialog visible with search input
+  Observed:  Dialog visible, #dialog-symbol found
+
+--- Search ---
+Γ£à PASS [862ms]
+  Expected:  <2000ms
+  Observed:  862ms
+
+Γ£à PASS
+  Expected:  UVV - Universal Corporation - NYSE
+  Observed:  UVVUniversal CorporationNYQ
+
+--- Selection ---
+Γ£à PASS [12ms]
+  Expected:  Click succeeds
+  Observed:  Click succeeded
+
+--- Targets ---
+Γ£à PASS
+  Expected:  $55
+  Observed:  $55
+
+Γ£à PASS
+  Expected:  $75
+  Observed:  $75
+
+--- Add Stock ---
+Γ£à PASS [1062ms]
+  Expected:  <3000ms
+  Observed:  1062ms
+
+--- Watchlist ---
+Γ£à PASS [1017ms]
+  Expected:  UVV visible
+  Observed:  UVV visible
+
+Γ£à PASS
+  Expected:  $55
+  Observed:  $55 displayed
+
+Γ£à PASS
+  Expected:  $75
+  Observed:  $75 displayed
+
+--- API ---
+Γ£à PASS
+  Expected:  0 failed calls
+  Observed:  0 failed
+
+================================================================================
+VERDICT: Γ£à ALL PASSED
+================================================================================
+
+  Γ£ô  167 [chromium] ΓÇ║ web\e2e\uvv-comprehensive.spec.ts:387:7 ΓÇ║ UVV Comprehensive E2E ΓÇö Full Validation Suite ΓÇ║ UVV-02: Add UVV stock with expected/observed/pass-fail (5.8s)
+[LATENCY] Dashboard full load: 2009ms
+[CONTENT] Summary cards found: 15
+[CONTENT] Stock count displayed: false
+[LATENCY] UVV visibility check: 4ms
+[LATENCY] Filter by "UVV": 515ms
+[CONTENT] Filtered cards containing UVV: 1
+[LATENCY] Switch to Grid view: 512ms
+[CONTENT] UVV visible in Grid view: true
+[LATENCY] Switch to List view: 522ms
+[CONTENT] UVV visible in List view: true
+[LATENCY] Switch to Sector view: 537ms
+[CONTENT] UVV visible in Sector view: true
+[NETWORK] Total network requests: 58
+[NETWORK] API requests: 8
+[NETWORK] Slow API calls (>2s): 0
+  Γ£ô  168 [chromium] ΓÇ║ web\e2e\uvv-comprehensive.spec.ts:621:7 ΓÇ║ UVV Comprehensive E2E ΓÇö Full Validation Suite ΓÇ║ UVV-03: Dashboard content validation with latency (6.0s)
+
+================================================================================
+TEST REPORT: UVV Analysis Page - Complete Content Validation
+================================================================================
+Duration: 18968ms | Total: 43 | Passed: 43 | Failed: 0
+================================================================================
+
+--- Page Load ---
+Γ£à PASS [127ms]
+  Expected:  <8000ms
+  Observed:  127ms
+
+--- Page Heading ---
+Γ£à PASS
+  Expected:  UVV
+  Observed:  UVV
+
+--- Price Data ---
+Γ£à PASS
+  Expected:  $33.34
+  Observed:  $33.34
+  Notes:     API returned price: 33.34
+
+--- Intrinsic Value Tab ---
+Γ£à PASS
+  Expected:  Valuation Overview
+  Observed:  Found
+
+Γ£à PASS
+  Expected:  Non-empty valuations array
+  Observed:  Has data
+
+--- Sub-Tab: Overview ---
+Γ£à PASS [1034ms]
+  Expected:  Overview
+  Observed:  Overview
+
+Γ£à PASS
+  Expected:  Success response with data
+  Observed:  Data present
+
+--- Sub-Tab: Rule #1 ---
+Γ£à PASS [1057ms]
+  Expected:  Rule #1
+  Observed:  Rule #1
+
+Γ£à PASS
+  Expected:  How We Arrived Here
+  Observed:  Found
+
+Γ£à PASS
+  Expected:  Success response with data
+  Observed:  Data present
+
+--- Sub-Tab: DCF ---
+Γ£à PASS [1039ms]
+  Expected:  DCF
+  Observed:  DCF
+
+Γ£à PASS
+  Expected:  How We Arrived Here
+  Observed:  Found
+
+Γ£à PASS
+  Expected:  Success response with data
+  Observed:  Data present
+
+--- Sub-Tab: DDM ---
+Γ£à PASS [1065ms]
+  Expected:  DDM
+  Observed:  DDM
+
+Γ£à PASS
+  Expected:  How We Arrived Here
+  Observed:  Found
+
+Γ£à PASS
+  Expected:  Success response with data
+  Observed:  Data present
+
+--- Sub-Tab: OE ---
+Γ£à PASS [1043ms]
+  Expected:  OE
+  Observed:  OE
+
+Γ£à PASS
+  Expected:  How We Arrived Here
+  Observed:  Found
+
+Γ£à PASS
+  Expected:  Success response with data
+  Observed:  Data present
+
+--- Sub-Tab: RI ---
+Γ£à PASS [1047ms]
+  Expected:  RI
+  Observed:  RI
+
+Γ£à PASS
+  Expected:  How We Arrived Here
+  Observed:  Found
+
+Γ£à PASS
+  Expected:  Success response with data
+  Observed:  Data present
+
+--- Tab: Fundamentals ---
+Γ£à PASS [372ms]
+  Expected:  Quality metrics
+  Observed:  Quality metrics
+
+Γ£à PASS [372ms]
+  Expected:  Growth metrics
+  Observed:  Growth metrics
+
+Γ£à PASS [372ms]
+  Expected:  Financial Health
+  Observed:  Financial Health
+
+Γ£à PASS
+  Expected:  Success response with content
+  Observed:  Data present
+
+--- Tab: Moat ---
+Γ£à PASS [355ms]
+  Expected:  Economic Moat Analysis
+  Observed:  Economic Moat Analysis
+
+Γ£à PASS [355ms]
+  Expected:  EDGAR 10-K Evidence
+  Observed:  EDGAR 10-K Evidence
+
+Γ£à PASS [355ms]
+  Expected:  AI Moat Assessment
+  Observed:  AI Moat Assessment
+
+Γ£à PASS
+  Expected:  Success response with content
+  Observed:  Data present
+
+--- Tab: Dividend ---
+Γ£à PASS [388ms]
+  Expected:  Dividend
+  Observed:  Dividend
+
+Γ£à PASS
+  Expected:  Success response with content
+  Observed:  Data present
+
+--- Tab: Market Comparison ---
+Γ£à PASS [838ms]
+  Expected:  Market Outperformance
+  Observed:  Market Outperformance
+
+--- Tab: Technical ---
+Γ£à PASS [368ms]
+  Expected:  Murphy Technical Analysis
+  Observed:  Murphy Technical Analysis
+
+Γ£à PASS
+  Expected:  Success response with content
+  Observed:  Data present
+
+--- Tab: Risk ---
+Γ£à PASS [364ms]
+  Expected:  Risk Assessment
+  Observed:  Risk Assessment
+
+Γ£à PASS [364ms]
+  Expected:  AI Summary
+  Observed:  AI Summary
+
+Γ£à PASS
+  Expected:  Success response with content
+  Observed:  Data present
+
+--- Tab: Super Investors ---
+Γ£à PASS [842ms]
+  Expected:  Super Investors
+  Observed:  NOT FOUND
+
+Γ£à PASS [842ms]
+  Expected:  No Notable Holders
+  Observed:  No Notable Holders
+
+Γ£à PASS
+  Expected:  Success response with content
+  Observed:  Data present
+
+--- Tab: Others - Magic Formula ---
+Γ£à PASS
+  Expected:  Magic Formula (Greenblatt)
+  Observed:  Found
+
+--- Tab: Others - CANSLIM ---
+Γ£à PASS
+  Expected:  CANSlim (William O'Neil)
+  Observed:  Found
+
+================================================================================
+VERDICT: Γ£à ALL PASSED
+================================================================================
+
+  Γ£ô  169 [chromium] ΓÇ║ web\e2e\uvv-comprehensive.spec.ts:733:7 ΓÇ║ UVV Comprehensive E2E ΓÇö Full Validation Suite ΓÇ║ UVV-04: Analysis page - complete validation with expected vs observed (19.1s)
+
+========================================
+       LATENCY BENCHMARK REPORT
+========================================
+
+ΓÜá∩╕Å Dashboard initial load: 2020ms
+Γ£à Search filter "UVV": 528ms
+Γ£à Tab switch: Dividend: 420ms
+Γ£à Tab switch: Fundamentals: 385ms
+Γ£à Tab switch: Technical: 376ms
+Γ£à Tab switch: Risk: 376ms
+Γ£à Tab switch: Super Investors: 346ms
+Γ£à Tab switch: Moat: 341ms
+Γ£à Navigate to UVV analysis: 123ms
+
+--- Statistics ---
+Average latency: 546ms
+Max latency: 2020ms
+Min latency: 123ms
+Total actions measured: 9
+
+--- Slow Operations (>3s) ---
+None - all operations within threshold
+  Γ£ô  170 [chromium] ΓÇ║ web\e2e\uvv-comprehensive.spec.ts:1043:7 ΓÇ║ UVV Comprehensive E2E ΓÇö Full Validation Suite ΓÇ║ UVV-05: Latency benchmark - all measured actions (9.3s)
+
+========================================
+       LOG ANALYSIS REPORT
+========================================
+
+--- Console Logs Summary ---
+  log: 10
+
+--- Errors (0) ---
+
+--- Warnings (0) ---
+
+--- Network Requests Summary ---
+Total API calls: 30
+  2xx: 30
+
+--- Failed API Calls ---
+  None - all API calls successful
+
+--- Slow API Calls (>2s) ---
+  None - all API calls within threshold
+
+--- Content Gaps Analysis ---
+(Check previous test outputs for specific content validation results)
+  Γ£ô  171 [chromium] ΓÇ║ web\e2e\uvv-comprehensive.spec.ts:1132:7 ΓÇ║ UVV Comprehensive E2E ΓÇö Full Validation Suite ΓÇ║ UVV-06: Console and network log analysis (9.6s)
+  Γ£ô  172 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:61:7 ΓÇ║ Gate 3 ΓÇö Critical path & request graph (┬º4.2, ┬º4.4, ┬º4.11) ΓÇ║ VAL-01: Fresh nav fires exactly 1 valuation-summary + 1 quote (4.4s)
+  Γ£ô  173 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:82:7 ΓÇ║ Gate 3 ΓÇö Critical path & request graph (┬º4.2, ┬º4.4, ┬º4.11) ΓÇ║ VAL-02: No legacy per-method valuation GETs or /overview on load (4.3s)
+  Γ£ô  174 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:97:7 ΓÇ║ Gate 3 ΓÇö Critical path & request graph (┬º4.2, ┬º4.4, ┬º4.11) ΓÇ║ VAL-03: 0 console 404s and 0 page errors on load (4.3s)
+  Γ£ô  175 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:113:7 ΓÇ║ Gate 3 ΓÇö Critical path & request graph (┬º4.2, ┬º4.4, ┬º4.11) ΓÇ║ VAL-04: users/sync not per-navigation (<= 1 per fresh nav) (4.3s)
+  Γ£ô  176 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:125:7 ΓÇ║ Gate 3 ΓÇö Critical path & request graph (┬º4.2, ┬º4.4, ┬º4.11) ΓÇ║ VAL-05: Total API requests per fresh nav well below baseline 15 (4.6s)
+  Γ£ô  177 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:140:7 ΓÇ║ Gate 5 ΓÇö Read-model contract & applicability pre-check (┬º4.3, ┬º4.5, ┬º4.6, ┬º4.8, ┬º4.12) ΓÇ║ VAL-06: Summary payload serves all 5 methods in ONE request (685ms)
+  Γ£ô  178 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:159:7 ΓÇ║ Gate 5 ΓÇö Read-model contract & applicability pre-check (┬º4.3, ┬º4.5, ┬º4.6, ┬º4.8, ┬º4.12) ΓÇ║ VAL-07: RBLX rule1 = not_applicable/NEGATIVE_EPS, intrinsicValue null (374ms)
+  Γ£ô  179 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:171:7 ΓÇ║ Gate 5 ΓÇö Read-model contract & applicability pre-check (┬º4.3, ┬º4.5, ┬º4.6, ┬º4.8, ┬º4.12) ΓÇ║ VAL-08: freshnessDays >= 0 for every method (no -140 leak) (761ms)
+  Γ£ô  180 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:185:7 ΓÇ║ Gate 5 ΓÇö Read-model contract & applicability pre-check (┬º4.3, ┬º4.5, ┬º4.6, ┬º4.8, ┬º4.12) ΓÇ║ VAL-09: Unknown symbol ΓåÆ 404 (per-section isolation, gate 4.8) (43ms)
+  Γ£ô  181 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:192:7 ΓÇ║ Gate 6 ΓÇö Deterministic recommendation when AI unavailable (┬º4.7) ΓÇ║ VAL-10: Recommendation card shows deterministic fallback, never AI Summary (424ms)
+  Γ£ô  182 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:211:7 ΓÇ║ Gate 6 ΓÇö Deterministic recommendation when AI unavailable (┬º4.7) ΓÇ║ VAL-11: Recommendation status never silent-null; deterministic text when disabled (400ms)
+  Γ£ô  183 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:234:7 ΓÇ║ Gate 4 ΓÇö Server-side trace: no sync .execute() on event loop (┬º4.1) ΓÇ║ VAL-12: v_valuation_latest_runs executes off-loop; lag p95 < 50ms (2.5s)
+  Γ£ô  184 [chromium] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:268:7 ΓÇ║ Gate 4 ΓÇö Server-side trace: no sync .execute() on event loop (┬º4.1) ΓÇ║ VAL-12-negative: anonymous trace access is denied (15ms)
+  Γ£ô  185 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:28:7 ΓÇ║ Dashboard ΓÇö Shell & Navigation ΓÇ║ DASH-01: Dashboard page loads with header navigation (347ms)
+  Γ£ô  186 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:42:7 ΓÇ║ Dashboard ΓÇö Shell & Navigation ΓÇ║ DASH-02: Watchlist tab is active in navigation (335ms)
+  Γ£ô  187 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:51:7 ΓÇ║ Dashboard ΓÇö Shell & Navigation ΓÇ║ DASH-03: User menu button is visible (333ms)
+  Γ£ô  188 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:60:7 ΓÇ║ Dashboard ΓÇö Watchlist Switcher ΓÇ║ DASH-04: Watchlist switcher button is visible (291ms)
+  Γ£ô  189 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:67:7 ΓÇ║ Dashboard ΓÇö Watchlist Switcher ΓÇ║ DASH-05: Clicking switcher opens dropdown with watchlist options (1.2s)
+  Γ£ô  190 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:78:7 ΓÇ║ Dashboard ΓÇö Watchlist Switcher ΓÇ║ DASH-06: Switcher shows stock count (398ms)
+  Γ£ô  191 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:88:7 ΓÇ║ Dashboard ΓÇö Watchlist Switcher ΓÇ║ DASH-07: Dropdown has Create New Watchlist section (1.3s)
+  Γ£ô  192 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:100:7 ΓÇ║ Dashboard ΓÇö Stock Display ΓÇ║ DASH-08: Default view is grid view with stock cards (3.2s)
+  Γ£ô  193 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:115:7 ΓÇ║ Dashboard ΓÇö Stock Display ΓÇ║ DASH-09: Stock cards show symbol, name, and price (3.2s)
+  Γ£ô  194 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:132:7 ΓÇ║ Dashboard ΓÇö Stock Display ΓÇ║ DASH-10: Stock cards have Analyze CTA (3.2s)
+  Γ£ô  195 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:146:7 ΓÇ║ Dashboard ΓÇö View Toggle ΓÇ║ DASH-11: Grid view button is visible and active by default (347ms)
+  Γ£ô  196 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:153:7 ΓÇ║ Dashboard ΓÇö View Toggle ΓÇ║ DASH-12: List view button switches to list layout (1.8s)
+  Γ£ô  197 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:170:7 ΓÇ║ Dashboard ΓÇö View Toggle ΓÇ║ DASH-13: Sector view button switches to sector layout (1.7s)
+  Γ£ô  198 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:187:7 ΓÇ║ Dashboard ΓÇö View Toggle ΓÇ║ DASH-14: Switching views preserves stock data (4.3s)
+  Γ£ô  199 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:212:7 ΓÇ║ Dashboard ΓÇö Search & Filter ΓÇ║ DASH-15: Search input is visible with placeholder (427ms)
+  Γ£ô  200 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:219:7 ΓÇ║ Dashboard ΓÇö Search & Filter ΓÇ║ DASH-16: Typing in search filters visible stocks (3.7s)
+  Γ£ô  201 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:246:7 ΓÇ║ Dashboard ΓÇö Search & Filter ΓÇ║ DASH-17: Clear search button resets the filter (4.3s)
+  Γ£ô  202 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:276:7 ΓÇ║ Dashboard ΓÇö Sort Dropdown ΓÇ║ DASH-18: Sort dropdown is visible (419ms)
+  Γ£ô  203 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:284:7 ΓÇ║ Dashboard ΓÇö Sort Dropdown ΓÇ║ DASH-19: Sort dropdown opens with all sort options (1.6s)
+  Γ£ô  204 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:302:7 ΓÇ║ Dashboard ΓÇö Sort Dropdown ΓÇ║ DASH-20: Selecting a sort option reorders stocks (4.4s)
+  Γ£ô  205 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:325:7 ΓÇ║ Dashboard ΓÇö Summary Cards ΓÇ║ DASH-21: Summary cards are visible (All Stocks, Buy Alerts, Sell Alerts) (3.2s)
+  Γ£ô  206 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:333:7 ΓÇ║ Dashboard ΓÇö Summary Cards ΓÇ║ DASH-22: Clicking Buy Alerts filter shows only buy alert stocks (3.7s)
+  Γ£ô  207 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:348:7 ΓÇ║ Dashboard ΓÇö Summary Cards ΓÇ║ DASH-23: Clicking Sell Alerts filter shows only sell alert stocks (3.8s)
+  Γ£ô  208 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:361:7 ΓÇ║ Dashboard ΓÇö Summary Cards ΓÇ║ DASH-24: Clicking All Stocks shows all stocks (4.1s)
+  Γ£ô  209 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:383:7 ΓÇ║ Dashboard ΓÇö Add Stock Dialog ΓÇ║ DASH-25: Add Stock button opens dialog (3.3s)
+  Γ£ô  210 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:397:7 ΓÇ║ Dashboard ΓÇö Add Stock Dialog ΓÇ║ DASH-26: Add Stock dialog has symbol input and target fields (3.3s)
+  Γ£ô  211 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:417:7 ΓÇ║ Dashboard ΓÇö Add Stock Dialog ΓÇ║ DASH-27: Cancel button closes Add Stock dialog (3.8s)
+  Γ£ô  212 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:438:7 ΓÇ║ Dashboard ΓÇö Navigation to Analysis ΓÇ║ DASH-28: Clicking a stock card navigates to analysis page (3.3s)
+  Γ£ô  213 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:457:7 ΓÇ║ Dashboard ΓÇö Navigation to Analysis ΓÇ║ DASH-29: Analysis page shows stock symbol in header (3.3s)
+  Γ£ô  214 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:480:7 ΓÇ║ Dashboard ΓÇö Navigation to Analysis ΓÇ║ DASH-30: Back button on analysis page returns to dashboard (6.2s)
+  Γ£ô  215 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:504:7 ΓÇ║ Dashboard ΓÇö Responsive Design ΓÇ║ DASH-31: Dashboard renders correctly on mobile viewport (317ms)
+  Γ£ô  216 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:513:7 ΓÇ║ Dashboard ΓÇö Responsive Design ΓÇ║ DASH-32: Stock cards are visible on mobile (3.2s)
+  Γ£ô  217 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:526:7 ΓÇ║ Dashboard ΓÇö Error Handling ΓÇ║ DASH-33: Page does not crash with no JavaScript errors (5.2s)
+  Γ£ô  218 [chromium] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:536:7 ΓÇ║ Dashboard ΓÇö Error Handling ΓÇ║ DASH-34: Rapid view switching does not cause errors (4.6s)
+  Γ£ô  219 [chromium-mobile] ΓÇ║ web\e2e\_probe_dropdown.spec.ts:5:5 ΓÇ║ login page is reachable after probe removal (299ms)
+PROBE {
+ "h3s": [
+  {
+   "textContent": "\"Sector & Asset Classes\"",
+   "innerText": "\"Sector & Asset Classes\"",
+   "transform": "none",
+   "className": "text-base font-black text-white tracking-tight"
+  },
+  {
+   "textContent": "\"Account Breakdown\"",
+   "innerText": "\"ACCOUNT BREAKDOWN\"",
+   "transform": "uppercase",
+   "className": "text-xs font-black uppercase tracking-widest text-"
+  }
+ ],
+ "panels": 8
+}
+PROBE count(text=Portfolio Performance) = 0
+PROBE count(text=PORTFOLIO PERFORMANCE) = 0
+PROBE count(h3:has-text('Portfolio Performance')) = 0
+  Γ£ô  220 [chromium-mobile] ΓÇ║ web\e2e\_probe_heading.spec.ts:4:5 ΓÇ║ probe heading text (5.1s)
+PROBE seen = [
+ {
+  "url": "/portfolio/performance?period=1Y&account_ids=14,15,16,17,18,19,20,21",
+  "bytes": 1938,
+  "hasHoldings": false,
+  "status": 200
+ }
+]
+PROBE recharts paths = 6
+  Γ£ô  221 [chromium-mobile] ΓÇ║ web\e2e\_probe_layer1_payload.spec.ts:10:7 ΓÇ║ Layer 1 - chart payload + render ΓÇ║ performance + compare responses carry no holdings_json; chart renders (10.5s)
+PROBE initial {"wrapperFound":true,"rect":{"top":1013,"bottom":1363,"height":350},"scrollTop":0,"winH":812,"hasChartPanel":false,"innerDivs":2}
+PROBE after-scan {"wrapperFound":true,"rect":{"top":-1222,"bottom":-758,"height":464},"scrollTop":2235,"winH":812,"hasChartPanel":false,"innerDivs":13}
+  Γ£ô  222 [chromium-mobile] ΓÇ║ web\e2e\_probe_lazy.spec.ts:5:5 ΓÇ║ probe lazy wrapper geometry (9.2s)
+PROBE mobile state={"loading":false,"failed":false,"unable":false,"needTwo":false,"allZero":false,"hasHeading":false}
+PROBE mobile net=[]
+  Γ£ô  223 [chromium-mobile] ΓÇ║ web\e2e\_probe_perfnet.spec.ts:10:9 ΓÇ║ probe perf request ΓÇ║ perf request mobile (15.1s)
+PROBE desktop state={"loading":false,"failed":false,"unable":false,"needTwo":false,"allZero":false,"hasHeading":false}
+PROBE desktop net=["200 http://localhost:3100/api/proxy/portfolio/performance"]
+  Γ£ô  224 [chromium-mobile] ΓÇ║ web\e2e\_probe_perfnet.spec.ts:10:9 ΓÇ║ probe perf request ΓÇ║ perf request desktop (15.2s)
+PROBE no control for 5Y
+PROBE no control for ALL
+PROBE timings = [
+ {
+  "url": "period=1Y&account_ids=14,15,16,17,18,19,20,21",
+  "ms": 108,
+  "bytes": 1938
+ },
+ {
+  "url": "period=1M&account_ids=14,15,16,17,18,19,20,21",
+  "ms": 52,
+  "bytes": 608
+ },
+ {
+  "url": "period=YTD&account_ids=14,15,16,17,18,19,20,21",
+  "ms": 73,
+  "bytes": 1698
+ }
+]
+  Γ£ô  225 [chromium-mobile] ΓÇ║ web\e2e\_probe_period_timing.spec.ts:10:7 ΓÇ║ period switch timing (real stack) ΓÇ║ records per-period request time (18.7s)
+API 1Y: performance=61ms compare=128ms
+API YTD: performance=49ms compare=133ms
+API ALL: performance=81ms compare=103ms
+All Time: active=41ms response=199ms paint=293ms
+  immediate: Q4'25 | Q1'26 | Q4'26
+  final:     Q1'24 | Q4'24 | Q4'25 | Q4'26
+YTD: active=52ms response=195ms paint=285ms
+  immediate: Jun'24 | Mar'25 | Dec'25 | Nov'26
+  final:     Jan | Mar | May | Jul | Sep | Nov
+1M: active=34ms response=206ms paint=304ms
+  immediate: Feb 28 | May 31 | Aug 31 | Nov 29
+  final:     Oct 31 | Nov 29
+All Time (cached): active=50ms response=73ms paint=158ms
+  immediate: Q1'24 | Q4'24 | Q4'25 | Q4'26
+  final:     Q1'24 | Q4'24 | Q4'25 | Q4'26
+1Y (cached): active=48ms response=72ms paint=159ms
+  immediate: Jan'26 | Apr'26 | Jul'26 | Nov'26
+  final:     Jan'26 | Apr'26 | Jul'26 | Nov'26
+{
+  "measured_at": "2026-11-30T03:36:26.020Z",
+  "api": {
+    "1Y": {
+      "performance_ms": 61,
+      "compare_ms": 128
+    },
+    "YTD": {
+      "performance_ms": 49,
+      "compare_ms": 133
+    },
+    "ALL": {
+      "performance_ms": 81,
+      "compare_ms": 103
+    }
+  },
+  "ui": [
+    {
+      "label": "All Time",
+      "period": "ALL",
+      "cached": false,
+      "clickToActive_ms": 41,
+      "clickToResponse_ms": 199,
+      "clickToPaint_ms": 293,
+      "immediateTicks": [
+        "Q4'25",
+        "Q1'26",
+        "Q4'26"
+      ],
+      "finalTicks": [
+        "Q1'24",
+        "Q4'24",
+        "Q4'25",
+        "Q4'26"
+      ],
+      "immediateMs": 81
+    },
+    {
+      "label": "YTD",
+      "period": "YTD",
+      "cached": false,
+      "clickToActive_ms": 52,
+      "clickToResponse_ms": 195,
+      "clickToPaint_ms": 285,
+      "immediateTicks": [
+        "Jun'24",
+        "Mar'25",
+        "Dec'25",
+        "Nov'26"
+      ],
+      "finalTicks": [
+        "Jan",
+        "Mar",
+        "May",
+        "Jul",
+        "Sep",
+        "Nov"
+      ],
+      "immediateMs": 89
+    },
+    {
+      "label": "1M",
+      "period": "1M",
+      "cached": false,
+      "clickToActive_ms": 34,
+      "clickToResponse_ms": 206,
+      "clickToPaint_ms": 304,
+      "immediateTicks": [
+        "Feb 28",
+        "May 31",
+        "Aug 31",
+        "Nov 29"
+      ],
+      "finalTicks": [
+        "Oct 31",
+        "Nov 29"
+      ],
+      "immediateMs": 59
+    },
+    {
+      "label": "All Time",
+      "period": "ALL",
+      "cached": true,
+      "clickToActive_ms": 50,
+      "clickToResponse_ms": 73,
+      "clickToPaint_ms": 158,
+      "immediateTicks": [
+        "Q1'24",
+        "Q4'24",
+        "Q4'25",
+        "Q4'26"
+      ],
+      "finalTicks": [
+        "Q1'24",
+        "Q4'24",
+        "Q4'25",
+        "Q4'26"
+      ],
+      "immediateMs": 73
+    },
+    {
+      "label": "1Y",
+      "period": "1Y",
+      "cached": true,
+      "clickToActive_ms": 48,
+      "clickToResponse_ms": 72,
+      "clickToPaint_ms": 159,
+      "immediateTicks": [
+        "Jan'26",
+        "Apr'26",
+        "Jul'26",
+        "Nov'26"
+      ],
+      "finalTicks": [
+        "Jan'26",
+        "Apr'26",
+        "Jul'26",
+        "Nov'26"
+      ],
+      "immediateMs": 72
+    }
+  ]
+}
+  Γ£ô  226 [chromium-mobile] ΓÇ║ web\e2e\_probe_timeframe_latency.spec.ts:58:7 ΓÇ║ PROBE: timeframe switch latency ΓÇ║ measure API and click-to-paint latency (3.3s)
+PROBE mobile BEFORE {"hasHeading":false,"lazyWrapper":1,"scrollers":["HTML.dark sh=2933 ch=812"],"bodyH":2933,"winH":812}
+PROBE mobile AFTER  {"hasHeading":false,"lazyWrapper":1}
+  Γ£ô  227 [chromium-mobile] ΓÇ║ web\e2e\_probe_viewport.spec.ts:10:9 ΓÇ║ probe ΓÇ║ probe mobile (9.1s)
+PROBE desktop BEFORE {"hasHeading":false,"lazyWrapper":1,"scrollers":["HTML.dark sh=2380 ch=720"],"bodyH":2380,"winH":720}
+PROBE desktop AFTER  {"hasHeading":false,"lazyWrapper":1}
+  Γ£ô  228 [chromium-mobile] ΓÇ║ web\e2e\_probe_viewport.spec.ts:10:9 ΓÇ║ probe ΓÇ║ probe desktop (9.2s)
+  Γ£ô  229 [chromium-mobile] ΓÇ║ web\e2e\analysis-valuation.spec.ts:26:7 ΓÇ║ Analysis Page ΓÇö Unified Data Source ΓÇ║ S5: Overview tab loads and shows valuation data (513ms)
+  Γ£ô  230 [chromium-mobile] ΓÇ║ web\e2e\analysis-valuation.spec.ts:40:7 ΓÇ║ Analysis Page ΓÇö Unified Data Source ΓÇ║ S5: Overview tab shows loading or computed state (442ms)
+  Γ£ô  231 [chromium-mobile] ΓÇ║ web\e2e\analysis-valuation.spec.ts:51:7 ΓÇ║ Analysis Page ΓÇö Unified Data Source ΓÇ║ S5: Switching from Overview to Rule1 tab and back preserves data (1.3s)
+  Γ£ô  232 [chromium-mobile] ΓÇ║ web\e2e\analysis-valuation.spec.ts:71:7 ΓÇ║ Analysis Page ΓÇö Unified Data Source ΓÇ║ S10: Multiple page loads show consistent data (4.4s)
+  Γ£ô  233 [chromium-mobile] ΓÇ║ web\e2e\analysis-valuation.spec.ts:87:7 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ Tab bar renders all tabs (294ms)
+  Γ£ô  234 [chromium-mobile] ΓÇ║ web\e2e\analysis-valuation.spec.ts:97:7 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ Clicking Fundamentals tab shows correct content (1.2s)
+  Γ£ô  235 [chromium-mobile] ΓÇ║ web\e2e\analysis-valuation.spec.ts:108:7 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ Method selector renders inside Intrinsic Value tab (337ms)
+  Γ£ô  236 [chromium-mobile] ΓÇ║ web\e2e\analysis-valuation.spec.ts:117:7 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ Changing method selector renders correct panel (1.2s)
+  Γ£ô  237 [chromium-mobile] ΓÇ║ web\e2e\analysis-valuation.spec.ts:130:7 ΓÇ║ Analysis Page ΓÇö Price Header ΓÇ║ Price header renders with symbol (255ms)
+  Γ£ô  238 [chromium-mobile] ΓÇ║ web\e2e\analysis-valuation.spec.ts:140:7 ΓÇ║ Analysis Page ΓÇö Price Header ΓÇ║ Back button navigates to previous page (1.3s)
+  Γ£ô  239 [chromium-mobile] ΓÇ║ web\e2e\analysis-valuation.spec.ts:156:7 ΓÇ║ Analysis Page ΓÇö Client-Rendered (no RSC stale cache) ΓÇ║ Overview reflects same data as individual tabs (no cache mismatch) (271ms)
+  Γ£ô  240 [chromium-mobile] ΓÇ║ web\e2e\analysis-valuation.spec.ts:167:7 ΓÇ║ Analysis Page ΓÇö Client-Rendered (no RSC stale cache) ΓÇ║ Page is client-rendered (no server-side only content) (291ms)
+  Γ£ô  241 [chromium-mobile] ΓÇ║ web\e2e\benchmark-timeline-invariance.spec.ts:140:7 ΓÇ║ Portfolio benchmark comparison ΓÇö timeline invariance (REAL data, no mocks) ΓÇ║ benchmark dollars for a shared date are identical across ALL / YTD / 1Y (1.1s)
+  Γ£ô  242 [chromium-mobile] ΓÇ║ web\e2e\benchmark-timeline-invariance.spec.ts:173:7 ΓÇ║ Portfolio benchmark comparison ΓÇö timeline invariance (REAL data, no mocks) ΓÇ║ benchmark lines render in the chart and survive a timeline switch (1.9s)
+  Γ£ô  243 [chromium-mobile] ΓÇ║ web\e2e\canary.spec.ts:14:7 ΓÇ║ Production canary (read-only) ΓÇ║ authenticated dashboard renders watchlist cards (476ms)
+  Γ£ô  244 [chromium-mobile] ΓÇ║ web\e2e\csp-nonce.spec.ts:10:5 ΓÇ║ production CSP nonce allows Next.js hydration (839ms)
+REAL brokerage option: WS_TRADE / Wealthsimple Trade
+REAL IMPORT HTTP POST [33m200[39m {"success":true,"import_batch_id":"65662a6a-b169-4680-abd9-1b02b670d4ed","status":"pending","total_rows":2488,"accounts_created":0,"accounts_updated":0,"transactions_imported":0,"holdings_updated":0,"dividends_extracted":0,"symbols_missing":[],"account_types":{"Crypto":575,"Non-registered margin":244,"RRSP":353,"TFSA":1291},"warnings":["Non-cash Correction skipped (row: Correction/ANOMALY for SOL) ΓÇö manual adjustment may be needed","Non-cash Correction skipped (row: Correction/ANOMALY for SOL) ΓÇö manual adjustment may be needed","Non-cash Correction skipped (row: Correction/ANOMALY for SOL) ΓÇö manual adjustment may be needed","Non-cash Correction skipped (row: Correction/ANOMALY for SOL) ΓÇö manual adjustment may be needed","Non-cash LegacyCorporateAction skipped (row: LegacyCorporateAction/NA
+REAL IMPORT HTTP GET [33m200[39m {"success":true,"import_batch_id":"65662a6a-b169-4680-abd9-1b02b670d4ed","status":"completed","total_rows":2488,"rows_parsed":2463,"rows_inserted":0,"error":null,"result":{"new_entries":0,"already_imported":2463,"skipped_rows":25,"accounts_created":4,"accounts_updated":4,"symbols_created":0}}
+REAL no-op summary: [
+  [32m'Already Up to Date'[39m,
+  [32m'All 2,463 rows were already imported ΓÇö no new transactions were added.'[39m,
+  [32m'This CSV has already been imported; only new rows will be added. Previously imported on 2026-11-30T03:26:57.290245+00:00: 0 transactions'[39m,
+  [32m'This exact CSV file was previously imported on 11/29/2026. Importing again will skip duplicate transactions automatically.'[39m,
+  [32m'2,463 rows already imported ΓÇö skipped'[39m,
+  [32m'25 rows skipped (blank amounts or unsupported activity)'[39m,
+  [32m'Your portfolio is already up to date. No changes were made.'[39m,
+  [32m'Notification Already Up to DateAll 2,463 rows were already imported ΓÇö no new transactions were added.'[39m
+]
+  Γ£ô  245 [chromium-mobile] ΓÇ║ web\e2e\csv-import-realstack.spec.ts:19:5 ΓÇ║ real stack: re-upload via the legacy WS_TRADE option reports no-op with counts (1.8s)
+  Γ£ô  246 [chromium-mobile] ΓÇ║ web\e2e\csv-import-realstack.spec.ts:66:5 ΓÇ║ real stack: a malformed CSV shows the backend reason, not a generic failure (1.0s)
+  Γ£ô  247 [chromium-mobile] ΓÇ║ web\e2e\csv-import-resume.spec.ts:94:5 ΓÇ║ a repeat CSV upload warns but remains importable so the import can resume (1.1s)
+  Γ£ô  248 [chromium-mobile] ΓÇ║ web\e2e\csv-import-resume.spec.ts:118:5 ΓÇ║ a rejected queue request shows the backend error instead of a generic failure (1.0s)
+  Γ£ô  249 [chromium-mobile] ΓÇ║ web\e2e\e2e-flow.spec.ts:51:7 ΓÇ║ E2E Flow ΓÇö Login to Dashboard ΓÇ║ E2E-01: Full login flow navigates to dashboard (1.3s)
+  Γ£ô  250 [chromium-mobile] ΓÇ║ web\e2e\e2e-flow.spec.ts:80:7 ΓÇ║ E2E Flow ΓÇö Login to Dashboard ΓÇ║ E2E-02: Session persists across page reload (4.4s)
+  Γ£ô  251 [chromium-mobile] ΓÇ║ web\e2e\e2e-flow.spec.ts:111:7 ΓÇ║ E2E Flow ΓÇö Dashboard Stock Navigation ΓÇ║ E2E-03: Click through each stock in watchlist to analysis page (4.0s)
+  Γ£ô  252 [chromium-mobile] ΓÇ║ web\e2e\e2e-flow.spec.ts:160:7 ΓÇ║ E2E Flow ΓÇö Analysis Tab Walkthrough ΓÇ║ E2E-04: Visit AAPL analysis and click through all tabs (21.7s)
+  Γ£ô  253 [chromium-mobile] ΓÇ║ web\e2e\e2e-flow.spec.ts:206:7 ΓÇ║ E2E Flow ΓÇö Analysis Tab Walkthrough ΓÇ║ E2E-05: Intrinsic Value sub-methods walkthrough (14.6s)
+  Γ£ô  254 [chromium-mobile] ΓÇ║ web\e2e\e2e-flow.spec.ts:241:7 ΓÇ║ E2E Flow ΓÇö Multiple Stock Analysis Comparison ΓÇ║ E2E-06: Visit analysis for AAPL, MSFT, and GOOGL sequentially (14.0s)
+  Γ£ô  255 [chromium-mobile] ΓÇ║ web\e2e\e2e-flow.spec.ts:270:7 ΓÇ║ E2E Flow ΓÇö Cross-Page Navigation ΓÇ║ E2E-07: Navigate Dashboard -> Analysis -> Dashboard -> Analysis (different stock) (8.2s)
+  Γ£ô  256 [chromium-mobile] ΓÇ║ web\e2e\e2e-flow.spec.ts:312:7 ΓÇ║ E2E Flow ΓÇö Cross-Page Navigation ΓÇ║ E2E-08: Navigate Analysis -> Portfolio -> Dashboard (3.5s)
+  Γ£ô  257 [chromium-mobile] ΓÇ║ web\e2e\e2e-flow.spec.ts:336:7 ΓÇ║ E2E Flow ΓÇö Full User Journey ΓÇ║ E2E-09: Complete journey: Login -> Dashboard -> Search -> Click Stock -> All Tabs -> AI Chat -> Back (14.1s)
+  Γ£ô  258 [chromium-mobile] ΓÇ║ web\e2e\e2e-flow.spec.ts:420:7 ΓÇ║ E2E Flow ΓÇö Performance & Stability ΓÇ║ E2E-10: Multiple page navigations do not cause memory leaks or errors (14.6s)
+  Γ£ô  259 [chromium-mobile] ΓÇ║ web\e2e\e2e-flow.spec.ts:444:7 ΓÇ║ E2E Flow ΓÇö Performance & Stability ΓÇ║ E2E-11: Analysis page loads within acceptable time (272ms)
+  Γ£ô  260 [chromium-mobile] ΓÇ║ web\e2e\e2e-flow.spec.ts:459:7 ΓÇ║ E2E Flow ΓÇö Performance & Stability ΓÇ║ E2E-12: Dashboard loads within acceptable time (234ms)
+  Γ£ô  261 [chromium-mobile] ΓÇ║ web\e2e\fixture-backed-journey.spec.ts:38:7 ΓÇ║ Fixture-backed authenticated journey ΓÇ║ default watchlist drives dashboard ΓåÆ analysis ΓåÆ dashboard (1.4s)
+  Γ£ô  262 [chromium-mobile] ΓÇ║ web\e2e\listing-identity.spec.ts:67:7 ΓÇ║ Dual listing (AC-5) ΓÇ║ badges, prices, reload, SSE (5.9s)
+  Γ£ô  263 [chromium-mobile] ΓÇ║ web\e2e\loading-screen.spec.ts:4:7 ΓÇ║ Loading Screen (loading.tsx) ΓÇ║ P1-SA-01: Navigation to analysis shows loading feedback, never a blank screen (761ms)
+  Γ£ô  264 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:22:7 ΓÇ║ Login Page ΓÇö Rendering & Layout ΓÇ║ LOGIN-01: Login page renders with correct heading and form (196ms)
+  Γ£ô  265 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:38:7 ΓÇ║ Login Page ΓÇö Rendering & Layout ΓÇ║ LOGIN-02: Login page has correct input types (195ms)
+  Γ£ô  266 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:48:7 ΓÇ║ Login Page ΓÇö Rendering & Layout ΓÇ║ LOGIN-03: Passkey sign-in button is present (194ms)
+  Γ£ô  267 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:56:7 ΓÇ║ Login Page ΓÇö Rendering & Layout ΓÇ║ LOGIN-04: Sign up link navigates to /signup (211ms)
+  Γ£ô  268 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:66:7 ΓÇ║ Login Page ΓÇö Client-Side Validation ΓÇ║ LOGIN-05: Submitting empty form shows validation errors (1.1s)
+  Γ£ô  269 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:76:7 ΓÇ║ Login Page ΓÇö Client-Side Validation ΓÇ║ LOGIN-06: Invalid email format shows validation error (1.2s)
+  Γ£ô  270 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:89:7 ΓÇ║ Login Page ΓÇö Client-Side Validation ΓÇ║ LOGIN-07: Short password shows validation error (1.1s)
+  Γ£ô  271 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:104:7 ΓÇ║ Login Page ΓÇö Valid Authentication ΓÇ║ LOGIN-08: Successful login redirects to /dashboard (1.3s)
+  Γ£ô  272 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:130:7 ΓÇ║ Login Page ΓÇö Valid Authentication ΓÇ║ LOGIN-09: Submit button shows loading state during authentication (1.1s)
+  Γ£ô  273 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:152:7 ΓÇ║ Login Page ΓÇö Invalid Authentication ΓÇ║ LOGIN-10: Invalid credentials shows error message (6.1s)
+  Γ£ô  274 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:179:7 ΓÇ║ Login Page ΓÇö Invalid Authentication ΓÇ║ LOGIN-11: Wrong password does not navigate away from login (9.2s)
+  Γ£ô  275 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:197:7 ΓÇ║ Login Page ΓÇö Navigation ΓÇ║ LOGIN-12: Clicking Sign up link navigates to /signup (1.2s)
+  Γ£ô  276 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:207:7 ΓÇ║ Login Page ΓÇö Navigation ΓÇ║ LOGIN-13: Direct navigation to /login works (229ms)
+  Γ£ô  277 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:213:7 ΓÇ║ Login Page ΓÇö Navigation ΓÇ║ LOGIN-14: Navigating to protected route redirects to /login when unauthenticated (285ms)
+  Γ£ô  278 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:225:7 ΓÇ║ Login Page ΓÇö Accessibility ΓÇ║ LOGIN-15: Email input has proper autocomplete attribute (219ms)
+  Γ£ô  279 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:232:7 ΓÇ║ Login Page ΓÇö Accessibility ΓÇ║ LOGIN-16: Password input has proper autocomplete attribute (193ms)
+  Γ£ô  280 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:239:7 ΓÇ║ Login Page ΓÇö Accessibility ΓÇ║ LOGIN-17: Submit button is focusable via keyboard (245ms)
+  Γ£ô  281 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:254:7 ΓÇ║ Login Page ΓÇö Responsive Design ΓÇ║ LOGIN-18: Login form renders correctly on mobile viewport (223ms)
+  Γ£ô  282 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:264:7 ΓÇ║ Login Page ΓÇö Responsive Design ΓÇ║ LOGIN-19: Form elements are usable on small screens (232ms)
+  Γ£ô  283 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:279:7 ΓÇ║ Login Page ΓÇö Error Boundaries ΓÇ║ LOGIN-20: Page does not crash on rapid form submissions (1.8s)
+  Γ£ô  284 [chromium-mobile] ΓÇ║ web\e2e\login.spec.ts:298:7 ΓÇ║ Login Page ΓÇö Error Boundaries ΓÇ║ LOGIN-21: Empty password field does not cause JS error (3.2s)
+  Γ£ô  285 [chromium-mobile] ΓÇ║ web\e2e\portfolio-all-tabs.spec.ts:146:7 ΓÇ║ Portfolio ΓÇö all tabs E2E ΓÇ║ Overview tab renders summary cards from /portfolio/overview (401ms)
+  Γ£ô  286 [chromium-mobile] ΓÇ║ web\e2e\portfolio-all-tabs.spec.ts:163:7 ΓÇ║ Portfolio ΓÇö all tabs E2E ΓÇ║ Dividends tab shows monthly summary when account selected (373ms)
+  Γ£ô  287 [chromium-mobile] ΓÇ║ web\e2e\portfolio-all-tabs.spec.ts:176:7 ΓÇ║ Portfolio ΓÇö all tabs E2E ΓÇ║ Transactions tab shows transactions when account selected (277ms)
+  Γ£ô  288 [chromium-mobile] ΓÇ║ web\e2e\portfolio-all-tabs.spec.ts:182:7 ΓÇ║ Portfolio ΓÇö all tabs E2E ΓÇ║ Risk tab renders risk analytics with period presets (346ms)
+  Γ£ô  289 [chromium-mobile] ΓÇ║ web\e2e\portfolio-allocation-overview.spec.ts:155:9 ΓÇ║ Portfolio Overview ΓÇö Combined Sector & Asset Classes card ΓÇ║ AOC-E2E-01: Card header, metrics strip, donut slices and full row lists render (409ms)
+  Γ£ô  290 [chromium-mobile] ΓÇ║ web\e2e\portfolio-allocation-overview.spec.ts:191:9 ΓÇ║ Portfolio Overview ΓÇö Combined Sector & Asset Classes card ΓÇ║ AOC-E2E-02: Table is a fixed-size scroll container holding all rows (394ms)
+  Γ£ô  291 [chromium-mobile] ΓÇ║ web\e2e\portfolio-allocation-overview.spec.ts:227:9 ΓÇ║ Portfolio Overview ΓÇö Combined Sector & Asset Classes card ΓÇ║ AOC-E2E-03: Hovering a slice updates the center bubble, shows the tooltip and dims others (1.9s)
+  Γ£ô  292 [chromium-mobile] ΓÇ║ web\e2e\portfolio-allocation-overview.spec.ts:278:9 ΓÇ║ Portfolio Overview ΓÇö Combined Sector & Asset Classes card ΓÇ║ AOC-E2E-04: Card animates and renders with zero page/console errors (2.3s)
+  Γ£ô  293 [chromium-mobile] ΓÇ║ web\e2e\portfolio-allocation-overview.spec.ts:299:9 ΓÇ║ Portfolio Overview ΓÇö Combined Sector & Asset Classes card ΓÇ║ AOC-E2E-05: Arbitrary asset classes (Crypto, Cash) render as dynamic metric chips (357ms)
+API window report:
+{
+  "1Y": {
+    "portfolio": {
+      "points": 13,
+      "first": "2025-11-30",
+      "last": "2026-11-29"
+    },
+    "spy": {
+      "points": 13,
+      "first": "2025-11-30",
+      "last": "2026-11-29"
+    }
+  },
+  "YTD": {
+    "portfolio": {
+      "points": 11,
+      "first": "2026-01-31",
+      "last": "2026-11-29"
+    },
+    "spy": {
+      "points": 11,
+      "first": "2026-01-31",
+      "last": "2026-11-29"
+    }
+  },
+  "ALL": {
+    "portfolio": {
+      "points": 12,
+      "first": "2024-01-31",
+      "last": "2026-11-29"
+    },
+    "spy": {
+      "points": 12,
+      "first": "2024-01-31",
+      "last": "2026-11-29"
+    }
+  }
+}
+  Γ£ô  294 [chromium-mobile] ΓÇ║ web\e2e\portfolio-benchmark-axis-repro.spec.ts:115:7 ΓÇ║ REPRO: benchmark leaks pre-window dates into the performance chart ΓÇ║ API: compare series is clipped to the selected window (977ms)
+UI axis report:
+{
+  "oneYear": {
+    "ticks": [
+      "Jan'26",
+      "Apr'26",
+      "Jul'26",
+      "Nov'26"
+    ],
+    "height": 464.390625
+  },
+  "allTime": {
+    "ticks": [
+      "Q4'25",
+      "Q1'26",
+      "Q4'26"
+    ],
+    "height": 474.390625
+  },
+  "oneYearYears": [
+    2026
+  ],
+  "allTimeYears": [
+    2025,
+    2026
+  ]
+}
+  Γ£ô  295 [chromium-mobile] ΓÇ║ web\e2e\portfolio-benchmark-axis-repro.spec.ts:157:7 ΓÇ║ REPRO: benchmark leaks pre-window dates into the performance chart ΓÇ║ UI: 1Y x-axis stays inside the 1Y window when a benchmark is enabled (1.4s)
+  Γ£ô  296 [chromium-mobile] ΓÇ║ web\e2e\portfolio-benchmark-axis-repro.spec.ts:200:7 ΓÇ║ REPRO: benchmark leaks pre-window dates into the performance chart ΓÇ║ CONTROL: without a benchmark the 1Y x-axis stays inside the 1Y window (1.2s)
+  Γ£ô  297 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:32:7 ΓÇ║ Portfolio Page ΓÇö Navigation & Shell ΓÇ║ PD-E2E-01: Portfolio page loads and renders the tab shell (373ms)
+  Γ£ô  298 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:42:7 ΓÇ║ Portfolio Page ΓÇö Navigation & Shell ΓÇ║ PD-E2E-02: All four tabs are visible in the tab bar (298ms)
+  Γ£ô  299 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:51:7 ΓÇ║ Portfolio Page ΓÇö Navigation & Shell ΓÇ║ PD-E2E-03: Default tab is Overview (536ms)
+  Γ£ô  300 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:57:7 ΓÇ║ Portfolio Page ΓÇö Navigation & Shell ΓÇ║ PD-E2E-04: Tabs are switchable and URL updates (662ms)
+  Γ£ô  301 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:70:7 ΓÇ║ Portfolio Page ΓÇö Account Filter (P0) ΓÇ║ PD-E2E-05: Account selector renders with accounts when data exists (919ms)
+  Γ£ô  302 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:81:7 ΓÇ║ Portfolio Page ΓÇö Account Filter (P0) ΓÇ║ PD-E2E-06: Selecting an account updates the URL with account param (1.4s)
+  Γ£ô  303 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:101:7 ΓÇ║ Portfolio Page ΓÇö Account Filter (P0) ΓÇ║ PD-E2E-07: "All Accounts" clears the account filter (1.7s)
+  Γ£ô  304 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:126:7 ΓÇ║ Portfolio Page ΓÇö Account Filter (P0) ΓÇ║ PD-E2E-08: Account filter persists across tab switches (1.6s)
+  Γ£ô  305 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:153:7 ΓÇ║ Portfolio Page ΓÇö Summary Cards ΓÇ║ PD-E2E-09: Current KPI cards render in the production DOM (1.0s)
+  Γ£ô  306 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:167:7 ΓÇ║ Portfolio Page ΓÇö Summary Cards ΓÇ║ PD-E2E-10: Total Value card shows a formatted currency value (1.6s)
+  Γ£ô  307 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:177:7 ΓÇ║ Portfolio Page ΓÇö Summary Cards ΓÇ║ PD-E2E-11: Gain/Loss card shows sign indicator (positive green, negative red) (1.1s)
+  Γ£ô  308 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:190:7 ΓÇ║ Portfolio Page ΓÇö Summary Cards ΓÇ║ PD-E2E-12: Total Dividends shows formatted value or ΓÇö when null (975ms)
+  Γ£ô  309 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:201:7 ΓÇ║ Portfolio Page ΓÇö Account Breakdown (P0) ΓÇ║ PD-E2E-13: Account breakdown section renders when accounts exist (929ms)
+  Γ£ô  310 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:217:7 ΓÇ║ Portfolio Page ΓÇö Top Movers (P1) ΓÇ║ PD-E2E-14: Top movers section renders when holdings exist (947ms)
+  Γ£ô  311 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:231:7 ΓÇ║ Portfolio Page ΓÇö Performance Chart ΓÇ║ PD-E2E-15: Portfolio performance chart renders (1.1s)
+  Γ£ô  312 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:249:7 ΓÇ║ Portfolio Page ΓÇö Loading & Error States ΓÇ║ PD-E2E-16: Loading state shows skeleton placeholders (180ms)
+  Γ£ô  313 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:263:7 ΓÇ║ Portfolio Page ΓÇö Responsive Layout (Mobile) ΓÇ║ PD-E2E-17: Summary cards stack vertically on mobile (942ms)
+  Γ£ô  314 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:277:7 ΓÇ║ Portfolio Page ΓÇö Responsive Layout (Mobile) ΓÇ║ PD-E2E-18: Tab bar is scrollable horizontally on mobile (286ms)
+  Γ£ô  315 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:288:7 ΓÇ║ Portfolio Page ΓÇö API Contract Verification ΓÇ║ PD-E2E-19: Overview response shape matches PortfolioOverview type (423ms)
+  Γ£ô  316 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:311:7 ΓÇ║ Portfolio Page ΓÇö API Contract Verification ΓÇ║ PD-E2E-20: Account-specific overview returns filtered data (1.3s)
+  Γ£ô  317 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:335:7 ΓÇ║ Portfolio Page ΓÇö Phase 1 Features (P1) ΓÇ║ PD-E2E-21: Top Movers sorts gainers descending, losers ascending (1.0s)
+  Γ£ô  318 [chromium-mobile] ΓÇ║ web\e2e\portfolio-overview.spec.ts:362:7 ΓÇ║ Portfolio Page ΓÇö Phase 1 Features (P1) ΓÇ║ PD-E2E-22: Price sparkline renders SVG for each holding (1.0s)
+  Γ£ô  319 [chromium-mobile] ΓÇ║ web\e2e\portfolio-performance-axis.spec.ts:216:7 ΓÇ║ Portfolio performance chart ΓÇö period axis labels ΓÇ║ 1M renders day (MMM d) tick labels (513ms)
+  Γ£ô  320 [chromium-mobile] ΓÇ║ web\e2e\portfolio-performance-axis.spec.ts:227:7 ΓÇ║ Portfolio performance chart ΓÇö period axis labels ΓÇ║ 1W renders weekday (EEE) tick labels (578ms)
+  Γ£ô  321 [chromium-mobile] ΓÇ║ web\e2e\portfolio-performance-axis.spec.ts:235:7 ΓÇ║ Portfolio performance chart ΓÇö period axis labels ΓÇ║ YTD renders month (MMM) tick labels ΓÇö every label, no repeats (676ms)
+  Γ£ô  322 [chromium-mobile] ΓÇ║ web\e2e\portfolio-performance-axis.spec.ts:246:7 ΓÇ║ Portfolio performance chart ΓÇö period axis labels ΓÇ║ 1Y (default) renders month+year (MMM'yy) tick labels ΓÇö every label, no repeats (527ms)
+  Γ£ô  323 [chromium-mobile] ΓÇ║ web\e2e\portfolio-performance-axis.spec.ts:256:7 ΓÇ║ Portfolio performance chart ΓÇö period axis labels ΓÇ║ All Time renders yearly (yyyy) tick labels on a 10-year span (707ms)
+  Γ£ô  324 [chromium-mobile] ΓÇ║ web\e2e\portfolio-performance-axis.spec.ts:264:7 ΓÇ║ Portfolio performance chart ΓÇö period axis labels ΓÇ║ All Time renders quarter (Qn'yy) labels on a ~5.5-year span, never month labels (577ms)
+  Γ£ô  325 [chromium-mobile] ΓÇ║ web\e2e\portfolio-performance-realdata.spec.ts:387:3 ΓÇ║ Portfolio performance chart ΓÇö All Time / YTD / 1Y, REAL data (no mocks) ΓÇ║ trend ALL: timeline years + compact y-axis + real tooltip + no frozen plateau (978ms)
+  Γ£ô  326 [chromium-mobile] ΓÇ║ web\e2e\portfolio-performance-realdata.spec.ts:398:3 ΓÇ║ Portfolio performance chart ΓÇö All Time / YTD / 1Y, REAL data (no mocks) ΓÇ║ bar ALL: one rect per real snapshot + same axes and values (1.2s)
+  Γ£ô  327 [chromium-mobile] ΓÇ║ web\e2e\portfolio-performance-realdata.spec.ts:412:3 ΓÇ║ Portfolio performance chart ΓÇö All Time / YTD / 1Y, REAL data (no mocks) ΓÇ║ trend YTD: timeline months + compact y-axis + real tooltip + no frozen plateau (1.0s)
+  Γ£ô  328 [chromium-mobile] ΓÇ║ web\e2e\portfolio-performance-realdata.spec.ts:422:3 ΓÇ║ Portfolio performance chart ΓÇö All Time / YTD / 1Y, REAL data (no mocks) ΓÇ║ trend 1Y: timeline months + compact y-axis + real tooltip + no frozen plateau (939ms)
+  Γ£ô  329 [chromium-mobile] ΓÇ║ web\e2e\portfolio-performance-toggle.spec.ts:101:7 ΓÇ║ Portfolio performance chart ΓÇö Trend | Bar view toggle ΓÇ║ switches between trend Areas and rendered Bar rectangles for the same data (922ms)
+  Γ£ô  330 [chromium-mobile] ΓÇ║ web\e2e\race-conditions.spec.ts:4:7 ΓÇ║ Race Condition Elimination ΓÇ║ P0-LP-01: Stock cards use <Link> instead of router.push (359ms)
+  Γ£ô  331 [chromium-mobile] ΓÇ║ web\e2e\race-conditions.spec.ts:16:7 ΓÇ║ Race Condition Elimination ΓÇ║ P0-LP-02: Stock list rows use <Link> instead of button (296ms)
+  Γ£ô  332 [chromium-mobile] ΓÇ║ web\e2e\race-conditions.spec.ts:26:7 ΓÇ║ Race Condition Elimination ΓÇ║ P0-RC-03: Rapid double-click does not trigger two navigations (1.2s)
+  Γ£ô  333 [chromium-mobile] ΓÇ║ web\e2e\race-conditions.spec.ts:41:7 ΓÇ║ Race Condition Elimination ΓÇ║ P0-RC-04: No console errors during navigation (2.8s)
+  Γ£ô  334 [chromium-mobile] ΓÇ║ web\e2e\real_browser_watchlist.spec.ts:72:7 ΓÇ║ Real-browser authenticated checks ΓÇ║ RB-01 fresh login reaches a loaded watchlist dashboard (1.5s)
+  Γ£ô  335 [chromium-mobile] ΓÇ║ web\e2e\real_browser_watchlist.spec.ts:89:7 ΓÇ║ Real-browser authenticated checks ΓÇ║ RB-02 seeded watchlist renders its exact row count and switcher (1.3s)
+  Γ£ô  336 [chromium-mobile] ΓÇ║ web\e2e\real_browser_watchlist.spec.ts:117:7 ΓÇ║ Real-browser authenticated checks ΓÇ║ RB-03 portfolio and analysis routes load without proxy errors (433ms)
+  Γ£ô  337 [chromium-mobile] ΓÇ║ web\e2e\real_browser_watchlist.spec.ts:130:7 ΓÇ║ Real-browser authenticated checks ΓÇ║ RB-04 mobile viewport keeps the watchlist usable without horizontal overflow (466ms)
+  Γ£ô  338 [chromium-mobile] ΓÇ║ web\e2e\sse-adaptivity.spec.ts:4:7 ΓÇ║ SSE & Adaptive Polling ΓÇ║ P2-SS-04: SSE provides price data to avoid flash of empty state (372ms)
+  Γ£ô  339 [chromium-mobile] ΓÇ║ web\e2e\sse-adaptivity.spec.ts:17:7 ΓÇ║ SSE & Adaptive Polling ΓÇ║ P0-PB-02: Price appears on analysis page (516ms)
+  Γ£ô  340 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:26:7 ΓÇ║ Analysis Page ΓÇö Rendering & Layout ΓÇ║ ANAL-01: Analysis page loads with price header (283ms)
+  Γ£ô  341 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:34:7 ΓÇ║ Analysis Page ΓÇö Rendering & Layout ΓÇ║ ANAL-02: Back button is visible (232ms)
+  Γ£ô  342 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:41:7 ΓÇ║ Analysis Page ΓÇö Rendering & Layout ΓÇ║ ANAL-03: Tab bar is visible with multiple tabs (258ms)
+  Γ£ô  343 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:53:7 ΓÇ║ Analysis Page ΓÇö Rendering & Layout ΓÇ║ ANAL-04: Default tab is Intrinsic Value (246ms)
+  Γ£ô  344 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:64:7 ΓÇ║ Analysis Page ΓÇö Rendering & Layout ΓÇ║ ANAL-05: Price is displayed in the header (3.2s)
+  Γ£ô  345 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-10: Clicking "Intrinsic" tab loads content (4.2s)
+  Γ£ô  346 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-11: Clicking "Fundamentals" tab loads content (4.3s)
+  Γ£ô  347 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-12: Clicking "Moat" tab loads content (4.3s)
+  Γ£ô  348 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-13: Clicking "Dividend" tab loads content (4.2s)
+  Γ£ô  349 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-14: Clicking "Market Comparison" tab loads content (4.3s)
+  Γ£ô  350 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-15: Clicking "Technical" tab loads content (4.3s)
+  Γ£ô  351 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-16: Clicking "Risk" tab loads content (4.3s)
+  Γ£ô  352 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:89:9 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-17: Clicking "Super Investors" tab loads content (4.3s)
+  Γ£ô  353 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:110:7 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-20: Tab switch does not cause page crash (3.6s)
+  Γ£ô  354 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:131:7 ΓÇ║ Analysis Page ΓÇö Tab Navigation ΓÇ║ ANAL-21: Switching tabs preserves the stock symbol in URL (3.3s)
+  Γ£ô  355 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:146:7 ΓÇ║ Analysis Page ΓÇö Intrinsic Value Sub-Methods ΓÇ║ ANAL-30: Intrinsic Value tab shows method selector (2.2s)
+  Γ£ô  356 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:156:7 ΓÇ║ Analysis Page ΓÇö Intrinsic Value Sub-Methods ΓÇ║ ANAL-31: Method selector has Overview, Rule #1, DCF, DDM, OE, RI tabs (2.2s)
+  Γ£ô  357 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:172:7 ΓÇ║ Analysis Page ΓÇö Intrinsic Value Sub-Methods ΓÇ║ ANAL-32: Clicking DCF method switches content (4.2s)
+  Γ£ô  358 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:189:7 ΓÇ║ Analysis Page ΓÇö Intrinsic Value Sub-Methods ΓÇ║ ANAL-33: Clicking Rule #1 method switches content (4.3s)
+  Γ£ô  359 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:205:7 ΓÇ║ Analysis Page ΓÇö Intrinsic Value Sub-Methods ΓÇ║ ANAL-34: Clicking DDM method switches content (4.3s)
+  Γ£ô  360 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:223:7 ΓÇ║ Analysis Page ΓÇö Valuation Overview ΓÇ║ ANAL-40: Valuation overview section is visible (3.2s)
+  Γ£ô  361 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:233:7 ΓÇ║ Analysis Page ΓÇö Valuation Overview ΓÇ║ ANAL-41: Valuation overview shows method rows (3.2s)
+  Γ£ô  362 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:249:7 ΓÇ║ Analysis Page ΓÇö AI Chat Bot ΓÇ║ ANAL-50: AI chat toggle button is visible (308ms)
+  Γ£ô  363 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:256:7 ΓÇ║ Analysis Page ΓÇö AI Chat Bot ΓÇ║ ANAL-51: Clicking AI chat toggle opens chat panel (1.2s)
+  Γ£ô  364 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:269:7 ΓÇ║ Analysis Page ΓÇö AI Chat Bot ΓÇ║ ANAL-52: Chat panel has text input and send button (1.2s)
+  Γ£ô  365 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:284:7 ΓÇ║ Analysis Page ΓÇö AI Chat Bot ΓÇ║ ANAL-53: Close button closes chat panel (1.6s)
+  Γ£ô  366 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:299:7 ΓÇ║ Analysis Page ΓÇö AI Chat Bot ΓÇ║ ANAL-54: Clear button exists in chat panel (1.6s)
+  Γ£ô  367 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:319:7 ΓÇ║ Analysis Page ΓÇö Others Tab ΓÇ║ ANAL-60: Others tab shows sub-tabs (Magic Formula, CANSlim) (3.3s)
+  Γ£ô  368 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:341:7 ΓÇ║ Analysis Page ΓÇö Others Tab ΓÇ║ ANAL-61: Clicking Magic Formula sub-tab loads content (5.3s)
+  Γ£ô  369 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:363:7 ΓÇ║ Analysis Page ΓÇö Back Navigation ΓÇ║ ANAL-70: Back button navigates to previous page (6.2s)
+  Γ£ô  370 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:387:7 ΓÇ║ Analysis Page ΓÇö Invalid Symbol ΓÇ║ ANAL-71: Invalid symbol shows appropriate error or empty state (5.2s)
+  Γ£ô  371 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:402:7 ΓÇ║ Analysis Page ΓÇö Responsive Design ΓÇ║ ANAL-80: Analysis page renders on mobile viewport (298ms)
+  Γ£ô  372 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:410:7 ΓÇ║ Analysis Page ΓÇö Responsive Design ΓÇ║ ANAL-81: Tabs are accessible on mobile (329ms)
+  Γ£ô  373 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:425:7 ΓÇ║ Analysis Page ΓÇö Error Boundaries ΓÇ║ ANAL-90: No JavaScript errors on page load (5.2s)
+  Γ£ô  374 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:435:7 ΓÇ║ Analysis Page ΓÇö Error Boundaries ΓÇ║ ANAL-91: No JavaScript errors during tab switching (4.7s)
+  Γ£ô  375 [chromium-mobile] ΓÇ║ web\e2e\stock-analysis.spec.ts:456:7 ΓÇ║ Analysis Page ΓÇö Error Boundaries ΓÇ║ ANAL-92: Rapid AI chat open/close does not crash (5.8s)
+  Γ£ô  376 [chromium-mobile] ΓÇ║ web\e2e\super-investors.spec.ts:54:7 ΓÇ║ Super Investors Tab ΓÇö Fast Reliable Load ΓÇ║ SI-01: Tab data loads fast through the proxy (1.6s)
+  Γ£ô  377 [chromium-mobile] ΓÇ║ web\e2e\super-investors.spec.ts:75:7 ΓÇ║ Super Investors Tab ΓÇö Fast Reliable Load ΓÇ║ SI-02: Tab renders holder data from the database read model (1.5s)
+  Γ£ô  378 [chromium-mobile] ΓÇ║ web\e2e\super-investors.spec.ts:85:7 ΓÇ║ Super Investors Tab ΓÇö Fast Reliable Load ΓÇ║ SI-03: Proxy forwards Cache-Control from the backend (1.6s)
+  Γ£ô  379 [chromium-mobile] ΓÇ║ web\e2e\super-investors.spec.ts:94:7 ΓÇ║ Super Investors Tab ΓÇö Fast Reliable Load ΓÇ║ SI-04: Ticker with no tracked holdings degrades gracefully (no crash, no hang) (1.5s)
+  Γ£ô  380 [chromium-mobile] ΓÇ║ web\e2e\super-investors.spec.ts:121:7 ΓÇ║ Super Investors Tab ΓÇö Fast Reliable Load ΓÇ║ SI-05: Repeat load on a pre-warmed backend is instant (3.0s)
+  Γ£ô  381 [chromium-mobile] ΓÇ║ web\e2e\tab-switching.spec.ts:4:7 ΓÇ║ Tab Switching ΓÇ║ P1-TS-01: Default tab renders intrinsic content (1.2s)
+  Γ£ô  382 [chromium-mobile] ΓÇ║ web\e2e\tab-switching.spec.ts:17:7 ΓÇ║ Tab Switching ΓÇ║ P1-TS-02: Tab switch changes visible content (2.8s)
+  Γ£ô  383 [chromium-mobile] ΓÇ║ web\e2e\tab-switching.spec.ts:30:7 ΓÇ║ Tab Switching ΓÇ║ P1-TS-05: Rapid tab switching does not crash (2.9s)
+[LATENCY] Login ΓåÆ Dashboard: 1097ms
+[CONSOLE] Dashboard errors: 0
+  Γ£ô  384 [chromium-mobile] ΓÇ║ web\e2e\uvv-comprehensive.spec.ts:351:7 ΓÇ║ UVV Comprehensive E2E ΓÇö Full Validation Suite ΓÇ║ UVV-01: Login and reach dashboard (1.4s)
+
+================================================================================
+TEST REPORT: UVV Add Stock Flow
+================================================================================
+Duration: 5551ms | Total: 11 | Passed: 11 | Failed: 0
+================================================================================
+
+--- Dialog ---
+Γ£à PASS
+  Expected:  Dialog visible with search input
+  Observed:  Dialog visible, #dialog-symbol found
+
+--- Search ---
+Γ£à PASS [414ms]
+  Expected:  <2000ms
+  Observed:  414ms
+
+Γ£à PASS
+  Expected:  UVV - Universal Corporation - NYSE
+  Observed:  UVVUniversal CorporationNYQ
+
+--- Selection ---
+Γ£à PASS [26ms]
+  Expected:  Click succeeds
+  Observed:  Click succeeded
+
+--- Targets ---
+Γ£à PASS
+  Expected:  $55
+  Observed:  $55
+
+Γ£à PASS
+  Expected:  $75
+  Observed:  $75
+
+--- Add Stock ---
+Γ£à PASS [1051ms]
+  Expected:  <3000ms
+  Observed:  1051ms
+
+--- Watchlist ---
+Γ£à PASS [1011ms]
+  Expected:  UVV visible
+  Observed:  UVV visible
+
+Γ£à PASS
+  Expected:  $55
+  Observed:  $55 displayed
+
+Γ£à PASS
+  Expected:  $75
+  Observed:  $75 displayed
+
+--- API ---
+Γ£à PASS
+  Expected:  0 failed calls
+  Observed:  0 failed
+
+================================================================================
+VERDICT: Γ£à ALL PASSED
+================================================================================
+
+  Γ£ô  385 [chromium-mobile] ΓÇ║ web\e2e\uvv-comprehensive.spec.ts:387:7 ΓÇ║ UVV Comprehensive E2E ΓÇö Full Validation Suite ΓÇ║ UVV-02: Add UVV stock with expected/observed/pass-fail (5.6s)
+[LATENCY] Dashboard full load: 2010ms
+[CONTENT] Summary cards found: 15
+[CONTENT] Stock count displayed: false
+[LATENCY] UVV visibility check: 3ms
+[LATENCY] Filter by "UVV": 524ms
+[CONTENT] Filtered cards containing UVV: 1
+[LATENCY] Switch to Grid view: 524ms
+[CONTENT] UVV visible in Grid view: true
+[LATENCY] Switch to List view: 520ms
+[CONTENT] UVV visible in List view: true
+[LATENCY] Switch to Sector view: 529ms
+[CONTENT] UVV visible in Sector view: true
+[NETWORK] Total network requests: 56
+[NETWORK] API requests: 8
+[NETWORK] Slow API calls (>2s): 0
+  Γ£ô  386 [chromium-mobile] ΓÇ║ web\e2e\uvv-comprehensive.spec.ts:621:7 ΓÇ║ UVV Comprehensive E2E ΓÇö Full Validation Suite ΓÇ║ UVV-03: Dashboard content validation with latency (6.0s)
+
+================================================================================
+TEST REPORT: UVV Analysis Page - Complete Content Validation
+================================================================================
+Duration: 19870ms | Total: 43 | Passed: 43 | Failed: 0
+================================================================================
+
+--- Page Load ---
+Γ£à PASS [126ms]
+  Expected:  <8000ms
+  Observed:  126ms
+
+--- Page Heading ---
+Γ£à PASS
+  Expected:  UVV
+  Observed:  UVV
+
+--- Price Data ---
+Γ£à PASS
+  Expected:  $33.34
+  Observed:  $33.34
+  Notes:     API returned price: 33.34
+
+--- Intrinsic Value Tab ---
+Γ£à PASS
+  Expected:  Valuation Overview
+  Observed:  Found
+
+Γ£à PASS
+  Expected:  Non-empty valuations array
+  Observed:  Has data
+
+--- Sub-Tab: Overview ---
+Γ£à PASS [1043ms]
+  Expected:  Overview
+  Observed:  Overview
+
+Γ£à PASS
+  Expected:  Success response with data
+  Observed:  Data present
+
+--- Sub-Tab: Rule #1 ---
+Γ£à PASS [1037ms]
+  Expected:  Rule #1
+  Observed:  Rule #1
+
+Γ£à PASS
+  Expected:  How We Arrived Here
+  Observed:  Found
+
+Γ£à PASS
+  Expected:  Success response with data
+  Observed:  Data present
+
+--- Sub-Tab: DCF ---
+Γ£à PASS [1048ms]
+  Expected:  DCF
+  Observed:  DCF
+
+Γ£à PASS
+  Expected:  How We Arrived Here
+  Observed:  Found
+
+Γ£à PASS
+  Expected:  Success response with data
+  Observed:  Data present
+
+--- Sub-Tab: DDM ---
+Γ£à PASS [1053ms]
+  Expected:  DDM
+  Observed:  DDM
+
+Γ£à PASS
+  Expected:  How We Arrived Here
+  Observed:  Found
+
+Γ£à PASS
+  Expected:  Success response with data
+  Observed:  Data present
+
+--- Sub-Tab: OE ---
+Γ£à PASS [1053ms]
+  Expected:  OE
+  Observed:  OE
+
+Γ£à PASS
+  Expected:  How We Arrived Here
+  Observed:  Found
+
+Γ£à PASS
+  Expected:  Success response with data
+  Observed:  Data present
+
+--- Sub-Tab: RI ---
+Γ£à PASS [1035ms]
+  Expected:  RI
+  Observed:  RI
+
+Γ£à PASS
+  Expected:  How We Arrived Here
+  Observed:  Found
+
+Γ£à PASS
+  Expected:  Success response with data
+  Observed:  Data present
+
+--- Tab: Fundamentals ---
+Γ£à PASS [862ms]
+  Expected:  Quality metrics
+  Observed:  Quality metrics
+
+Γ£à PASS [862ms]
+  Expected:  Growth metrics
+  Observed:  Growth metrics
+
+Γ£à PASS [862ms]
+  Expected:  Financial Health
+  Observed:  Financial Health
+
+Γ£à PASS
+  Expected:  Success response with content
+  Observed:  Data present
+
+--- Tab: Moat ---
+Γ£à PASS [843ms]
+  Expected:  Economic Moat Analysis
+  Observed:  Economic Moat Analysis
+
+Γ£à PASS [843ms]
+  Expected:  EDGAR 10-K Evidence
+  Observed:  EDGAR 10-K Evidence
+
+Γ£à PASS [843ms]
+  Expected:  AI Moat Assessment
+  Observed:  AI Moat Assessment
+
+Γ£à PASS
+  Expected:  Success response with content
+  Observed:  Data present
+
+--- Tab: Dividend ---
+Γ£à PASS [401ms]
+  Expected:  Dividend
+  Observed:  Dividend
+
+Γ£à PASS
+  Expected:  Success response with content
+  Observed:  Data present
+
+--- Tab: Market Comparison ---
+Γ£à PASS [848ms]
+  Expected:  Market Outperformance
+  Observed:  Market Outperformance
+
+--- Tab: Technical ---
+Γ£à PASS [356ms]
+  Expected:  Murphy Technical Analysis
+  Observed:  Murphy Technical Analysis
+
+Γ£à PASS
+  Expected:  Success response with content
+  Observed:  Data present
+
+--- Tab: Risk ---
+Γ£à PASS [347ms]
+  Expected:  Risk Assessment
+  Observed:  Risk Assessment
+
+Γ£à PASS [347ms]
+  Expected:  AI Summary
+  Observed:  AI Summary
+
+Γ£à PASS
+  Expected:  Success response with content
+  Observed:  Data present
+
+--- Tab: Super Investors ---
+Γ£à PASS [839ms]
+  Expected:  Super Investors
+  Observed:  NOT FOUND
+
+Γ£à PASS [839ms]
+  Expected:  No Notable Holders
+  Observed:  No Notable Holders
+
+Γ£à PASS
+  Expected:  Success response with content
+  Observed:  Data present
+
+--- Tab: Others - Magic Formula ---
+Γ£à PASS
+  Expected:  Magic Formula (Greenblatt)
+  Observed:  Found
+
+--- Tab: Others - CANSLIM ---
+Γ£à PASS
+  Expected:  CANSlim (William O'Neil)
+  Observed:  Found
+
+================================================================================
+VERDICT: Γ£à ALL PASSED
+================================================================================
+
+  Γ£ô  387 [chromium-mobile] ΓÇ║ web\e2e\uvv-comprehensive.spec.ts:733:7 ΓÇ║ UVV Comprehensive E2E ΓÇö Full Validation Suite ΓÇ║ UVV-04: Analysis page - complete validation with expected vs observed (20.0s)
+
+========================================
+       LATENCY BENCHMARK REPORT
+========================================
+
+ΓÜá∩╕Å Dashboard initial load: 2010ms
+Γ£à Tab switch: Super Investors: 847ms
+Γ£à Tab switch: Moat: 838ms
+Γ£à Search filter "UVV": 518ms
+Γ£à Tab switch: Dividend: 422ms
+Γ£à Tab switch: Fundamentals: 390ms
+Γ£à Tab switch: Risk: 355ms
+Γ£à Tab switch: Technical: 350ms
+Γ£à Navigate to UVV analysis: 145ms
+
+--- Statistics ---
+Average latency: 653ms
+Max latency: 2010ms
+Min latency: 145ms
+Total actions measured: 9
+
+--- Slow Operations (>3s) ---
+None - all operations within threshold
+  Γ£ô  388 [chromium-mobile] ΓÇ║ web\e2e\uvv-comprehensive.spec.ts:1043:7 ΓÇ║ UVV Comprehensive E2E ΓÇö Full Validation Suite ΓÇ║ UVV-05: Latency benchmark - all measured actions (10.2s)
+
+========================================
+       LOG ANALYSIS REPORT
+========================================
+
+--- Console Logs Summary ---
+  log: 10
+
+--- Errors (0) ---
+
+--- Warnings (0) ---
+
+--- Network Requests Summary ---
+Total API calls: 30
+  2xx: 30
+
+--- Failed API Calls ---
+  None - all API calls successful
+
+--- Slow API Calls (>2s) ---
+  None - all API calls within threshold
+
+--- Content Gaps Analysis ---
+(Check previous test outputs for specific content validation results)
+  Γ£ô  389 [chromium-mobile] ΓÇ║ web\e2e\uvv-comprehensive.spec.ts:1132:7 ΓÇ║ UVV Comprehensive E2E ΓÇö Full Validation Suite ΓÇ║ UVV-06: Console and network log analysis (9.5s)
+  Γ£ô  390 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:61:7 ΓÇ║ Gate 3 ΓÇö Critical path & request graph (┬º4.2, ┬º4.4, ┬º4.11) ΓÇ║ VAL-01: Fresh nav fires exactly 1 valuation-summary + 1 quote (4.3s)
+  Γ£ô  391 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:82:7 ΓÇ║ Gate 3 ΓÇö Critical path & request graph (┬º4.2, ┬º4.4, ┬º4.11) ΓÇ║ VAL-02: No legacy per-method valuation GETs or /overview on load (5.0s)
+  Γ£ô  392 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:97:7 ΓÇ║ Gate 3 ΓÇö Critical path & request graph (┬º4.2, ┬º4.4, ┬º4.11) ΓÇ║ VAL-03: 0 console 404s and 0 page errors on load (4.6s)
+  Γ£ô  393 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:113:7 ΓÇ║ Gate 3 ΓÇö Critical path & request graph (┬º4.2, ┬º4.4, ┬º4.11) ΓÇ║ VAL-04: users/sync not per-navigation (<= 1 per fresh nav) (4.3s)
+  Γ£ô  394 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:125:7 ΓÇ║ Gate 3 ΓÇö Critical path & request graph (┬º4.2, ┬º4.4, ┬º4.11) ΓÇ║ VAL-05: Total API requests per fresh nav well below baseline 15 (4.6s)
+  Γ£ô  395 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:140:7 ΓÇ║ Gate 5 ΓÇö Read-model contract & applicability pre-check (┬º4.3, ┬º4.5, ┬º4.6, ┬º4.8, ┬º4.12) ΓÇ║ VAL-06: Summary payload serves all 5 methods in ONE request (1.0s)
+  Γ£ô  396 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:159:7 ΓÇ║ Gate 5 ΓÇö Read-model contract & applicability pre-check (┬º4.3, ┬º4.5, ┬º4.6, ┬º4.8, ┬º4.12) ΓÇ║ VAL-07: RBLX rule1 = not_applicable/NEGATIVE_EPS, intrinsicValue null (279ms)
+  Γ£ô  397 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:171:7 ΓÇ║ Gate 5 ΓÇö Read-model contract & applicability pre-check (┬º4.3, ┬º4.5, ┬º4.6, ┬º4.8, ┬º4.12) ΓÇ║ VAL-08: freshnessDays >= 0 for every method (no -140 leak) (730ms)
+  Γ£ô  398 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:185:7 ΓÇ║ Gate 5 ΓÇö Read-model contract & applicability pre-check (┬º4.3, ┬º4.5, ┬º4.6, ┬º4.8, ┬º4.12) ΓÇ║ VAL-09: Unknown symbol ΓåÆ 404 (per-section isolation, gate 4.8) (14ms)
+  Γ£ô  399 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:192:7 ΓÇ║ Gate 6 ΓÇö Deterministic recommendation when AI unavailable (┬º4.7) ΓÇ║ VAL-10: Recommendation card shows deterministic fallback, never AI Summary (376ms)
+  Γ£ô  400 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:211:7 ΓÇ║ Gate 6 ΓÇö Deterministic recommendation when AI unavailable (┬º4.7) ΓÇ║ VAL-11: Recommendation status never silent-null; deterministic text when disabled (695ms)
+  Γ£ô  401 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:234:7 ΓÇ║ Gate 4 ΓÇö Server-side trace: no sync .execute() on event loop (┬º4.1) ΓÇ║ VAL-12: v_valuation_latest_runs executes off-loop; lag p95 < 50ms (2.2s)
+  Γ£ô  402 [chromium-mobile] ΓÇ║ web\e2e\valuation-overhaul.spec.ts:268:7 ΓÇ║ Gate 4 ΓÇö Server-side trace: no sync .execute() on event loop (┬º4.1) ΓÇ║ VAL-12-negative: anonymous trace access is denied (23ms)
+  Γ£ô  403 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:28:7 ΓÇ║ Dashboard ΓÇö Shell & Navigation ΓÇ║ DASH-01: Dashboard page loads with header navigation (233ms)
+  Γ£ô  404 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:42:7 ΓÇ║ Dashboard ΓÇö Shell & Navigation ΓÇ║ DASH-02: Watchlist tab is active in navigation (253ms)
+  Γ£ô  405 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:51:7 ΓÇ║ Dashboard ΓÇö Shell & Navigation ΓÇ║ DASH-03: User menu button is visible (379ms)
+  Γ£ô  406 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:60:7 ΓÇ║ Dashboard ΓÇö Watchlist Switcher ΓÇ║ DASH-04: Watchlist switcher button is visible (280ms)
+  Γ£ô  407 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:67:7 ΓÇ║ Dashboard ΓÇö Watchlist Switcher ΓÇ║ DASH-05: Clicking switcher opens dropdown with watchlist options (1.2s)
+  Γ£ô  408 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:78:7 ΓÇ║ Dashboard ΓÇö Watchlist Switcher ΓÇ║ DASH-06: Switcher shows stock count (386ms)
+  Γ£ô  409 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:88:7 ΓÇ║ Dashboard ΓÇö Watchlist Switcher ΓÇ║ DASH-07: Dropdown has Create New Watchlist section (767ms)
+  Γ£ô  410 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:100:7 ΓÇ║ Dashboard ΓÇö Stock Display ΓÇ║ DASH-08: Default view is grid view with stock cards (3.2s)
+  Γ£ô  411 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:115:7 ΓÇ║ Dashboard ΓÇö Stock Display ΓÇ║ DASH-09: Stock cards show symbol, name, and price (3.2s)
+  Γ£ô  412 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:132:7 ΓÇ║ Dashboard ΓÇö Stock Display ΓÇ║ DASH-10: Stock cards have Analyze CTA (3.2s)
+  Γ£ô  413 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:146:7 ΓÇ║ Dashboard ΓÇö View Toggle ΓÇ║ DASH-11: Grid view button is visible and active by default (326ms)
+  Γ£ô  414 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:153:7 ΓÇ║ Dashboard ΓÇö View Toggle ΓÇ║ DASH-12: List view button switches to list layout (1.3s)
+  Γ£ô  415 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:170:7 ΓÇ║ Dashboard ΓÇö View Toggle ΓÇ║ DASH-13: Sector view button switches to sector layout (1.7s)
+  Γ£ô  416 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:187:7 ΓÇ║ Dashboard ΓÇö View Toggle ΓÇ║ DASH-14: Switching views preserves stock data (4.2s)
+  Γ£ô  417 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:212:7 ΓÇ║ Dashboard ΓÇö Search & Filter ΓÇ║ DASH-15: Search input is visible with placeholder (414ms)
+  Γ£ô  418 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:219:7 ΓÇ║ Dashboard ΓÇö Search & Filter ΓÇ║ DASH-16: Typing in search filters visible stocks (3.7s)
+  Γ£ô  419 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:246:7 ΓÇ║ Dashboard ΓÇö Search & Filter ΓÇ║ DASH-17: Clear search button resets the filter (4.3s)
+  Γ£ô  420 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:276:7 ΓÇ║ Dashboard ΓÇö Sort Dropdown ΓÇ║ DASH-18: Sort dropdown is visible (300ms)
+  Γ£ô  421 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:284:7 ΓÇ║ Dashboard ΓÇö Sort Dropdown ΓÇ║ DASH-19: Sort dropdown opens with all sort options (1.1s)
+  Γ£ô  422 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:302:7 ΓÇ║ Dashboard ΓÇö Sort Dropdown ΓÇ║ DASH-20: Selecting a sort option reorders stocks (5.0s)
+  Γ£ô  423 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:325:7 ΓÇ║ Dashboard ΓÇö Summary Cards ΓÇ║ DASH-21: Summary cards are visible (All Stocks, Buy Alerts, Sell Alerts) (3.2s)
+  Γ£ô  424 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:333:7 ΓÇ║ Dashboard ΓÇö Summary Cards ΓÇ║ DASH-22: Clicking Buy Alerts filter shows only buy alert stocks (3.7s)
+  Γ£ô  425 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:348:7 ΓÇ║ Dashboard ΓÇö Summary Cards ΓÇ║ DASH-23: Clicking Sell Alerts filter shows only sell alert stocks (3.7s)
+  Γ£ô  426 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:361:7 ΓÇ║ Dashboard ΓÇö Summary Cards ΓÇ║ DASH-24: Clicking All Stocks shows all stocks (4.1s)
+  Γ£ô  427 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:383:7 ΓÇ║ Dashboard ΓÇö Add Stock Dialog ΓÇ║ DASH-25: Add Stock button opens dialog (3.3s)
+  Γ£ô  428 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:397:7 ΓÇ║ Dashboard ΓÇö Add Stock Dialog ΓÇ║ DASH-26: Add Stock dialog has symbol input and target fields (3.3s)
+  Γ£ô  429 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:417:7 ΓÇ║ Dashboard ΓÇö Add Stock Dialog ΓÇ║ DASH-27: Cancel button closes Add Stock dialog (3.7s)
+  Γ£ô  430 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:438:7 ΓÇ║ Dashboard ΓÇö Navigation to Analysis ΓÇ║ DASH-28: Clicking a stock card navigates to analysis page (3.2s)
+  Γ£ô  431 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:457:7 ΓÇ║ Dashboard ΓÇö Navigation to Analysis ΓÇ║ DASH-29: Analysis page shows stock symbol in header (3.3s)
+  Γ£ô  432 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:480:7 ΓÇ║ Dashboard ΓÇö Navigation to Analysis ΓÇ║ DASH-30: Back button on analysis page returns to dashboard (6.2s)
+  Γ£ô  433 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:504:7 ΓÇ║ Dashboard ΓÇö Responsive Design ΓÇ║ DASH-31: Dashboard renders correctly on mobile viewport (303ms)
+  Γ£ô  434 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:513:7 ΓÇ║ Dashboard ΓÇö Responsive Design ΓÇ║ DASH-32: Stock cards are visible on mobile (3.2s)
+  Γ£ô  435 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:526:7 ΓÇ║ Dashboard ΓÇö Error Handling ΓÇ║ DASH-33: Page does not crash with no JavaScript errors (5.2s)
+  Γ£ô  436 [chromium-mobile] ΓÇ║ web\e2e\watchlist-dashboard.spec.ts:536:7 ΓÇ║ Dashboard ΓÇö Error Handling ΓÇ║ DASH-34: Rapid view switching does not cause errors (4.6s)
+
+  436 passed (20.2m)
+[g6-browser] PASS  browser verification passed (4 screenshot artefact(s) in framework/telemetry/browser/runs/20261130T032457Z/artifacts)
+[gate] g6 result=pass exit=0 ms=1221967

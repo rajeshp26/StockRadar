@@ -1,0 +1,16 @@
+{
+  "applicable": true,
+  "health_url": "http://127.0.0.1:8001/health",
+  "owner_health_url": "http://127.0.0.1:8001/health",
+  "status": 200,
+  "via": "powershell.exe",
+  "launcher": "wsl-relay",
+  "marker_pid": 33668,
+  "owner_pid": 33668,
+  "expected_process_token": "wsl_loopback_relay.py",
+  "process_command_sha256": "5943a422505e4ab1556e7bb07de0512ac7bbb47c44f1dc0f0ce3b959552b0c62",
+  "observed_identity": null,
+  "stack_fingerprint": "01ef24a9414151f9a0a3b8a1c46068aa45404dad1ccd5ed7c630bc69b573f4ea",
+  "pass": true,
+  "marker_pid_matches_owner": true
+}

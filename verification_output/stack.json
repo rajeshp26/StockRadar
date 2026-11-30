@@ -1,0 +1,9 @@
+{
+    "health_url":  "http://127.0.0.1:8001/health",
+    "backend_pid":  33668,
+    "launcher":  "wsl-relay",
+    "detached":  true,
+    "consumer":  "windows",
+    "wsl_backend_url":  "http://172.19.95.174:8001/health",
+    "started_at":  "2026-11-27T02:30:54.2010892Z"
+}

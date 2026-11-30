@@ -1,0 +1,61 @@
+REAL_DB_MIGRATION_023_PRODUCTION_EVIDENCE
+AUTHORIZATION=owner explicitly authorized applying migration 023 to real Supabase in this session
+TARGET_CONTAINER=supabase_db_StockerPro
+MIGRATION=backend/supabase/migrations/023_widen_companies_ticker_symbol.sql
+APPLY_HELPER=verification_output/e2e_supabase/apply_ticker_symbol_migration.py
+APPLY_OUTPUT=verification_output/real_db_migration_023_apply.txt
+
+PRECHECK
+WIDTH_BEFORE=character varying(10)
+ROWS_BEFORE=3158
+MAX_STORED_LENGTH_BEFORE=8
+DEPENDENT_VIEW=public.super_investor_current_holdings
+DEPENDENT_VIEW_PRESENT=true
+VIEW_GRANTS_BEFORE=anon:REFERENCES,anon:TRIGGER,anon:TRUNCATE,authenticated:REFERENCES,authenticated:TRIGGER,authenticated:TRUNCATE,postgres:DELETE,postgres:INSERT,postgres:REFERENCES,postgres:SELECT,postgres:TRIGGER,postgres:TRUNCATE,postgres:UPDATE,service_role:REFERENCES,service_role:SELECT,service_role:TRIGGER,service_role:TRUNCATE
+
+APPLY
+MIGRATION_REHEARSAL=pass
+MIGRATION_APPLY=pass
+WIDTH_AFTER=character varying(20)
+ROWS_AFTER=3158
+REHEARSAL_ROWS_REMAINING=0
+VIEW_GRANTS_PRESERVED=True
+MIGRATION_VERIFIED=true
+
+POSTCHECK
+WIDTH_CURRENT=character varying(20)
+ROWS_CURRENT=3158
+MAX_STORED_LENGTH_CURRENT=8
+DEPENDENT_VIEW_ROW_COUNT=3121
+DEPENDENT_VIEW_DEFINITION_MD5=9969f215a981e6629abbc5caad4328ce
+DEPENDENT_VIEW_DEFINITION_MATCHES_PRECHECK=true
+VIEW_DEFINITION_BEFORE=SELECT h.company_id, c.ticker_symbol, c.company_name, i.investor_name, i.firm_name, i.investor_tag, i.investment_style, h.shares_held, h.position_value, h.portfolio_weight, h.change_type, h.shares_change_pct, h.quarter_end_date, h.filing_date FROM institutional_holdings h JOIN institutional_investors i ON h.investor_id = i.investor_id JOIN companies c ON h.company_id = c.company_id WHERE i.is_super_investor = true AND h.quarter_end_date = (( SELECT max(institutional_holdings.quarter_end_date) AS max FROM institutional_holdings WHERE institutional_holdings.investor_id = h.investor_id));
+VIEW_DEFINITION_AFTER=SELECT h.company_id, c.ticker_symbol, c.company_name, i.investor_name, i.firm_name, i.investor_tag, i.investment_style, h.shares_held, h.position_value, h.portfolio_weight, h.change_type, h.shares_change_pct, h.quarter_end_date, h.filing_date FROM institutional_holdings h JOIN institutional_investors i ON h.investor_id = i.investor_id JOIN companies c ON h.company_id = c.company_id WHERE i.is_super_investor = true AND h.quarter_end_date = (( SELECT max(institutional_holdings.quarter_end_date) AS max FROM institutional_holdings WHERE institutional_holdings.investor_id = h.investor_id));
+VIEW_GRANTS_CURRENT=anon:REFERENCES,anon:TRIGGER,anon:TRUNCATE,authenticated:REFERENCES,authenticated:TRIGGER,authenticated:TRUNCATE,postgres:DELETE,postgres:INSERT,postgres:REFERENCES,postgres:SELECT,postgres:TRIGGER,postgres:TRUNCATE,postgres:UPDATE,service_role:REFERENCES,service_role:SELECT,service_role:TRIGGER,service_role:TRUNCATE
+TICKER_INDEX=companies_ticker_exchange_unique
+COLUMN_COMMENT=Issuer ticker symbol. Width matches domain.listing_identity.SYMBOL_MAX_LENGTH (20).
+
+POST_APPLY_WRITE_PROOF
+TRANSACTION=BEGIN;INSERT 18_CHAR_SYMBOL;SELECT length;ROLLBACK;SELECT remaining
+INSERTED_LENGTH=18
+ROWS_REMAINING_AFTER_ROLLBACK=0
+
+ROLLBACK
+ROLLBACK_NOTE=backend/supabase/migrations/023_widen_companies_ticker_symbol.sql:28-37
+ROLLBACK_SAFE_ONLY_AFTER=confirm no stored value exceeds 10 characters
+COMMITS_ADDED=0
+PUSHES=0
+REVIEW_SUBMISSIONS=0
+
+INDEPENDENT_READ_ONLY_RECHECK
+RECHECK_SCOPE=SELECT-only queries against supabase_db_StockerPro; no INSERT/UPDATE/DELETE/DDL
+RECHECK_WIDTH_CURRENT=character varying(20)
+RECHECK_ROWS_CURRENT=3158
+RECHECK_MAX_STORED_LENGTH_CURRENT=8
+RECHECK_DEPENDENT_VIEW_ROW_COUNT=3121
+RECHECK_DEPENDENT_VIEW_DEFINITION_MD5=9969f215a981e6629abbc5caad4328ce
+RECHECK_VIEW_GRANTS_CURRENT=anon:REFERENCES,anon:TRIGGER,anon:TRUNCATE,authenticated:REFERENCES,authenticated:TRIGGER,authenticated:TRUNCATE,postgres:DELETE,postgres:INSERT,postgres:REFERENCES,postgres:SELECT,postgres:TRIGGER,postgres:TRUNCATE,postgres:UPDATE,service_role:REFERENCES,service_role:SELECT,service_role:TRIGGER,service_role:TRUNCATE
+RECHECK_TICKER_INDEX=companies_ticker_exchange_unique
+RECHECK_COLUMN_COMMENT=Issuer ticker symbol. Width matches domain.listing_identity.SYMBOL_MAX_LENGTH (20).
+RECHECK_RESULT=pass
+RECHECK_WRITE_OPERATIONS=0

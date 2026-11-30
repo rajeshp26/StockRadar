@@ -1,0 +1,26 @@
+{
+  "oneYear": {
+    "ticks": [
+      "Jan'26",
+      "Apr'26",
+      "Jul'26",
+      "Nov'26"
+    ],
+    "height": 464.390625
+  },
+  "allTime": {
+    "ticks": [
+      "Q4'25",
+      "Q1'26",
+      "Q4'26"
+    ],
+    "height": 474.390625
+  },
+  "oneYearYears": [
+    2026
+  ],
+  "allTimeYears": [
+    2025,
+    2026
+  ]
+}
