@@ -265,11 +265,21 @@ def _find_broker_account_by_identity(
 
 
 def detect_duplicate_account(user_id: int, account: dict[str, Any]) -> dict[str, Any] | None:
-    """Advisory duplicate detection for a *different source* (§5.4).
+    """Identity-only duplicate check for a *different source* (§5.4).
+
+    This is a fast path, not the whole reconciliation. It can only match when
+    the CSV export stored a value that SnapTrade also exposes
+    (``institution_account_id`` or an unmasked number). Brokerages whose CSV
+    export uses a different handle -- Wealthsimple exports ``H46312403CAD``
+    while SnapTrade reports ``non-registered-...`` -- cannot be joined by any
+    string comparison. Those are matched after the first sync by
+    :mod:`services.snaptrade.reconcile`, which scores account type plus symbol
+    and transaction overlap and persists a suggested ``portfolio_account_links``
+    row for the user to confirm.
 
     Same-provider matches are not duplicates: a reconnect re-links the existing
     SnapTrade account and is handled by the rebind path. Only a non-SnapTrade
-    account (a CSV import, which stores the raw account number in
+    account (a CSV import, which stores its own account handle in
     ``account_external_id``) can represent the same brokerage account through an
     unreconcilable event stream, and that stays advisory.
     """
@@ -470,6 +480,7 @@ def _portfolio_account(
         account_name=(account.get("display_name") or "SnapTrade account")[:100],
         account_type=(account.get("raw_type") or account.get("kind") or "investment")[:50],
         currency=currency,
+        data_source="snaptrade",
     )
     return int(record["account_id"])
 
@@ -1071,6 +1082,36 @@ def _sync_account(
         counters["stale_upstream"] = stale_upstream
         summary.warnings.extend(warnings)
         _finish_sync_run(sync_run_id, status="completed", counters=counters)
+
+        # Cross-source reconciliation (CSV import vs this live account). The
+        # live positions are persisted now, so the matcher can compare them with
+        # the CSV rows. Advisory only: a failure here must never fail the sync.
+        try:
+            from services.snaptrade.dividends import project_dividends_for_account
+            from services.snaptrade.reconcile import reconcile_live_account
+
+            # Live dividends exist only in the event log; project them into the
+            # derived table the overview and Dividends tab read.
+            try:
+                project_dividends_for_account(int(account_id))
+            except Exception:
+                logger.warning(
+                    "Dividend projection skipped for account %s",
+                    account_id,
+                    exc_info=True,
+                )
+
+            reconcile_live_account(
+                account_id=int(account_id),
+                broker_account_id=broker_account_id,
+            )
+        except Exception:
+            logger.warning(
+                "Cross-source account reconciliation skipped for account %s",
+                account_id,
+                exc_info=True,
+            )
+
         return {
             "brokerAccountId": broker_account_id,
             "syncRunId": sync_run_id,

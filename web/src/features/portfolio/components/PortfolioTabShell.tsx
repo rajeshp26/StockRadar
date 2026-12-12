@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Upload, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,6 +18,7 @@ import { ConnectionsTab } from './ConnectionsTab';
 import { ConnectBrokerageButton } from './ConnectBrokerageButton';
 import { SnapTradeReturnBanner } from './SnapTradeReturnBanner';
 import type { TabId } from '../types/portfolio.types';
+import { AccountLinkReconciler } from './AccountLinkReconciler';
 
 interface PortfolioTabShellProps {
     initialTab?: TabId;
@@ -36,6 +37,19 @@ export function PortfolioTabShell({ initialTab }: PortfolioTabShellProps) {
 
     const allAccountIds = accounts?.map(a => a.account_id);
     const accountIds = selectedAccountId ? [selectedAccountId] : allAccountIds;
+
+    // A confirmed logical-account link hides one side. If the hidden account was
+    // the selected one (deep link or an in-page selection), fall back to all
+    // accounts instead of requesting an account the read model no longer serves.
+    useEffect(() => {
+        if (
+            selectedAccountId &&
+            accounts &&
+            !accounts.some(a => a.account_id === selectedAccountId)
+        ) {
+            setSelectedAccountId(null);
+        }
+    }, [selectedAccountId, accounts, setSelectedAccountId]);
 
     const renderTab = () => {
         switch (resolvedTab) {
@@ -92,6 +106,8 @@ export function PortfolioTabShell({ initialTab }: PortfolioTabShellProps) {
                     </Button>
                 </div>
             </div>
+
+            <AccountLinkReconciler />
 
             <TabBar activeTab={resolvedTab} onTabChange={setActiveTab} />
 

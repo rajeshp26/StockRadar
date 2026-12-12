@@ -5,6 +5,9 @@ import api from "@/lib/api";
 import type {
     Brokerage,
     PortfolioAccount,
+    AccountLink,
+    AccountLinkSide,
+    AccountLinkStatus,
     PortfolioOverview,
     Holding,
     AggregatedHolding,
@@ -137,6 +140,47 @@ export class PortfolioService {
 
     async deleteAccount(accountId: number): Promise<void> {
         await this.api.delete(`/portfolio/accounts/${accountId}`);
+    }
+
+    // ========================================================================
+    // LOGICAL ACCOUNT LINKS (CSV import <-> live SnapTrade account)
+    // ========================================================================
+
+    async getAccountLinks(status?: AccountLinkStatus): Promise<AccountLink[]> {
+        const res = await this.api.get<{ links: AccountLink[] }>(
+            "/portfolio/account-links",
+            status ? { params: { status } } : undefined
+        );
+        return res.data.links;
+    }
+
+    async confirmAccountLink(
+        linkId: number,
+        primarySide: AccountLinkSide
+    ): Promise<AccountLink> {
+        const res = await this.api.post<AccountLink>(
+            `/portfolio/account-links/${linkId}/confirm`,
+            { primary_side: primarySide }
+        );
+        return res.data;
+    }
+
+    async rejectAccountLink(linkId: number): Promise<AccountLink> {
+        const res = await this.api.post<AccountLink>(
+            `/portfolio/account-links/${linkId}/reject`
+        );
+        return res.data;
+    }
+
+    async setAccountLinkPrimary(
+        linkId: number,
+        primarySide: AccountLinkSide
+    ): Promise<AccountLink> {
+        const res = await this.api.post<AccountLink>(
+            `/portfolio/account-links/${linkId}/primary`,
+            { primary_side: primarySide }
+        );
+        return res.data;
     }
 
     // ========================================================================

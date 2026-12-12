@@ -103,6 +103,8 @@ export const QK = {
     ["portfolio", "overview"] as const,
   portfolioAccounts: () =>
     ["portfolio", "accounts"] as const,
+  portfolioAccountLinks: () =>
+    ["portfolio", "account-links"] as const,
   portfolioHoldings: () =>
     ["portfolio", "holdings"] as const,
   portfolioAccountHoldings: (accountId: number) =>
