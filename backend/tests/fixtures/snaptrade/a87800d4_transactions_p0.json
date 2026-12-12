@@ -1,0 +1,357 @@
+{
+  "data": [
+    {
+      "transaction_id": "sandbox-activity-6",
+      "type": "WITHDRAWAL",
+      "date": "2026-12-04T00:36:34.091166Z",
+      "description": "ACH withdrawal",
+      "instrument": null,
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-500",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-14",
+      "type": "TRANSFER",
+      "date": "2026-12-01T00:36:34.091166Z",
+      "description": "Cash transfer",
+      "instrument": null,
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "1000",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-5",
+      "type": "BUY",
+      "date": "2026-11-30T00:36:34.091166Z",
+      "description": "Buy 20 NVDA @ 120.00",
+      "instrument": {
+        "kind": "stock",
+        "id": "f2d10516-9aff-4338-b983-8db42a8bce91",
+        "symbol": "NVDA",
+        "raw_symbol": "NVDA",
+        "description": "NVIDIA Corporation",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000BBK0R0",
+          "figi_share_class": "BBG001S5TZJ6"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-2400",
+      "price": "120",
+      "units": "20",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-13",
+      "type": "EXTERNAL_ASSET_TRANSFER_OUT",
+      "date": "2026-11-29T00:36:34.091166Z",
+      "description": "Transfer out 2 NVDA",
+      "instrument": {
+        "kind": "stock",
+        "id": "f2d10516-9aff-4338-b983-8db42a8bce91",
+        "symbol": "NVDA",
+        "raw_symbol": "NVDA",
+        "description": "NVIDIA Corporation",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000BBK0R0",
+          "figi_share_class": "BBG001S5TZJ6"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-240",
+      "price": "120",
+      "units": "-2",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-31",
+      "type": "DIVIDEND",
+      "date": "2026-11-25T00:36:34.091166Z",
+      "description": "FXAIX dividend",
+      "instrument": {
+        "kind": "mutualfund",
+        "id": "c45f304b-846e-4f8c-b985-34278705d90c",
+        "symbol": "FXAIX",
+        "raw_symbol": "FXAIX",
+        "description": "Fidelity 500 Index Fund",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG001P8F023",
+          "figi_share_class": "BBG001TX1Z13"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "62.31",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-7",
+      "type": "INTEREST",
+      "date": "2026-11-17T00:36:34.091166Z",
+      "description": "Cash interest",
+      "instrument": null,
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "3.14",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-22",
+      "type": "DISTRIBUTION",
+      "date": "2026-11-16T00:36:34.091166Z",
+      "description": "Fund distribution",
+      "instrument": null,
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "15",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-12",
+      "type": "EXTERNAL_ASSET_TRANSFER_IN",
+      "date": "2026-11-15T00:36:34.091166Z",
+      "description": "Transfer in 3 GOOGL",
+      "instrument": {
+        "kind": "stock",
+        "id": "7be63bdb-f517-4ba4-b509-b7de77d96fd3",
+        "symbol": "GOOGL",
+        "raw_symbol": "GOOGL",
+        "description": "Alphabet Inc. Class A Common Stock",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG009S4MT03",
+          "figi_share_class": "BBG009S39JY5"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "510",
+      "price": "170",
+      "units": "3",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-23",
+      "type": "INTERNAL_CASH_TRANSFER_IN",
+      "date": "2026-11-14T00:36:34.091166Z",
+      "description": "Internal cash transfer in",
+      "instrument": null,
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "750",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-21",
+      "type": "STOCK_MERGER",
+      "date": "2026-11-13T00:36:34.091166Z",
+      "description": "NVDA merger share exchange",
+      "instrument": {
+        "kind": "stock",
+        "id": "f2d10516-9aff-4338-b983-8db42a8bce91",
+        "symbol": "NVDA",
+        "raw_symbol": "NVDA",
+        "description": "NVIDIA Corporation",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000BBK0R0",
+          "figi_share_class": "BBG001S5TZJ6"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "0",
+      "price": "0",
+      "units": "4",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-24",
+      "type": "INTERNAL_CASH_TRANSFER_OUT",
+      "date": "2026-11-11T00:36:34.091166Z",
+      "description": "Internal cash transfer out",
+      "instrument": null,
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-250",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-30",
+      "type": "BUY",
+      "date": "2026-11-11T00:36:34.091166Z",
+      "description": "Buy 3500 SPAXX @ 1.00",
+      "instrument": {
+        "kind": "mutualfund",
+        "id": "a5530fbb-0b00-4d95-a4a8-f88362979611",
+        "symbol": "SPAXX",
+        "raw_symbol": "SPAXX",
+        "description": "Fidelity Hereford Street Trust - Fidelity Government Money Market Fund",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000B9Y9C7",
+          "figi_share_class": "BBG001S5P6W9"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-3500",
+      "price": "1",
+      "units": "3500",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-25",
+      "type": "INTERNAL_ASSET_TRANSFER_IN",
+      "date": "2026-11-10T00:36:34.091166Z",
+      "description": "Internal transfer in 1 GOOGL",
+      "instrument": {
+        "kind": "stock",
+        "id": "7be63bdb-f517-4ba4-b509-b7de77d96fd3",
+        "symbol": "GOOGL",
+        "raw_symbol": "GOOGL",
+        "description": "Alphabet Inc. Class A Common Stock",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG009S4MT03",
+          "figi_share_class": "BBG009S39JY5"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "170",
+      "price": "170",
+      "units": "1",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-26",
+      "type": "INTERNAL_ASSET_TRANSFER_OUT",
+      "date": "2026-11-09T00:36:34.091166Z",
+      "description": "Internal transfer out 1 NVDA",
+      "instrument": {
+        "kind": "stock",
+        "id": "f2d10516-9aff-4338-b983-8db42a8bce91",
+        "symbol": "NVDA",
+        "raw_symbol": "NVDA",
+        "description": "NVIDIA Corporation",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000BBK0R0",
+          "figi_share_class": "BBG001S5TZJ6"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-120",
+      "price": "120",
+      "units": "-1",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-29",
+      "type": "BUY",
+      "date": "2026-11-07T00:36:34.091166Z",
+      "description": "Buy 120.5432 FXAIX @ 178.00",
+      "instrument": {
+        "kind": "mutualfund",
+        "id": "c45f304b-846e-4f8c-b985-34278705d90c",
+        "symbol": "FXAIX",
+        "raw_symbol": "FXAIX",
+        "description": "Fidelity 500 Index Fund",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG001P8F023",
+          "figi_share_class": "BBG001TX1Z13"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-21456.69",
+      "price": "178",
+      "units": "120.5432",
+      "fee": "0",
+      "fx_rate": null
+    }
+  ],
+  "pagination": {
+    "offset": 0,
+    "limit": 1000,
+    "total": 15
+  }
+}

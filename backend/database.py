@@ -15,7 +15,12 @@ from tracing import TimedClient
 
 _client: Client = None
 
-def get_supabase() -> Client:
+def get_supabase_service_client() -> Client:
+    """Return the singleton service-role client.
+
+    This client uses SUPABASE_SERVICE_ROLE_KEY and bypasses row-level security.
+    It must never be described or used as a user-scoped client.
+    """
     global _client
     if _client is None:
         raw = create_client(
@@ -35,11 +40,12 @@ class _LazySupabaseProxy:
     """Delegates all attribute access to the lazily-initialized client."""
 
     def __getattr__(self, name: str):
-        return getattr(get_supabase(), name)
+        return getattr(get_supabase_service_client(), name)
 
 
 supabase: Client = _LazySupabaseProxy()  # type: ignore[assignment]
 
 
-def get_supabase_user_client(id_token: str = None) -> Client:
-    return get_supabase()
+# Backwards-compatible name for existing callers. The explicit name above is
+# preferred because it states that this singleton bypasses row-level security.
+get_supabase = get_supabase_service_client

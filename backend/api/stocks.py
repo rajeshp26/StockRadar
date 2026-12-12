@@ -9,6 +9,7 @@ Endpoints:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 
@@ -161,8 +162,12 @@ async def get_price_history(
         )
 
 
-async def _fallback_price_history(symbol: str, days: int) -> PriceHistoryResponse:
-    """Fallback: fetch price history from yfinance."""
+def _fetch_price_history_yfinance(symbol: str, days: int) -> PriceHistoryResponse:
+    """Synchronous yfinance price-history fetch.
+
+    BE-05: this performs network + pandas work and MUST be called from a worker
+    thread (via `_fallback_price_history`), never directly on the event loop.
+    """
     try:
         import yfinance as yf
         tkr = yf.Ticker(symbol)
@@ -195,10 +200,19 @@ async def _fallback_price_history(symbol: str, days: int) -> PriceHistoryRespons
         )
 
 
+async def _fallback_price_history(symbol: str, days: int) -> PriceHistoryResponse:
+    """Fallback: fetch price history from yfinance off the event loop (BE-05)."""
+    return await asyncio.to_thread(_fetch_price_history_yfinance, symbol, days)
+
+
 # ── News ──────────────────────────────────────────────────────────────────
 
 def _get_news_from_defeatbeta(symbol: str, limit: int) -> list[NewsArticle] | None:
-    """Fetch news from DefeatBeta provider (primary)."""
+    """Fetch news from DefeatBeta provider (primary).
+
+    BE-05: synchronous SDK/network work — call via `asyncio.to_thread`, never
+    directly from an async request handler.
+    """
     try:
         from providers.defeatbeta_runtime import import_ticker
         ticker = import_ticker()(symbol)
@@ -231,7 +245,11 @@ def _get_news_from_defeatbeta(symbol: str, limit: int) -> list[NewsArticle] | No
 
 
 def _get_news_from_yfinance(symbol: str, limit: int) -> list[NewsArticle] | None:
-    """Fetch news from YFinance (fallback)."""
+    """Fetch news from YFinance (fallback).
+
+    BE-05: synchronous SDK/network work — call via `asyncio.to_thread`, never
+    directly from an async request handler.
+    """
     try:
         import yfinance as yf
         tkr = yf.Ticker(symbol)
@@ -277,13 +295,16 @@ async def get_stock_news(
     sym = _normalize(symbol)
 
     try:
+        # BE-05: both providers perform synchronous network/SDK work. Offload
+        # each to a worker thread so a slow provider cannot stall the event
+        # loop (and SSE delivery) while other requests are in flight.
         # Primary: DefeatBeta
-        articles = _get_news_from_defeatbeta(sym, limit)
+        articles = await asyncio.to_thread(_get_news_from_defeatbeta, sym, limit)
         source = "defeatbeta"
 
         # Fallback: YFinance
         if not articles:
-            articles = _get_news_from_yfinance(sym, limit)
+            articles = await asyncio.to_thread(_get_news_from_yfinance, sym, limit)
             source = "yfinance"
 
         if not articles:

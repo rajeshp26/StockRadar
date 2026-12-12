@@ -1,0 +1,496 @@
+{
+  "data": [
+    {
+      "transaction_id": "sandbox-activity-1",
+      "type": "BUY",
+      "date": "2026-12-05T00:36:33.988385Z",
+      "description": "Buy 10 AAPL @ 180.50",
+      "instrument": {
+        "kind": "stock",
+        "id": "c15a817e-7171-4940-9ae7-f7b4a95408ee",
+        "symbol": "AAPL",
+        "raw_symbol": "AAPL",
+        "description": "Apple Inc.",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000B9Y5X2",
+          "figi_share_class": "BBG001S5N8V8"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-1805",
+      "price": "180.5",
+      "units": "10",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-33",
+      "type": "SELL",
+      "date": "2026-12-03T00:36:33.988385Z",
+      "description": "Sell 0.5 ETH @ 2600.00",
+      "instrument": {
+        "kind": "crypto",
+        "id": "99cd9935-0abf-43dd-a4e2-4e4f91284026",
+        "symbol": "ETH",
+        "raw_symbol": "ETH",
+        "description": "Ethereum",
+        "currency": "USD"
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "1300",
+      "price": "2600",
+      "units": "-0.5",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-15",
+      "type": "FEE",
+      "date": "2026-12-03T00:36:33.988385Z",
+      "description": "Account fee",
+      "instrument": null,
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-4.95",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-2",
+      "type": "SELL",
+      "date": "2026-12-02T00:36:33.988385Z",
+      "description": "Sell 5 TSLA @ 240.00",
+      "instrument": {
+        "kind": "stock",
+        "id": "a7ceb2ae-2b3f-4246-b153-8c15292330e5",
+        "symbol": "TSLA",
+        "raw_symbol": "TSLA",
+        "description": "Tesla, Inc.",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000N9P426",
+          "figi_share_class": "BBG001SQKGD7"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "1200",
+      "price": "240",
+      "units": "-5",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-8",
+      "type": "REI",
+      "date": "2026-11-28T00:36:33.988385Z",
+      "description": "Reinvest AAPL dividend",
+      "instrument": {
+        "kind": "stock",
+        "id": "c15a817e-7171-4940-9ae7-f7b4a95408ee",
+        "symbol": "AAPL",
+        "raw_symbol": "AAPL",
+        "description": "Apple Inc.",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000B9Y5X2",
+          "figi_share_class": "BBG001S5N8V8"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-12.5",
+      "price": "180.5",
+      "units": "0.0692",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-3",
+      "type": "DIVIDEND",
+      "date": "2026-11-27T00:36:33.988385Z",
+      "description": "AAPL dividend",
+      "instrument": {
+        "kind": "stock",
+        "id": "c15a817e-7171-4940-9ae7-f7b4a95408ee",
+        "symbol": "AAPL",
+        "raw_symbol": "AAPL",
+        "description": "Apple Inc.",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000B9Y5X2",
+          "figi_share_class": "BBG001S5N8V8"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "12.5",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-16",
+      "type": "TAX",
+      "date": "2026-11-26T00:36:33.988385Z",
+      "description": "Foreign tax withheld on AAPL dividend",
+      "instrument": {
+        "kind": "stock",
+        "id": "c15a817e-7171-4940-9ae7-f7b4a95408ee",
+        "symbol": "AAPL",
+        "raw_symbol": "AAPL",
+        "description": "Apple Inc.",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000B9Y5X2",
+          "figi_share_class": "BBG001S5N8V8"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-1.88",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-9",
+      "type": "STOCK_DIVIDEND",
+      "date": "2026-11-25T00:36:33.988385Z",
+      "description": "MSFT stock dividend",
+      "instrument": {
+        "kind": "stock",
+        "id": "5563d000-af45-47ba-a2ec-7be565340077",
+        "symbol": "MSFT",
+        "raw_symbol": "MSFT",
+        "description": "Microsoft Corporation Common Stock",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000BPHFS9",
+          "figi_share_class": "BBG001S5TD05"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "0",
+      "price": "0",
+      "units": "0.5",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-34",
+      "type": "BUY",
+      "date": "2026-11-24T00:36:33.988385Z",
+      "description": "Buy 40 SOL @ 150.00",
+      "instrument": {
+        "kind": "crypto",
+        "id": "4a9bff77-ac47-4129-a507-a31dfdf835e9",
+        "symbol": "SOL",
+        "raw_symbol": "SOL",
+        "description": "SOL",
+        "currency": "USD"
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-6000",
+      "price": "150",
+      "units": "40",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-17",
+      "type": "REBATE",
+      "date": "2026-11-24T00:36:33.988385Z",
+      "description": "Fee rebate",
+      "instrument": null,
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "0.5",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-18",
+      "type": "RETURN_OF_CAPITAL",
+      "date": "2026-11-23T00:36:33.988385Z",
+      "description": "MSFT return of capital",
+      "instrument": {
+        "kind": "stock",
+        "id": "5563d000-af45-47ba-a2ec-7be565340077",
+        "symbol": "MSFT",
+        "raw_symbol": "MSFT",
+        "description": "Microsoft Corporation Common Stock",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000BPHFS9",
+          "figi_share_class": "BBG001S5TD05"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "8",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-10",
+      "type": "SPLIT",
+      "date": "2026-11-22T00:36:33.988385Z",
+      "description": "TSLA 3:1 forward split",
+      "instrument": {
+        "kind": "stock",
+        "id": "a7ceb2ae-2b3f-4246-b153-8c15292330e5",
+        "symbol": "TSLA",
+        "raw_symbol": "TSLA",
+        "description": "Tesla, Inc.",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000N9P426",
+          "figi_share_class": "BBG001SQKGD7"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "0",
+      "price": "0",
+      "units": "16",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-19",
+      "type": "SPINOFF",
+      "date": "2026-11-21T00:36:33.988385Z",
+      "description": "MSFT spinoff distribution",
+      "instrument": {
+        "kind": "stock",
+        "id": "5563d000-af45-47ba-a2ec-7be565340077",
+        "symbol": "MSFT",
+        "raw_symbol": "MSFT",
+        "description": "Microsoft Corporation Common Stock",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000BPHFS9",
+          "figi_share_class": "BBG001S5TD05"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "0",
+      "price": "0",
+      "units": "2",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-27",
+      "type": "BUY",
+      "date": "2026-11-20T00:36:33.988385Z",
+      "description": "Buy 15 SPY @ 540.00",
+      "instrument": {
+        "kind": "etf",
+        "id": "ee576918-ffd1-4908-9cc5-ca2469759e83",
+        "symbol": "SPY",
+        "raw_symbol": "SPY",
+        "description": "State Street SPDR S&P 500 ETF Trust",
+        "currency": "USD",
+        "exchange": "ARCX",
+        "figi_instrument": {
+          "figi_code": "BBG000BDTF76",
+          "figi_share_class": "BBG001S72SM3"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-8100",
+      "price": "540",
+      "units": "15",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-11",
+      "type": "ADJUSTMENT",
+      "date": "2026-11-19T00:36:33.988385Z",
+      "description": "Balance adjustment",
+      "instrument": null,
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-1.2",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-20",
+      "type": "REVERSE_SPLIT",
+      "date": "2026-11-18T00:36:33.988385Z",
+      "description": "AAPL 1-for-2 reverse split",
+      "instrument": {
+        "kind": "stock",
+        "id": "c15a817e-7171-4940-9ae7-f7b4a95408ee",
+        "symbol": "AAPL",
+        "raw_symbol": "AAPL",
+        "description": "Apple Inc.",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000B9Y5X2",
+          "figi_share_class": "BBG001S5N8V8"
+        }
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "0",
+      "price": "0",
+      "units": "-2",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-35",
+      "type": "BUY",
+      "date": "2026-11-16T00:36:33.988385Z",
+      "description": "Buy 1500 USDC @ 1.00",
+      "instrument": {
+        "kind": "crypto",
+        "id": "0a6d368a-ac52-4e79-a557-c15acf51e5bd",
+        "symbol": "USDC",
+        "raw_symbol": "USDC",
+        "description": "USDC",
+        "currency": "USD"
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-1500",
+      "price": "1",
+      "units": "1500",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-32",
+      "type": "BUY",
+      "date": "2026-11-15T00:36:33.988385Z",
+      "description": "Buy 3 ETH @ 2400.00",
+      "instrument": {
+        "kind": "crypto",
+        "id": "99cd9935-0abf-43dd-a4e2-4e4f91284026",
+        "symbol": "ETH",
+        "raw_symbol": "ETH",
+        "description": "Ethereum",
+        "currency": "USD"
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-7200",
+      "price": "2400",
+      "units": "3",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-4",
+      "type": "CONTRIBUTION",
+      "date": "2026-11-12T00:36:33.988385Z",
+      "description": "ACH deposit",
+      "instrument": null,
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "5000",
+      "price": "0",
+      "units": "0",
+      "fee": "0",
+      "fx_rate": null
+    },
+    {
+      "transaction_id": "sandbox-activity-28",
+      "type": "BUY",
+      "date": "2026-11-08T00:36:33.988385Z",
+      "description": "Buy 0.25 BTC @ 62000.00",
+      "instrument": {
+        "kind": "crypto",
+        "id": "9ecfad90-10d5-431c-9878-49960a323673",
+        "symbol": "BTC",
+        "raw_symbol": "BTC",
+        "description": "Bitcoin",
+        "currency": "USD"
+      },
+      "priced_in": {
+        "kind": "cash",
+        "code": "USD"
+      },
+      "amount": "-15500",
+      "price": "62000",
+      "units": "0.25",
+      "fee": "0",
+      "fx_rate": null
+    }
+  ],
+  "pagination": {
+    "offset": 0,
+    "limit": 1000,
+    "total": 20
+  }
+}

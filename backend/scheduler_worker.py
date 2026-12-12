@@ -68,6 +68,10 @@ from infrastructure.repositories.scheduler_repository import SchedulerRepository
 # Providers & Repos
 # Event projection handler
 from services.event_projection_handler import EventProjectionHandler
+from services.snaptrade.job_handler import (
+    handle_snaptrade_connection_refresh,
+    handle_snaptrade_sync,
+)
 from shared.logging_setup import CONSOLE_FORMAT, install_correlation_stamping
 
 # I28: use the same timestamped, correlation-aware format as the API (main.py).
@@ -288,6 +292,8 @@ async def main():
     engine.register_handler("price_ingestion", handle_price_ingestion)
     engine.register_handler("valuation_computation", handle_valuation_computation)
     engine.register_handler("freshness_snapshot", handle_freshness_snapshot)
+    engine.register_handler("snaptrade_sync", handle_snaptrade_sync)
+    engine.register_handler("snaptrade_connection_refresh", handle_snaptrade_connection_refresh)
 
     # 2. Planner
     planner = SchedulerPlanner()

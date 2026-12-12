@@ -50,7 +50,13 @@ _KIND_HINTS: Final[tuple[tuple[str, str], ...]] = (
     ("index", "INDEX"),
 )
 
-_SYMBOL_RE: Final = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,19}$")
+# Single source of truth for the ticker width contract. The database column
+# companies.ticker_symbol is kept at this width by migration 023 and by
+# scripts/restore_all_constraints.sql; a contract test asserts they agree.
+SYMBOL_MAX_LENGTH: Final = 20
+_SYMBOL_RE: Final = re.compile(
+    rf"^[A-Z0-9][A-Z0-9.\-]{{0,{SYMBOL_MAX_LENGTH - 1}}}$"
+)
 
 # Migration 020 appended an exchange suffix unconditionally, so seven already
 # suffixed tickers were stored as ENB.TO.TO / YTSL.NE.NE / ... and Yahoo answered
@@ -125,7 +131,7 @@ def normalize_symbol(value: Any) -> str:
     symbol = str(value or "").strip().upper()
     if not _SYMBOL_RE.match(symbol):
         raise ListingIdentityError(
-            "Symbol must be 1-20 uppercase letters, digits, dots or hyphens",
+            f"Symbol must be 1-{SYMBOL_MAX_LENGTH} uppercase letters, digits, dots or hyphens",
             ["symbol"],
         )
     return symbol
@@ -145,7 +151,7 @@ def normalize_provider_symbol(value: Any) -> str:
         symbol = symbol[: match.start()] + match.group(1).upper()
     if not _SYMBOL_RE.match(symbol):
         raise ListingIdentityError(
-            "Provider symbol must be 1-20 uppercase letters, digits, dots or hyphens",
+            f"Provider symbol must be 1-{SYMBOL_MAX_LENGTH} uppercase letters, digits, dots or hyphens",
             ["provider_symbol"],
         )
     return symbol

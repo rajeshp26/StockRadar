@@ -7,6 +7,7 @@ import {
     DollarSign,
     Receipt,
     Shield,
+    Link2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -15,6 +16,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
     DollarSign,
     Receipt,
     Shield,
+    Link2,
 };
 
 interface TabBarProps {

@@ -12,7 +12,7 @@ import { ImportTransactionsModal } from './ImportTransactionsModal';
 import { ManualTradeForm } from './ManualTradeForm';
 import { PortfolioPerformanceChart } from './PortfolioPerformanceChart';
 import { HoldingsSection } from './HoldingsSection';
-import { ACCOUNT_TYPE_COLORS } from '../types/portfolio.types';
+import { ACCOUNT_TYPE_COLORS, DEFAULT_ACCOUNT_TYPE_COLOR } from '../types/portfolio.types';
 import { cn } from '@/lib/utils';
 
 export function PortfolioOverview() {
@@ -154,7 +154,7 @@ export function PortfolioOverview() {
                     <h3 className="glass-overline mb-4">Account Breakdown</h3>
                     <div className="space-y-3">
                         {overview.account_breakdown.map((account) => {
-                            const accountColor = ACCOUNT_TYPE_COLORS[account.account_type] || 'indigo';
+                            const accountColor = ACCOUNT_TYPE_COLORS[account.account_type] || DEFAULT_ACCOUNT_TYPE_COLOR;
                             const isAccountPositive = account.gain_loss >= 0;
 
                             return (
@@ -165,7 +165,7 @@ export function PortfolioOverview() {
                                     <div className="flex items-center gap-3 flex-1 min-w-0">
                                         <div className={cn(
                                             'h-10 w-10 rounded-lg flex items-center justify-center text-xs font-black ring-1',
-                                            `bg-${accountColor}-500/10 text-${accountColor}-400 ring-${accountColor}-500/20`
+                                            accountColor
                                         )}>
                                             {account.account_type.substring(0, 2).toUpperCase()}
                                         </div>

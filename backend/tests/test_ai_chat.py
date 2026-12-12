@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -396,11 +397,10 @@ class TestOpenRouterProviderStream:
 class TestChatEndpointUnit:
 
     @pytest.mark.asyncio
-    @patch("api.chat._get_or_create_provider")
     @patch("api.chat.CompanySnapshotBuilder")
     @patch("api.chat.get_valuation_repository")
     async def test_endpoint_returns_streaming_response(
-        self, mock_get_repo, mock_snapshot_builder_cls, mock_get_provider
+        self, mock_get_repo, mock_snapshot_builder_cls
     ):
         """Verify the core logic produces a StreamingResponse with SSE tokens."""
         from fastapi.responses import StreamingResponse
@@ -410,7 +410,6 @@ class TestChatEndpointUnit:
             yield {"token": "Hello"}
             yield {"done": True}
         mock_provider.generate_text_stream = mock_stream
-        mock_get_provider.return_value = mock_provider
 
         mock_builder = AsyncMock()
         mock_builder.build.return_value = {"key": "data"}
@@ -442,6 +441,7 @@ class TestChatEndpointUnit:
                 body=body,
                 user={"uid": "test-user"},
                 repo=mock_repo,
+                provider=mock_provider,
             )
 
         assert isinstance(result, StreamingResponse)
@@ -452,10 +452,9 @@ class TestChatEndpointUnit:
         assert any("Hello" in c for c in body_chunks)
 
     @pytest.mark.asyncio
-    @patch("api.chat._get_or_create_provider")
-    async def test_endpoint_503_when_no_provider(self, mock_get_provider):
+
+    async def test_endpoint_503_when_no_provider(self):
         """Verify 503 when AI provider key is missing."""
-        mock_get_provider.return_value = None
 
         from starlette.requests import Request
 
@@ -480,19 +479,19 @@ class TestChatEndpointUnit:
                 body=body,
                 user={"uid": "test-user"},
                 repo=MagicMock(),
+                provider=None,
             )
         assert "503" in str(exc_info.value)
 
     @pytest.mark.asyncio
-    @patch("api.chat._get_or_create_provider")
+
     @patch("api.chat.CompanySnapshotBuilder")
     @patch("api.chat.get_valuation_repository")
     async def test_endpoint_503_when_snapshot_fails(
-        self, mock_get_repo, mock_snapshot_builder_cls, mock_get_provider
+        self, mock_get_repo, mock_snapshot_builder_cls
     ):
         """Verify 503 when company snapshot build fails."""
         mock_provider = AsyncMock()
-        mock_get_provider.return_value = mock_provider
 
         mock_builder = AsyncMock()
         mock_builder.build.side_effect = ValueError("DB connection failed")
@@ -524,15 +523,16 @@ class TestChatEndpointUnit:
                 body=body,
                 user={"uid": "test-user"},
                 repo=mock_repo,
+                provider=mock_provider,
             )
         assert "503" in str(exc_info.value)
 
     @pytest.mark.asyncio
-    @patch("api.chat._get_or_create_provider")
+
     @patch("api.chat.CompanySnapshotBuilder")
     @patch("api.chat.get_valuation_repository")
     async def test_endpoint_streams_correct_sse_format(
-        self, mock_get_repo, mock_snapshot_builder_cls, mock_get_provider
+        self, mock_get_repo, mock_snapshot_builder_cls
     ):
         """Verify SSE events are correctly formatted data: lines."""
         import json
@@ -542,7 +542,6 @@ class TestChatEndpointUnit:
             yield {"token": "Test"}
             yield {"done": True}
         mock_provider.generate_text_stream = mock_stream
-        mock_get_provider.return_value = mock_provider
 
         mock_builder = AsyncMock()
         mock_builder.build.return_value = {"key": "data"}
@@ -574,6 +573,7 @@ class TestChatEndpointUnit:
                 body=body,
                 user={"uid": "test-user"},
                 repo=mock_repo,
+                provider=mock_provider,
             )
 
         chunks = [c async for c in result.body_iterator]
@@ -590,11 +590,11 @@ class TestChatEndpointUnit:
         assert parsed_done["done"] is True
 
     @pytest.mark.asyncio
-    @patch("api.chat._get_or_create_provider")
+
     @patch("api.chat.CompanySnapshotBuilder")
     @patch("api.chat.get_valuation_repository")
     async def test_endpoint_forwards_error_event(
-        self, mock_get_repo, mock_snapshot_builder_cls, mock_get_provider
+        self, mock_get_repo, mock_snapshot_builder_cls
     ):
         """Verify provider errors are forwarded as SSE error + done events."""
         import json
@@ -603,7 +603,6 @@ class TestChatEndpointUnit:
         async def mock_stream(**kwargs):
             yield {"error": "rate limited"}
         mock_provider.generate_text_stream = mock_stream
-        mock_get_provider.return_value = mock_provider
 
         mock_builder = AsyncMock()
         mock_builder.build.return_value = {"key": "data"}
@@ -635,6 +634,7 @@ class TestChatEndpointUnit:
                 body=body,
                 user={"uid": "test-user"},
                 repo=mock_repo,
+                provider=mock_provider,
             )
 
         chunks = [c async for c in result.body_iterator]
@@ -649,18 +649,17 @@ class TestChatEndpointUnit:
         assert parsed_done["done"] is True
 
     @pytest.mark.asyncio
-    @patch("api.chat._get_or_create_provider")
+
     @patch("api.chat.CompanySnapshotBuilder")
     @patch("api.chat.get_valuation_repository")
     async def test_endpoint_handles_zero_token_response(
-        self, mock_get_repo, mock_snapshot_builder_cls, mock_get_provider
+        self, mock_get_repo, mock_snapshot_builder_cls
     ):
         """Verify zero-token AI response (immediate done) produces valid SSE."""
         mock_provider = AsyncMock()
         async def mock_stream(**kwargs):
             yield {"done": True}
         mock_provider.generate_text_stream = mock_stream
-        mock_get_provider.return_value = mock_provider
 
         mock_builder = AsyncMock()
         mock_builder.build.return_value = {"key": "data"}
@@ -692,6 +691,7 @@ class TestChatEndpointUnit:
                 body=body,
                 user={"uid": "test-user"},
                 repo=mock_repo,
+                provider=mock_provider,
             )
 
         chunks = [c async for c in result.body_iterator]
@@ -702,11 +702,11 @@ class TestChatEndpointUnit:
         assert parsed["done"] is True
 
     @pytest.mark.asyncio
-    @patch("api.chat._get_or_create_provider")
+
     @patch("api.chat.CompanySnapshotBuilder")
     @patch("api.chat.get_valuation_repository")
     async def test_endpoint_accepts_empty_assistant_in_history(
-        self, mock_get_repo, mock_snapshot_builder_cls, mock_get_provider
+        self, mock_get_repo, mock_snapshot_builder_cls
     ):
         """Verify request body with empty assistant message is accepted (no 422)."""
         from fastapi.responses import StreamingResponse
@@ -716,7 +716,6 @@ class TestChatEndpointUnit:
             yield {"token": "Continuing after empty..."}
             yield {"done": True}
         mock_provider.generate_text_stream = mock_stream
-        mock_get_provider.return_value = mock_provider
 
         mock_builder = AsyncMock()
         mock_builder.build.return_value = {"key": "data"}
@@ -752,8 +751,18 @@ class TestChatEndpointUnit:
                 body=body,
                 user={"uid": "test-user"},
                 repo=mock_repo,
+                provider=mock_provider,
             )
 
         assert isinstance(result, StreamingResponse)
         body_chunks = [chunk async for chunk in result.body_iterator]
         assert any("Continuing" in c for c in body_chunks)
+
+
+def test_chat_route_uses_public_provider_dependency():
+    """BE-18: the route must not import the private AI-service accessor."""
+    import api.chat as chat
+
+    source = Path(chat.__file__).read_text(encoding="utf-8")
+    assert "_get_or_create_provider" not in source
+    assert "Depends(get_ai_provider)" in source

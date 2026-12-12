@@ -1,0 +1,27 @@
+{
+  "kind": "investment",
+  "id": "a87800d4-81a4-4369-91fb-788f5a0ee1cb",
+  "connection_id": "596a191f-5fe1-4222-a14e-a8618e15fb62",
+  "display_name": "IRA",
+  "status": "open",
+  "masked_account_number": "****-002",
+  "institution_account_id": "SANDBOX-002",
+  "institution_id": "9a017398-f89a-4ae7-82d2-a2fd819f301d",
+  "sync_status": {
+    "transactions": {
+      "last_successful_sync": "2026-12-06",
+      "first_transaction_date": "2026-11-07",
+      "initial_sync_completed": true
+    },
+    "orders": "2026-12-07T00:36:34.388130+00:00",
+    "positions": "2026-12-07T00:36:34.388130+00:00",
+    "balances": "2026-12-07T00:36:34.388130+00:00"
+  },
+  "raw_type": "IRA",
+  "cash_or_margin": "unknown",
+  "is_paper": true,
+  "net_value": {
+    "amount": 36774.60064,
+    "currency": "USD"
+  }
+}

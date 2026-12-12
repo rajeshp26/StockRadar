@@ -14,6 +14,9 @@ import { TransactionsTab } from './TransactionsTab';
 import { RiskPanel } from './RiskPanel';
 import { ImportTransactionsModal } from './ImportTransactionsModal';
 import { ManualTradeForm } from './ManualTradeForm';
+import { ConnectionsTab } from './ConnectionsTab';
+import { ConnectBrokerageButton } from './ConnectBrokerageButton';
+import { SnapTradeReturnBanner } from './SnapTradeReturnBanner';
 import type { TabId } from '../types/portfolio.types';
 
 interface PortfolioTabShellProps {
@@ -44,6 +47,8 @@ export function PortfolioTabShell({ initialTab }: PortfolioTabShellProps) {
                 return <TransactionsTab accountIds={accountIds} />;
             case 'risk':
                 return <RiskPanel accountIds={accountIds} />;
+            case 'connections':
+                return <ConnectionsTab />;
             default:
                 return <OverviewTab accountIds={accountIds} />;
         }
@@ -51,6 +56,9 @@ export function PortfolioTabShell({ initialTab }: PortfolioTabShellProps) {
 
     return (
         <div className="space-y-6">
+            {/* Server-authoritative portal return: connected / syncing / error */}
+            <SnapTradeReturnBanner />
+
             {/* Header with global account selector and action buttons */}
             <div className="flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-3">
@@ -66,6 +74,7 @@ export function PortfolioTabShell({ initialTab }: PortfolioTabShellProps) {
                     ) : null}
                 </div>
                 <div className="flex items-center gap-2">
+                    <ConnectBrokerageButton />
                     <Button
                         variant="outline"
                         className="glass-button-secondary"

@@ -7,9 +7,11 @@ created_at-based polling if the table doesn't exist.
 import asyncio
 import json
 import logging
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
+from config import settings
 from database import supabase
 from infrastructure.repositories.event_store import EventStore
 from shared.cdr_utils import (
@@ -21,7 +23,27 @@ from shared.replay_engine import AccountState, ReplayEngine
 
 logger = logging.getLogger("stockerpro.services.event_projection_handler")
 
-CHECKPOINT_FILE = Path(__file__).resolve().parent.parent / "data" / "projection_checkpoint.json"
+def _default_checkpoint_path() -> Path:
+    """BE-09: runtime state lives outside the source tree.
+
+    Containers and multi-worker deployments do not share (or preserve) files
+    written under ``backend/data``. The opt-in local fallback therefore uses an
+    explicit config path or the OS temp directory instead.
+    """
+    backend_root = Path(__file__).resolve().parent.parent
+    configured = getattr(settings, "PROJECTION_CHECKPOINT_FILE", None)
+    if configured:
+        path = Path(configured).expanduser().resolve()
+        if path == backend_root or backend_root in path.parents:
+            raise ValueError(
+                "BE-09: PROJECTION_CHECKPOINT_FILE must resolve outside the "
+                "backend source tree."
+            )
+        return path
+    return Path(tempfile.gettempdir()) / "stockerpro" / "projection_checkpoint.json"
+
+
+CHECKPOINT_FILE = _default_checkpoint_path()
 
 
 class EventProjectionHandler:
@@ -31,8 +53,25 @@ class EventProjectionHandler:
         self.event_store = EventStore()
         self.replay_engine = ReplayEngine(self.event_store)
         self._running = False
+        self._allow_file_checkpoint = bool(
+            getattr(settings, "PROJECTION_ALLOW_FILE_CHECKPOINT", False)
+        )
         self._use_event_sequence = self._check_event_sequence_table()
+        if not self._use_event_sequence and self._deployed_without_db_checkpoint():
+            raise RuntimeError(
+                "BE-09: projection_checkpoint/event_sequence tables are unavailable "
+                "in a deployed environment. Provide the DB checkpoint table or set "
+                "PROJECTION_ALLOW_FILE_CHECKPOINT=true for an explicit local fallback."
+            )
         self._last_seq_id = self._load_checkpoint()
+
+    @staticmethod
+    def _deployed_without_db_checkpoint() -> bool:
+        return (
+            str(getattr(settings, "ENVIRONMENT", "development")).lower()
+            in {"staging", "production"}
+            and not bool(getattr(settings, "PROJECTION_ALLOW_FILE_CHECKPOINT", False))
+        )
 
     # ----------------------------------------------------------------
     # Checkpoint persistence
@@ -51,7 +90,7 @@ class EventProjectionHandler:
                 r = supabase.table("projection_checkpoint").select("last_seq_id").eq("id", 1).limit(1).execute()
                 if r.data:
                     return r.data[0]["last_seq_id"]
-            if CHECKPOINT_FILE.exists():
+            elif self._allow_file_checkpoint and CHECKPOINT_FILE.exists():
                 data = json.loads(CHECKPOINT_FILE.read_text())
                 return data.get("last_seq_id", 0)
         except Exception as e:
@@ -66,9 +105,18 @@ class EventProjectionHandler:
                     "last_seq_id": seq_id,
                     "updated_at": datetime.now(UTC).isoformat(),
                 }).execute()
-            else:
+            elif self._allow_file_checkpoint:
                 CHECKPOINT_FILE.parent.mkdir(parents=True, exist_ok=True)
-                CHECKPOINT_FILE.write_text(json.dumps({"last_seq_id": seq_id, "updated_at": datetime.now(UTC).isoformat()}))
+                CHECKPOINT_FILE.write_text(json.dumps({
+                    "last_seq_id": seq_id,
+                    "updated_at": datetime.now(UTC).isoformat(),
+                }))
+            else:
+                # BE-09: never silently persist runtime state into the repo.
+                logger.warning(
+                    "Projection checkpoint not persisted: DB table unavailable and "
+                    "file fallback is disabled (BE-09)."
+                )
         except Exception as e:
             logger.warning(f"Failed to save checkpoint: {e}")
 
@@ -115,33 +163,44 @@ class EventProjectionHandler:
     # ----------------------------------------------------------------
     # Full rebuild
     # ----------------------------------------------------------------
-    def rebuild_account(self, account_id: int) -> None:
+    def rebuild_account(self, account_id: int, sync_run_id: int | None = None) -> None:
         """Full replay for one account → atomic swap write to portfolio_holdings."""
         state = self.replay_engine.replay_to_date(account_id, datetime.now(UTC).date())
-        self._atomic_write_holdings(account_id, state)
+        self._atomic_write_holdings(account_id, state, sync_run_id=sync_run_id)
         logger.info(f"Rebuilt account {account_id}: {len(state.holdings)} holdings")
 
-    def _atomic_write_holdings(self, account_id: int, state: AccountState) -> None:
+    def _atomic_write_holdings(
+        self, account_id: int, state: AccountState, sync_run_id: int | None = None
+    ) -> None:
         """DELETE + INSERT inside a transaction, using Supabase RPC if available."""
         # Union of holdings + transactions + events so replays never drop TOR.
         overrides = self._collect_exchange_overrides(account_id)
 
-        rows = []
-        for cid, holding in state.holdings.items():
-            rows.append({
-                "account_id": account_id,
-                "company_id": cid,
-                "symbol": holding.symbol,
-                "quantity": float(holding.quantity),
-                "average_cost": float(holding.average_cost),
-                "total_cost": float(holding.total_cost),
-                "realized_gain_loss": float(holding.realized_gain_loss),
-                "currency": "CAD",
-                "exchange_override": overrides.get(cid),
-                "first_purchase_date": holding.trade_date.isoformat() if holding.trade_date else None,
-                "last_transaction_date": datetime.now(UTC).date().isoformat(),
-                "updated_at": datetime.now(UTC).isoformat(),
-            })
+        from services.snaptrade.holdings import (
+            broker_positions_are_authoritative,
+            build_holdings_rows,
+        )
+
+        if broker_positions_are_authoritative(account_id):
+            # Merge: broker owns quantity/cost, replay still owns realized gain.
+            rows = build_holdings_rows(account_id, state, overrides, sync_run_id)
+        else:
+            rows = []
+            for cid, holding in state.holdings.items():
+                rows.append({
+                    "account_id": account_id,
+                    "company_id": cid,
+                    "symbol": holding.symbol,
+                    "quantity": float(holding.quantity),
+                    "average_cost": float(holding.average_cost),
+                    "total_cost": float(holding.total_cost),
+                    "realized_gain_loss": float(holding.realized_gain_loss),
+                    "currency": "CAD",
+                    "exchange_override": overrides.get(cid),
+                    "first_purchase_date": holding.trade_date.isoformat() if holding.trade_date else None,
+                    "last_transaction_date": datetime.now(UTC).date().isoformat(),
+                    "updated_at": datetime.now(UTC).isoformat(),
+                })
 
         try:
             # Try using a Supabase function for atomic swap

@@ -2,9 +2,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Upload, Plus, FileText } from 'lucide-react';
+import { Upload, Plus, FileText, Link2 } from 'lucide-react';
 import { ImportTransactionsModal } from './ImportTransactionsModal';
 import { ManualTradeForm } from './ManualTradeForm';
+import { ConnectBrokerageButton } from './ConnectBrokerageButton';
 import { cn } from '@/lib/utils';
 
 interface PortfolioEntrySelectorProps {
@@ -33,6 +34,22 @@ export function PortfolioEntrySelector({ onClose }: PortfolioEntrySelectorProps)
                 <p className="text-white/50 max-w-md mx-auto">
                     Choose how you'd like to add transactions to your portfolio
                 </p>
+            </div>
+
+            {/* Primary path: connect a brokerage and import automatically */}
+            <div className="glass-card mx-auto mb-4 flex max-w-2xl flex-wrap items-center justify-between gap-4 p-5">
+                <div className="flex items-start gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 ring-1 ring-indigo-500/25">
+                        <Link2 className="h-5 w-5 text-indigo-300" />
+                    </div>
+                    <div>
+                        <h4 className="text-base font-black text-white">Connect Brokerage</h4>
+                        <p className="text-sm text-white/50">
+                            Automatically import holdings and transactions. Read-only.
+                        </p>
+                    </div>
+                </div>
+                <ConnectBrokerageButton variant="default" />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl mx-auto">

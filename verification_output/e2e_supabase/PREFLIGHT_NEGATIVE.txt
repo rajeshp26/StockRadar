@@ -1,0 +1,4 @@
+COMMAND=python3 verification_output/e2e_supabase/preflight.py with SUPABASE_URL=http://127.0.0.1:8001 and non-matching test credentials
+OUTPUT=UNVERIFIABLE — E2E fixture not ready: preflight_mismatch:supabase_url,supabase_url_mismatch,supabase_service_role_key_mismatch,supabase_jwt_secret_mismatch,next_public_supabase_anon_key_mismatch
+EXIT=3
+GUARD_POSITION=before fixture bootstrap; no rows written by the test runner

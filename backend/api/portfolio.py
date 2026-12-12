@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from application.services.dividend_dashboard_service import DividendDashboardService
+from application.services.holding_pricing import enrich_holdings_with_prices
 from application.services.portfolio_service import PortfolioService
 from config import settings
 from database import supabase
@@ -290,6 +291,7 @@ def _aggregate_quality(any_stale: bool, any_cost_fallback: bool) -> str:
 
 async def _get_dashboard_from_prices(db_user_id: int) -> dict:
     repo = PortfolioRepository()
+    partial_failed_ids: list[int] = []
 
     all_holdings = repo.get_user_all_holdings(db_user_id)
 
@@ -300,7 +302,9 @@ async def _get_dashboard_from_prices(db_user_id: int) -> dict:
         accounts = repo.get_user_accounts(db_user_id, active_only=True)
         account_ids = [a["account_id"] for a in accounts]
         divs = (
-            repo.get_accounts_dividends_by_year(account_ids, now_utc().year)
+            repo.get_accounts_dividends_by_year(
+                account_ids, now_utc().year, partial_failed_ids=partial_failed_ids
+            )
             if account_ids else []
         )
         ytd = sum(float(d.get("amount") or 0) for d in divs)
@@ -309,11 +313,12 @@ async def _get_dashboard_from_prices(db_user_id: int) -> dict:
             "holdings": [],
             "overview": _compute_overview_from_holdings([], accounts, db_user_id, ytd)
                         | {"value_currency": "CAD"},
-            "data_quality_flag": "OK",
+            "data_quality_flag": "INCOMPLETE" if partial_failed_ids else "OK",
         }
 
     cids = list(set(h["company_id"] for h in all_holdings if h.get("company_id")))
     price_details = {}
+    price_fetch_failed = False
     # Fetch CDR ratios for CDR pricing
     cdr_ratios = _get_company_cdr_ratios(cids) if cids else {}
     if cids:
@@ -332,8 +337,12 @@ async def _get_dashboard_from_prices(db_user_id: int) -> dict:
                         "price": float(px),
                         "observed_at": row.get("last_updated"),
                     }
-        except Exception:
-            pass
+        except Exception as exc:
+            price_fetch_failed = True
+            logger.error(
+                "Live price fetch failed for %s companies in dashboard user %s: %s",
+                len(cids), db_user_id, exc, exc_info=True,
+            )
 
     accounts = repo.get_user_accounts(db_user_id, active_only=True)
     account_ids = [a["account_id"] for a in accounts]
@@ -345,32 +354,34 @@ async def _get_dashboard_from_prices(db_user_id: int) -> dict:
             "holdings": [],
             "overview": _compute_overview_from_holdings([], [], db_user_id, 0.0)
                         | {"value_currency": "CAD"},
-            "data_quality_flag": "OK",
+            "data_quality_flag": "INCOMPLETE" if partial_failed_ids else "OK",
         }
 
     today = now_utc().date()
     fx_svc = FXService(supabase) if settings.ENABLE_FX_CONVERSION else None
     account_currency_map = {a["account_id"]: a.get("currency", "CAD") for a in accounts}
 
+    live_prices = {
+        cid: detail["price"]
+        for cid, detail in price_details.items()
+        if detail.get("price") is not None
+    }
+    enrich_holdings_with_prices(
+        all_holdings,
+        live_prices,
+        cdr_ratios,
+        account_currency_map,
+        fx_svc=fx_svc,
+        enable_fx=settings.ENABLE_FX_CONVERSION,
+        as_of=today,
+    )
+
     any_stale = False
     any_cost_fallback = False
     for h in all_holdings:
         cid = h.get("company_id")
         pd = price_details.get(cid) if cid else None
-        if pd is not None and pd["price"] is not None:
-            price = pd["price"]
-            # Apply CDR adjustment if this is a CDR holding
-            if h.get("exchange_override") == "TOR":
-                acc_currency = account_currency_map.get(h.get("account_id"), "CAD")
-                price = apply_cdr_adjustment(
-                    price, cid, cdr_ratios, h["exchange_override"],
-                    fx_rate=_cdr_fx_rate(fx_svc, acc_currency, today),
-                    account_currency=acc_currency,
-                )
-                h["price_currency"] = "CAD"
-            h["current_price"] = price
-            qty = h.get("quantity", 0) or 0
-            h["current_value"] = price * qty
+        if pd is not None and pd.get("price") is not None:
             observed_at = pd.get("observed_at")
             try:
                 age = age_seconds(parse_db_timestamp(observed_at)) if observed_at else float("inf")
@@ -381,30 +392,9 @@ async def _get_dashboard_from_prices(db_user_id: int) -> dict:
             if h["data_quality"] == "STALE_PRICE":
                 any_stale = True
         else:
-            h["current_price"] = float(h.get("average_cost") or 0)
-            h["current_value"] = float(h.get("total_cost") or 0)
             h["price_age_seconds"] = None
             h["data_quality"] = "COST_FALLBACK"
             any_cost_fallback = True
-        h["unrealized_gain_loss"] = h["current_value"] - float(h.get("total_cost", 0))
-        h["unrealized_gain_loss_pct"] = (
-            (h["unrealized_gain_loss"] / float(h.get("total_cost", 0)) * 100)
-            if float(h.get("total_cost", 0)) > 0 else 0.0
-        )
-
-    # Apply FX conversion per-account: convert USD values to account currency
-    for acc in accounts:
-        acc_holdings = [h for h in all_holdings if h.get("account_id") == acc["account_id"]]
-        acc_currency = acc.get("currency", "CAD")
-        _convert_holding_values(acc_holdings, acc_currency, fx_svc)
-        # Recompute unrealized_gain_loss AFTER FX conversion
-        for h in acc_holdings:
-            total_cost = float(h.get("total_cost", 0))
-            h["unrealized_gain_loss"] = h["current_value"] - total_cost
-            h["unrealized_gain_loss_pct"] = (
-                (h["unrealized_gain_loss"] / total_cost * 100)
-                if total_cost > 0 else 0.0
-            )
 
     enriched_accounts = []
     for acc in accounts:
@@ -428,7 +418,9 @@ async def _get_dashboard_from_prices(db_user_id: int) -> dict:
         })
 
     current_year = now_utc().year
-    all_divs = repo.get_accounts_dividends_by_year(account_ids, current_year)
+    all_divs = repo.get_accounts_dividends_by_year(
+        account_ids, current_year, partial_failed_ids=partial_failed_ids
+    )
     ytd_dividends = sum(float(d.get("amount") or 0) for d in all_divs)
     overview = _compute_overview_from_holdings(all_holdings, accounts, db_user_id, ytd_dividends)
 
@@ -444,11 +436,14 @@ async def _get_dashboard_from_prices(db_user_id: int) -> dict:
         "unrealized_gain_loss_pct": float(h.get("unrealized_gain_loss_pct") or 0),
     } for h in all_holdings]
 
+    quality = _aggregate_quality(any_stale, any_cost_fallback or price_fetch_failed)
+    if partial_failed_ids:
+        quality = "INCOMPLETE"
     return {
         "accounts": enriched_accounts,
         "holdings": holdings_summary,
         "overview": overview | {"value_currency": "CAD"},
-        "data_quality_flag": _aggregate_quality(any_stale, any_cost_fallback),
+        "data_quality_flag": quality,
     }
 
 
@@ -604,25 +599,15 @@ async def list_accounts(
         for acc in accounts:
             acc_holdings = holdings_by_account.get(acc["account_id"], [])
             acc_currency = acc.get("currency", "CAD")
-            for h in acc_holdings:
-                cid = h.get("company_id")
-                price = prices.get(cid)
-                if price is not None:
-                    # Apply CDR adjustment if this is a CDR holding
-                    if h.get("exchange_override") == "TOR":
-                        price = apply_cdr_adjustment(
-                            price, cid, cdr_ratios, h["exchange_override"],
-                            fx_rate=_cdr_fx_rate(fx_svc, acc_currency, today),
-                            account_currency=acc_currency,
-                        )
-                        h["price_currency"] = "CAD"
-                    h["current_price"] = price
-                    h["current_value"] = price * (h.get("quantity", 0) or 0)
-                else:
-                    h["current_price"] = float(h.get("average_cost") or 0)
-                    h["current_value"] = float(h.get("total_cost") or 0)
-
-            _convert_holding_values(acc_holdings, acc_currency, fx_svc)
+            enrich_holdings_with_prices(
+                acc_holdings,
+                prices,
+                cdr_ratios,
+                {acc["account_id"]: acc_currency},
+                fx_svc=fx_svc,
+                enable_fx=settings.ENABLE_FX_CONVERSION,
+                as_of=today,
+            )
 
             total_value = sum(h.get("current_value") or 0 for h in acc_holdings)
             total_cost = sum(h.get("total_cost") or 0 for h in acc_holdings)
@@ -654,7 +639,7 @@ async def list_accounts(
         raise
     except Exception as e:
         logger.error(f"List accounts failed: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise HTTPException(status_code=500, detail="Failed to list accounts.") from e
 
 
 @router.get("/portfolio/dashboard", tags=["Portfolio"], status_code=200)
@@ -902,6 +887,7 @@ async def get_account_holdings(
 
         cids = list(set(h["company_id"] for h in holdings if h.get("company_id")))
         prices = {}
+        price_fetch_failed = False
         # Fetch CDR ratios for CDR pricing
         cdr_ratios = _get_company_cdr_ratios(cids) if cids else {}
         if cids:
@@ -912,47 +898,44 @@ async def get_account_holdings(
                     px = row.get("current_price")
                     if px is not None:
                         prices[cid] = float(px)
-            except Exception:
-                pass
+            except Exception as exc:
+                price_fetch_failed = True
+                logger.error(
+                    "Live price fetch failed for account %s (%s companies): %s",
+                    account_id, len(cids), exc, exc_info=True,
+                )
 
         acc_currency = account.get("currency", "CAD")
         today = now_utc().date()
         fx_svc = FXService(supabase) if settings.ENABLE_FX_CONVERSION else None
-        for h in holdings:
-            cid = h.get("company_id")
-            price = prices.get(cid)
-            qty = h.get("quantity", 0) or 0
-            total_cost = h.get("total_cost", 0) or 0
-            avg_cost = h.get("average_cost", 0) or 0
-            if price is not None:
-                # Apply CDR adjustment if this is a CDR holding
-                if h.get("exchange_override") == "TOR":
-                    price = apply_cdr_adjustment(
-                        price, cid, cdr_ratios, h["exchange_override"],
-                        fx_rate=_cdr_fx_rate(fx_svc, acc_currency, today),
-                        account_currency=acc_currency,
-                    )
-                    h["price_currency"] = "CAD"
-                h["current_price"] = price
-                h["current_value"] = price * qty
-            else:
-                h["current_price"] = float(avg_cost) if avg_cost else 0.0
-                h["current_value"] = float(total_cost) if total_cost else 0.0
+        enrich_holdings_with_prices(
+            holdings,
+            prices,
+            cdr_ratios,
+            {account_id: acc_currency},
+            fx_svc=fx_svc,
+            enable_fx=settings.ENABLE_FX_CONVERSION,
+            as_of=today,
+            include_quality_flags=True,
+        )
+        any_cost_fallback = any(
+            h.get("data_quality_flag") == "COST_FALLBACK" for h in holdings
+        )
+        if price_fetch_failed:
+            for h in holdings:
+                if h.get("data_quality_flag") != "COST_FALLBACK":
+                    h["data_quality_flag"] = "PRICE_FETCH_PARTIAL"
 
-        _convert_holding_values(holdings, acc_currency, fx_svc)
-
-        for h in holdings:
-            total_cost = h.get("total_cost", 0) or 0
-            h["unrealized_gain_loss"] = h["current_value"] - float(total_cost)
-            h["unrealized_gain_loss_pct"] = (
-                (h["unrealized_gain_loss"] / float(total_cost) * 100)
-                if float(total_cost) > 0 else 0.0
-            )
-
+        response_quality = (
+            "INCOMPLETE" if price_fetch_failed
+            else "COST_FALLBACK" if any_cost_fallback
+            else "OK"
+        )
         return AccountHoldingsResponse(
             account_id=account_id,
             account_name=account["account_name"],
             holdings=holdings,
+            data_quality_flag=response_quality,
         )
 
     except HTTPException:
@@ -998,41 +981,15 @@ async def get_all_holdings(
         today = now_utc().date()
         fx_svc = FXService(supabase) if settings.ENABLE_FX_CONVERSION else None
         account_currency_map = {a["account_id"]: a.get("currency", "CAD") for a in accounts}
-        for h in all_holdings:
-            cid = h.get("company_id")
-            price = prices.get(cid)
-            qty = h.get("quantity", 0) or 0
-            total_cost = h.get("total_cost", 0) or 0
-            avg_cost = h.get("average_cost", 0) or 0
-            if price is not None:
-                # Apply CDR adjustment if this is a CDR holding
-                if h.get("exchange_override") == "TOR":
-                    acc_currency = account_currency_map.get(h.get("account_id"), "CAD")
-                    price = apply_cdr_adjustment(
-                        price, cid, cdr_ratios, h["exchange_override"],
-                        fx_rate=_cdr_fx_rate(fx_svc, acc_currency, today),
-                        account_currency=acc_currency,
-                    )
-                    h["price_currency"] = "CAD"
-                h["current_price"] = price
-                h["current_value"] = price * qty
-            else:
-                h["current_price"] = float(avg_cost) if avg_cost else 0.0
-                h["current_value"] = float(total_cost) if total_cost else 0.0
-
-        # Apply FX conversion per-account
-        for h in all_holdings:
-            acc_id = h.get("account_id")
-            acc_currency = account_currency_map.get(acc_id, "CAD") if acc_id else "CAD"
-            _convert_holding_values([h], acc_currency, fx_svc)
-
-        for h in all_holdings:
-            total_cost = h.get("total_cost", 0) or 0
-            h["unrealized_gain_loss"] = h["current_value"] - float(total_cost)
-            h["unrealized_gain_loss_pct"] = (
-                (h["unrealized_gain_loss"] / float(total_cost) * 100)
-                if float(total_cost) > 0 else 0.0
-            )
+        enrich_holdings_with_prices(
+            all_holdings,
+            prices,
+            cdr_ratios,
+            account_currency_map,
+            fx_svc=fx_svc,
+            enable_fx=settings.ENABLE_FX_CONVERSION,
+            as_of=today,
+        )
 
         if aggregated:
             service = _get_portfolio_service()

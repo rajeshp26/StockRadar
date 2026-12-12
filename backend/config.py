@@ -1,5 +1,7 @@
 import logging
 import os
+from datetime import datetime
+from urllib.parse import urlparse
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -34,6 +36,27 @@ class Settings(BaseSettings):
     # 🔐 Authentication (Supabase JWT)
     # ============================================
     SUPABASE_JWT_SECRET: str = Field(..., min_length=20, description="Supabase JWT secret for HS256 token verification (from Settings → API → JWT Secret)")
+    # Expected `iss` claim. Supabase defaults to <API external URL>/auth/v1,
+    # which is <SUPABASE_URL>/auth/v1 for both hosted and local stacks. Override
+    # when a custom auth domain is configured (BE-10).
+    JWT_ISSUER: str | None = Field(
+        default=None,
+        description="Expected JWT issuer; defaults to <SUPABASE_URL>/auth/v1",
+    )
+    # Legacy tokens minted by local diagnostic scripts carry no `iss` claim.
+    # Rejecting a *mismatched* issuer is always enforced; enabling this flag
+    # additionally rejects tokens with no issuer at all.
+    JWT_REQUIRE_ISSUER: bool = Field(
+        default=False,
+        description="Reject JWTs that omit the iss claim entirely",
+    )
+    # Cached JWKS public keys may be reused for a bounded period after a failed
+    # refresh, but never indefinitely (BE-10).
+    JWKS_MAX_STALE_AGE_SECONDS: int = Field(
+        default=7 * 24 * 3600,
+        ge=3600,
+        description="Maximum age of cached JWKS keys after a failed refresh",
+    )
     # ============================================
     # 🌐 API Server Configuration
     # ============================================
@@ -41,8 +64,117 @@ class Settings(BaseSettings):
     API_PORT: int = Field(default=8001, ge=1024, le=65535)
 
     # ============================================
+    # 🔗 SnapTrade (brokerage ingestion)
+    # ============================================
+    # `extra="forbid"` means every SNAPTRADE_* key present in .env MUST be
+    # declared here, or startup fails. Both `SNAPTRADE_KEY` (the dashboard's
+    # label) and `SNAPTRADE_CONSUMER_KEY` (the vendor docs' label) are accepted;
+    # they are the same secret.
+    SNAPTRADE_ENABLED: bool = Field(
+        default=False, description="Enable SnapTrade brokerage ingestion"
+    )
+    SNAPTRADE_MODE: str = Field(
+        default="personal",
+        pattern="^(personal|commercial)$",
+        description="Personal key (single owner) or Commercial key (multi-user)",
+    )
+    SNAPTRADE_CLIENT_ID: str | None = Field(default=None)
+    SNAPTRADE_KEY: str | None = Field(default=None, description="Consumer key (dashboard label)")
+    SNAPTRADE_CONSUMER_KEY: str | None = Field(
+        default=None, description="Consumer key (vendor-docs label); alias of SNAPTRADE_KEY"
+    )
+    SNAPTRADE_CONSUMER_KEY_PREVIOUS: str | None = Field(
+        default=None,
+        description=(
+            "Previous consumer key, accepted for webhook verification until its expiry. "
+            "Rotation is a coordinated deploy: the vendor publishes no overlap window."
+        ),
+    )
+    SNAPTRADE_CONSUMER_KEY_PREVIOUS_EXPIRES_AT: datetime | None = Field(
+        default=None,
+        description="UTC instant after which SNAPTRADE_CONSUMER_KEY_PREVIOUS is no longer accepted",
+    )
+    SNAPTRADE_PERSONAL_OWNER_USER_ID: int | None = Field(
+        default=None,
+        description="portfolio user id the Personal key's data belongs to; required in personal mode",
+    )
+    SNAPTRADE_API_BASE: str = Field(default="https://api.snaptrade.com")
+    SNAPTRADE_REDIRECT_URI: str = Field(
+        default="http://localhost:8001/portfolio/snaptrade/callback",
+        description=(
+            "Public URL the portal returns the browser to. It is the backend "
+            "callback route (no /api prefix: the vendor redirects the browser "
+            "directly, it does not go through the Next.js proxy)."
+        ),
+    )
+    SNAPTRADE_WEB_APP_URL: str = Field(
+        default="http://localhost:3000",
+        description=(
+            "Base URL of the web app. After the backend verifies the portal "
+            "callback it redirects the browser here (server-authoritative "
+            "completion). The path /portfolio is appended."
+        ),
+    )
+    SNAPTRADE_WEBHOOK_TOLERANCE_SECONDS: int = Field(default=300, ge=1)
+    SNAPTRADE_HTTP_TIMEOUT_SECONDS: float = Field(default=60.0, gt=0)
+    SNAPTRADE_MAX_RETRIES: int = Field(default=4, ge=0, le=10)
+    SNAPTRADE_SYNC_OVERLAP_DAYS: int = Field(
+        default=7,
+        ge=0,
+        le=90,
+        description="Re-read this many days before the cursor on each incremental sync",
+    )
+    SNAPTRADE_PAGE_LIMIT: int = Field(default=1000, ge=1, le=1000)
+    SNAPTRADE_MAX_PAGES: int = Field(
+        default=50,
+        ge=1,
+        le=1000,
+        description="Page cap per sync; reaching it records status=partial and resumes at the offset",
+    )
+    SNAPTRADE_ALLOW_PAPER_ACCOUNTS: bool = Field(
+        default=False,
+        description=(
+            "Ingest is_paper accounts. False in production: simulated and real positions "
+            "must never share one analysis. Sandbox verification sets this true."
+        ),
+    )
+    SNAPTRADE_SYNC_INTERVAL_HOURS: int = Field(
+        default=6, ge=1, le=168, description="Scheduled poll cadence for healthy connections"
+    )
+    SNAPTRADE_DEGRADED_SYNC_INTERVAL_HOURS: int = Field(
+        default=24, ge=1, le=336, description="Slower poll cadence for degraded connections"
+    )
+    SNAPTRADE_INITIAL_SYNC_DELAY_SECONDS: int = Field(
+        default=60,
+        ge=0,
+        le=3600,
+        description=(
+            "Backstop delay before the first sync after connect; the vendor's initial "
+            "transaction fetch is not ready immediately"
+        ),
+    )
+
+    @property
+    def snaptrade_consumer_key(self) -> str | None:
+        """The consumer key, accepting either env label. Never logged."""
+        return self.SNAPTRADE_KEY or self.SNAPTRADE_CONSUMER_KEY
+
+    # ============================================
     # 🛡️ Security & CORS
     # ============================================
+    # Rate-limit identity comes from the ASGI peer by default. Only enable XFF
+    # when an edge proxy overwrites it, and count the trusted proxies so a
+    # client cannot inject an arbitrary identity (BE-03).
+    TRUST_PROXY_HEADERS: bool = Field(
+        default=False,
+        description="Trust X-Forwarded-For for rate limiting (edge must overwrite it)",
+    )
+    TRUSTED_PROXY_HOPS: int = Field(
+        default=1,
+        ge=1,
+        le=10,
+        description="Number of proxies between the client and this app",
+    )
     DEV_ORIGINS: list[str] = [
         "http://localhost:9000",      # Next.js Web App
         "http://127.0.0.1:9000",
@@ -52,6 +184,13 @@ class Settings(BaseSettings):
         "http://127.0.0.1:9003",
         "http://localhost:3000",      # Dev default
     ]
+    # Exact origins only. Preview environments must list their full origin here;
+    # wildcard subdomain patterns are rejected because credentials make CORS a
+    # security boundary, not a convenience (BE-02).
+    CORS_EXTRA_ORIGINS: list[str] = Field(
+        default_factory=list,
+        description="Additional exact http(s) origins allowed for credentialed CORS",
+    )
     # ============================================
     # 🤖 AI & External Providers
     # ============================================
@@ -260,6 +399,33 @@ class Settings(BaseSettings):
         le=60,
         description="How often background price monitor updates in seconds"
     )
+    # BE-08: in-process subscription state cannot reach clients attached to a
+    # different worker. Deployments that add a shared pub/sub broker may opt in
+    # explicitly; otherwise production/staging refuse to boot multi-worker SSE.
+    SSE_ALLOW_MULTI_WORKER: bool = Field(
+        default=False,
+        description=(
+            "Allow >1 worker with in-process SSE state. Set true only when a "
+            "shared SubscriptionBroker has been injected."
+        ),
+    )
+
+    # BE-09: projection checkpoint backend. The old fallback wrote runtime
+    # state into backend/data, which is ephemeral/not shared in containers.
+    PROJECTION_ALLOW_FILE_CHECKPOINT: bool = Field(
+        default=False,
+        description=(
+            "Opt in to the local file checkpoint fallback (local/dev runs only). "
+            "Deployed environments must provide the projection_checkpoint table."
+        ),
+    )
+    PROJECTION_CHECKPOINT_FILE: str | None = Field(
+        default=None,
+        description=(
+            "Optional path for the local checkpoint file. Defaults to the OS "
+            "state/temp directory, never the source tree."
+        ),
+    )
 
     # Provider resilience (shared by every yfinance caller)
     YF_PROVIDER_COOLDOWN_SECONDS: float = Field(
@@ -284,6 +450,14 @@ class Settings(BaseSettings):
     )
 
     # Feature Flags
+    ENABLE_E2E_FIXTURE_FACTORY: bool = Field(
+        default=False,
+        description=(
+            "Enable the privileged API-002 test-fixture factory. The token and "
+            "fixture identity are read only from injected process environment "
+            "variables; the route stays disabled in production."
+        ),
+    )
     ENABLE_PORTFOLIO_DASHBOARD: bool = Field(
         default=True,
         description="Enable the portfolio dashboard view-model endpoint (/portfolio/dashboard)",
@@ -339,6 +513,14 @@ class Settings(BaseSettings):
     SUPER_INVESTORS_CACHE_MAX_ENTRIES: int = Field(
         default=512,
         description="Maximum entries in the in-process super-investor read cache.",
+    )
+    # Public aggregation endpoints fetch one quarter of holdings to compute
+    # their response. Cap the server-side row count so a caller cannot turn a
+    # large table into an unbounded read (BE-11).
+    SUPER_INVESTORS_MAX_ROWS: int = Field(
+        default=50_000,
+        ge=1_000,
+        description="Maximum holdings rows a single super-investor aggregation may read.",
     )
     SUPER_INVESTORS_API_SEC_FALLBACK: bool = Field(
         default=False,
@@ -513,25 +695,37 @@ class Settings(BaseSettings):
         return self.ENVIRONMENT.lower() == "production"
 
     @property
+    def jwt_issuer(self) -> str:
+        """The issuer we require on Supabase-issued access tokens (BE-10)."""
+        return (self.JWT_ISSUER or f"{self.SUPABASE_URL.rstrip('/')}/auth/v1").rstrip("/")
+
+    @property
     def allowed_origins(self) -> list[str]:
-        if self.is_production:
-            return [
-                "https://stockerpro.com",
-                "https://app.stockerpro.com",
-            ]
-        # Dev allows:
-        # - localhost ports (9000, 9002, 9003, 3000)
-        # - Cloud Workstation previews for both web (9000, 9002) and mobile (9003)
-        return [
-            *self.DEV_ORIGINS,
-            "https://9000-*.cloudworkstations.dev",
-            "https://9002-*.cloudworkstations.dev",
-            "https://9003-*.cloudworkstations.dev",
+        production = [
+            "https://stockerpro.com",
+            "https://app.stockerpro.com",
         ]
+        origins = production if self.is_production else self.DEV_ORIGINS
+        # Explicit preview origins are opt-in in every environment. Never derive
+        # them from wildcard patterns: a wildcard origin plus credentials would
+        # let any matching subdomain read authenticated responses.
+        return list(dict.fromkeys([*origins, *self.CORS_EXTRA_ORIGINS]))
 
     # ============================================
     # ⚙️ Validators
     # ============================================
+    @field_validator("CORS_EXTRA_ORIGINS")
+    @classmethod
+    def validate_cors_extra_origins(cls, origins: list[str]) -> list[str]:
+        for origin in origins:
+            parsed = urlparse(origin)
+            if "*" in origin or parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.path not in {"", "/"}:
+                raise ValueError(
+                    f"Invalid CORS origin {origin!r}: expected an exact http(s) origin "
+                    "without wildcards or a path"
+                )
+        return origins
+
     @field_validator("SUPABASE_SERVICE_ROLE_KEY")
     @classmethod
     def validate_supabase_key(cls, v: str) -> str:
@@ -543,8 +737,9 @@ class Settings(BaseSettings):
 
         if not (is_jwt or is_legacy):
             raise ValueError(
-                f"Invalid Supabase key format. Must be JWT (starts with 'eyJ') or Legacy (starts with 'sb_secret_'). "
-                f"Got: {v[:10]}..."
+                "Invalid SUPABASE_SERVICE_ROLE_KEY: expected a JWT (starts with 'eyJ') "
+                "or a legacy key (starts with 'sb_secret_'). The value is omitted from "
+                "this error to avoid echoing credentials into logs."
             )
         return v
 
@@ -553,6 +748,10 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=True,
         extra="forbid",
+        # BE-12: pydantic echoes `input_value` in ValidationError strings by
+        # default. A malformed credential would then leak into startup logs
+        # even after the field validator itself stopped quoting the value.
+        hide_input_in_errors=True,
     )
 
 def config_summary_lines(s) -> list[str]:

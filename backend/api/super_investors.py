@@ -20,13 +20,25 @@ import logging
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 
 from application.services.super_investors_cache import get_super_investors_cache
+from config import settings
 from database import supabase
+from dependencies import limiter
 from shared.time_utils import now_utc
 
 logger = logging.getLogger(__name__)
+
+# BE-11: public aggregations must be throttled, bounded and cached.
+_AGG_MAX_ROWS = settings.SUPER_INVESTORS_MAX_ROWS
+_AGG_RATE_LIMIT = "60/minute"
+
+
+def _agg_cache_key(name: str, **params) -> str:
+    """Build a cache key for a read-only aggregation endpoint."""
+    suffix = "|".join(f"{k}={v}" for k, v in sorted(params.items()) if v is not None)
+    return f"__agg__:{name}:{suffix}" if suffix else f"__agg__:{name}"
 
 # Two prefixes under one module; main.py already does:
 #   app.include_router(super_investors.router)
@@ -113,7 +125,9 @@ async def get_super_investors(symbol: str, response: Response) -> dict[str, Any]
 
     except Exception as e:
         logger.error("Failed to fetch super investors for %s: %s", symbol, e, exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Failed to fetch super investor data: {e}")
+        raise HTTPException(
+            status_code=500, detail="Failed to fetch super investor data."
+        ) from e
 
 
 @router.get("/analysis/{symbol}/super-investors/history")
@@ -209,7 +223,9 @@ async def get_super_investors_history(symbol: str) -> dict[str, Any]:
 
     except Exception as e:
         logger.error("Failed to fetch history for %s: %s", symbol, e, exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Failed to fetch super investor history: {e}")
+        raise HTTPException(
+            status_code=500, detail="Failed to fetch super investor history."
+        ) from e
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -217,7 +233,8 @@ async def get_super_investors_history(symbol: str) -> dict[str, Any]:
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/super-investors/overview")
-async def get_overview() -> dict[str, Any]:
+@limiter.limit(_AGG_RATE_LIMIT)
+async def get_overview(request: Request) -> dict[str, Any]:
     """
     Summary metrics + most-added and most-exited stocks for the latest quarter.
 
@@ -236,10 +253,17 @@ async def get_overview() -> dict[str, Any]:
         "most_exited": [...same shape...]
     }
     """
+    cache_key = _agg_cache_key("overview")
+    cached = _cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     try:
         latest_quarter = _get_latest_quarter()
         if not latest_quarter:
-            return _empty_overview()
+            payload = _empty_overview()
+            _cache.set(cache_key, payload)
+            return payload
 
         prev_quarter = _prev_quarter(latest_quarter)
 
@@ -258,6 +282,7 @@ async def get_overview() -> dict[str, Any]:
             supabase.table("institutional_holdings")
             .select("company_id, investor_id, change_type")
             .eq("quarter_end_date", latest_quarter)
+            .limit(_AGG_MAX_ROWS)
             .execute()
         )
         curr_rows = curr_result.data or []
@@ -271,6 +296,7 @@ async def get_overview() -> dict[str, Any]:
             supabase.table("institutional_holdings")
             .select("company_id, investor_id")
             .eq("quarter_end_date", prev_quarter)
+            .limit(_AGG_MAX_ROWS)
             .execute()
         )
         prev_company_ids = {r["company_id"] for r in (prev_result.data or [])}
@@ -311,7 +337,7 @@ async def get_overview() -> dict[str, Any]:
             items.sort(key=lambda x: x["investor_count"], reverse=True)
             return items[:limit]
 
-        return {
+        payload = {
             "latest_quarter": latest_quarter,
             "prev_quarter": prev_quarter,
             "investors_tracked": investors_tracked,
@@ -321,10 +347,12 @@ async def get_overview() -> dict[str, Any]:
             "most_added": _build_list(added_by_company),
             "most_exited": _build_list(exited_by_company),
         }
+        _cache.set(cache_key, payload)
+        return payload
 
     except Exception as e:
         logger.error("overview failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Super investor request failed.") from e
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -332,7 +360,9 @@ async def get_overview() -> dict[str, Any]:
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/super-investors/top-stocks")
+@limiter.limit(_AGG_RATE_LIMIT)
 async def get_top_stocks(
+    request: Request,
     sector: str | None = Query(None, description="Filter by sector"),
     style: str | None = Query(None, description="Filter by investor style: value | growth | activist | lt_compounder | sector"),
     min_investors: int = Query(1, ge=1, description="Minimum number of investors holding"),
@@ -362,10 +392,20 @@ async def get_top_stocks(
         ]
     }
     """
+    cache_key = _agg_cache_key(
+        "top-stocks", sector=sector, style=style,
+        min_investors=min_investors, limit=limit,
+    )
+    cached = _cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     try:
         latest_quarter = _get_latest_quarter()
         if not latest_quarter:
-            return {"quarter": None, "total_stocks": 0, "stocks": []}
+            payload = {"quarter": None, "total_stocks": 0, "stocks": []}
+            _cache.set(cache_key, payload)
+            return payload
 
         # Build investor filter if style requested
         filtered_investor_ids: list[int] | None = None
@@ -387,15 +427,18 @@ async def get_top_stocks(
             )
             filtered_investor_ids = [r["investor_id"] for r in (inv_result.data or [])]
             if not filtered_investor_ids:
-                return {"quarter": latest_quarter, "total_stocks": 0, "stocks": []}
+                payload = {"quarter": latest_quarter, "total_stocks": 0, "stocks": []}
+                _cache.set(cache_key, payload)
+                return payload
 
-        # Fetch all holdings for latest quarter
+        # Fetch latest-quarter holdings, bounded server-side (BE-11)
         q = (
             supabase.table("institutional_holdings")
             .select(
                 "company_id, investor_id, position_value, portfolio_weight"
             )
             .eq("quarter_end_date", latest_quarter)
+            .limit(_AGG_MAX_ROWS)
         )
         if filtered_investor_ids:
             q = q.in_("investor_id", filtered_investor_ids)
@@ -430,6 +473,7 @@ async def get_top_stocks(
             supabase.table("companies")
             .select("company_id, ticker_symbol, company_name, sector")
             .in_("company_id", company_ids)
+            .limit(_AGG_MAX_ROWS)
         )
         if sector:
             companies_q = companies_q.ilike("sector", f"%{sector}%")
@@ -476,15 +520,17 @@ async def get_top_stocks(
         for i, s in enumerate(stocks[:limit], 1):
             s["rank"] = i
 
-        return {
+        payload = {
             "quarter": latest_quarter,
             "total_stocks": total_stocks,
             "stocks": stocks[:limit],
         }
+        _cache.set(cache_key, payload)
+        return payload
 
     except Exception as e:
         logger.error("top-stocks failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Super investor request failed.") from e
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -492,7 +538,9 @@ async def get_top_stocks(
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/super-investors/overlap")
+@limiter.limit(_AGG_RATE_LIMIT)
 async def get_overlap(
+    request: Request,
     min_investors: int = Query(3, ge=2, description="Minimum number of investors"),
     sector: str | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
@@ -522,10 +570,19 @@ async def get_overlap(
         ]
     }
     """
+    cache_key = _agg_cache_key(
+        "overlap", min_investors=min_investors, sector=sector, limit=limit
+    )
+    cached = _cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     try:
         latest_quarter = _get_latest_quarter()
         if not latest_quarter:
-            return {"quarter": None, "stocks": []}
+            payload = {"quarter": None, "stocks": []}
+            _cache.set(cache_key, payload)
+            return payload
 
         holdings_result = (
             supabase.table("institutional_holdings")
@@ -533,6 +590,7 @@ async def get_overlap(
                 "company_id, investor_id, portfolio_weight, change_type"
             )
             .eq("quarter_end_date", latest_quarter)
+            .limit(_AGG_MAX_ROWS)
             .execute()
         )
         rows = holdings_result.data or []
@@ -550,12 +608,15 @@ async def get_overlap(
 
         company_ids = list(by_company.keys())
         if not company_ids:
-            return {"quarter": latest_quarter, "stocks": []}
+            payload = {"quarter": latest_quarter, "stocks": []}
+            _cache.set(cache_key, payload)
+            return payload
 
         companies_q = (
             supabase.table("companies")
             .select("company_id, ticker_symbol, company_name, sector")
             .in_("company_id", company_ids)
+            .limit(_AGG_MAX_ROWS)
         )
         if sector:
             companies_q = companies_q.ilike("sector", f"%{sector}%")
@@ -593,11 +654,13 @@ async def get_overlap(
             })
 
         stocks.sort(key=lambda x: x["investor_count"], reverse=True)
-        return {"quarter": latest_quarter, "stocks": stocks[:limit]}
+        payload = {"quarter": latest_quarter, "stocks": stocks[:limit]}
+        _cache.set(cache_key, payload)
+        return payload
 
     except Exception as e:
         logger.error("overlap failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Super investor request failed.") from e
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -605,7 +668,9 @@ async def get_overlap(
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/super-investors/activity")
+@limiter.limit(_AGG_RATE_LIMIT)
 async def get_activity(
+    request: Request,
     change_type: str | None = Query(
         None,
         description="Filter: new | increased | decreased | sold | held"
@@ -640,12 +705,21 @@ async def get_activity(
         ]
     }
     """
+    cache_key = _agg_cache_key(
+        "activity", change_type=change_type, investor_tag=investor_tag,
+        quarters=quarters, limit=limit,
+    )
+    cached = _cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     try:
         # Determine which quarters to include
         all_quarters_result = (
             supabase.table("institutional_holdings")
             .select("quarter_end_date")
             .order("quarter_end_date", desc=True)
+            .limit(_AGG_MAX_ROWS)
             .execute()
         )
         all_quarter_dates = sorted(
@@ -654,7 +728,9 @@ async def get_activity(
         )
         quarters_to_show = all_quarter_dates[:quarters]
         if not quarters_to_show:
-            return {"quarters_shown": [], "activity": []}
+            payload = {"quarters_shown": [], "activity": []}
+            _cache.set(cache_key, payload)
+            return payload
 
         oldest_quarter = quarters_to_show[-1]
 
@@ -669,7 +745,9 @@ async def get_activity(
             )
             investor_filter_ids = [r["investor_id"] for r in (inv_result.data or [])]
             if not investor_filter_ids:
-                return {"quarters_shown": quarters_to_show, "activity": []}
+                payload = {"quarters_shown": quarters_to_show, "activity": []}
+                _cache.set(cache_key, payload)
+                return payload
 
         # Fetch holdings for the requested window
         q = (
@@ -719,14 +797,16 @@ async def get_activity(
                 "portfolio_weight": r.get("portfolio_weight"),
             })
 
-        return {
+        payload = {
             "quarters_shown": quarters_to_show,
             "activity": activity[:limit],
         }
+        _cache.set(cache_key, payload)
+        return payload
 
     except Exception as e:
         logger.error("activity failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Super investor request failed.") from e
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -734,7 +814,8 @@ async def get_activity(
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/super-investors/investors")
-async def get_investors_list() -> dict[str, Any]:
+@limiter.limit(_AGG_RATE_LIMIT)
+async def get_investors_list(request: Request) -> dict[str, Any]:
     """
     List all tracked super investors with their latest portfolio summary.
 
@@ -757,6 +838,11 @@ async def get_investors_list() -> dict[str, Any]:
         ]
     }
     """
+    cache_key = _agg_cache_key("investors-list")
+    cached = _cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     try:
         latest_quarter = _get_latest_quarter()
 
@@ -772,6 +858,7 @@ async def get_investors_list() -> dict[str, Any]:
         )
         investors = investors_result.data or []
         if not investors:
+            _cache.set(cache_key, {"investors": []})
             return {"investors": []}
 
         investor_ids = [i["investor_id"] for i in investors]
@@ -784,6 +871,7 @@ async def get_investors_list() -> dict[str, Any]:
             )
             .eq("quarter_end_date", latest_quarter)
             .in_("investor_id", investor_ids)
+            .limit(_AGG_MAX_ROWS)
             .execute()
         )
         holdings_rows = holdings_result.data or []
@@ -838,11 +926,13 @@ async def get_investors_list() -> dict[str, Any]:
             })
 
         result.sort(key=lambda x: x["portfolio_value"], reverse=True)
-        return {"investors": result}
+        payload = {"investors": result}
+        _cache.set(cache_key, payload)
+        return payload
 
     except Exception as e:
         logger.error("investors list failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Super investor request failed.") from e
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -850,7 +940,9 @@ async def get_investors_list() -> dict[str, Any]:
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/super-investors/investors/{tag}")
+@limiter.limit(_AGG_RATE_LIMIT)
 async def get_investor_portfolio(
+    request: Request,
     tag: str,
     quarters: int = Query(8, ge=1, le=20, description="Quarters of history to return"),
 ) -> dict[str, Any]:
@@ -895,6 +987,11 @@ async def get_investor_portfolio(
         ]
     }
     """
+    cache_key = _agg_cache_key("investor-portfolio", tag=tag.lower(), quarters=quarters)
+    cached = _cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     try:
         # Look up investor by tag (case-insensitive)
         inv_result = (
@@ -919,6 +1016,7 @@ async def get_investor_portfolio(
             .select("quarter_end_date")
             .eq("investor_id", investor_id)
             .order("quarter_end_date", desc=True)
+            .limit(_AGG_MAX_ROWS)
             .execute()
         )
         available_quarters = sorted(
@@ -927,7 +1025,7 @@ async def get_investor_portfolio(
         )
         quarters_to_fetch = available_quarters[:quarters]
         if not quarters_to_fetch:
-            return {
+            payload = {
                 "investor": _investor_shape(investor),
                 "latest_quarter": None,
                 "portfolio_value": 0,
@@ -935,11 +1033,13 @@ async def get_investor_portfolio(
                 "sector_breakdown": [],
                 "holdings": [],
             }
+            _cache.set(cache_key, payload)
+            return payload
 
         oldest = quarters_to_fetch[-1]
         latest = quarters_to_fetch[0]
 
-        # Fetch all holdings across the history window
+        # Fetch holdings across the history window, bounded server-side
         holdings_result = (
             supabase.table("institutional_holdings")
             .select(
@@ -949,6 +1049,7 @@ async def get_investor_portfolio(
             .eq("investor_id", investor_id)
             .gte("quarter_end_date", oldest)
             .order("quarter_end_date", desc=True)
+            .limit(_AGG_MAX_ROWS)
             .execute()
         )
         all_holdings = holdings_result.data or []
@@ -1023,7 +1124,7 @@ async def get_investor_portfolio(
         for i, h in enumerate(holdings_out, 1):
             h["rank"] = i
 
-        return {
+        payload = {
             "investor": _investor_shape(investor),
             "latest_quarter": latest,
             "portfolio_value": round(portfolio_value),
@@ -1031,12 +1132,14 @@ async def get_investor_portfolio(
             "sector_breakdown": sector_breakdown,
             "holdings": holdings_out,
         }
+        _cache.set(cache_key, payload)
+        return payload
 
     except HTTPException:
         raise
     except Exception as e:
         logger.error("investor portfolio failed for tag=%s: %s", tag, e, exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Super investor request failed.") from e
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1044,7 +1147,9 @@ async def get_investor_portfolio(
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/super-investors/sectors")
+@limiter.limit(_AGG_RATE_LIMIT)
 async def get_sector_breakdown(
+    request: Request,
     style: str | None = Query(None, description="Filter by investor style"),
 ) -> dict[str, Any]:
     """
@@ -1069,10 +1174,17 @@ async def get_sector_breakdown(
         ]
     }
     """
+    cache_key = _agg_cache_key("sectors", style=style)
+    cached = _cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     try:
         latest_quarter = _get_latest_quarter()
         if not latest_quarter:
-            return {"quarter": None, "sectors": []}
+            payload = {"quarter": None, "sectors": []}
+            _cache.set(cache_key, payload)
+            return payload
 
         filtered_investor_ids: list[int] | None = None
         if style:
@@ -1094,6 +1206,7 @@ async def get_sector_breakdown(
             supabase.table("institutional_holdings")
             .select("company_id, investor_id, position_value, portfolio_weight")
             .eq("quarter_end_date", latest_quarter)
+            .limit(_AGG_MAX_ROWS)
         )
         if filtered_investor_ids:
             q = q.in_("investor_id", filtered_investor_ids)
@@ -1150,11 +1263,13 @@ async def get_sector_breakdown(
             })
 
         sectors_out.sort(key=lambda x: x["total_value"], reverse=True)
-        return {"quarter": latest_quarter, "sectors": sectors_out}
+        payload = {"quarter": latest_quarter, "sectors": sectors_out}
+        _cache.set(cache_key, payload)
+        return payload
 
     except Exception as e:
         logger.error("sectors failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Super investor request failed.") from e
 
 
 # ─────────────────────────────────────────────────────────────────────────────

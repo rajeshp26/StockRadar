@@ -10,15 +10,19 @@
 # Testing
 pytest==9.0.3
 pytest-asyncio==1.3.0
-pytest-cov
+pytest-cov==7.1.0
 
 # Code Quality
-ruff
-black
-mypy
+ruff==0.17.1
+black==26.10.1
+mypy==2.4.0
 
 # Security
-bandit
+bandit==1.9.4
+pip-audit==2.10.1
+
+# Live-database regression tests (opt in with RUN_INTEGRATION_TESTS=1)
+psycopg2-binary==2.9.13
 # semgrep publishes no Windows-compatible distribution (upstream refuses Windows:
 # github.com/semgrep/semgrep/issues/1330). Marked non-Windows so the dev lockfile can
 # be compiled and installed on every platform, including developer Windows machines.

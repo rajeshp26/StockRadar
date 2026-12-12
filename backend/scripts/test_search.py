@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 from datetime import datetime, timedelta
@@ -11,11 +12,11 @@ import jwt
 env = dotenv.dotenv_values(Path(__file__).resolve().parent.parent / ".env")
 JWT_SECRET = env["SUPABASE_JWT_SECRET"]
 payload = {
-    "sub": "59a7ced9-aa7c-4f34-b77e-266fc8a8e796",
+    "sub": os.environ.get("E2E_USER_ID", "00000000-0000-0000-0000-000000000000"),
     "aud": "authenticated", "role": "authenticated",
     "iat": int(datetime.now().timestamp()),
     "exp": int((datetime.now() + timedelta(hours=1)).timestamp()),
-    "email": "rajeshp01@gmail.com",
+    "email": os.environ.get("E2E_USER_EMAIL", "user@example.com"),
 }
 token = jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 

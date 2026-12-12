@@ -1,0 +1,8 @@
+{
+  "signal": "CONTEXT_INSUFFICIENT",
+  "task_id": "browser-rca-remedy",
+  "agent": "implementer",
+  "missing_item": "G6 preflight wiring for credentials, fixture identity, JWT TTL, protected endpoint, and production build artifact hash is owner-only because framework/gates/** is immutable",
+  "tried": "Implemented mutable component/fixture/spec/build-check remedies and recorded the build check FAIL; did not edit framework/gates/**",
+  "owner_action": "Apply an owner-authored gate patch after production build and credentials are available"
+}

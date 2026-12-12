@@ -56,6 +56,12 @@ blinker==1.9.0
     #   -c requirements.txt
     #   -r requirements.txt
     #   flask
+boolean-py==5.0
+    # via license-expression
+cachecontrol[filecache]==0.15.0
+    # via
+    #   cachecontrol
+    #   pip-audit
 cachetools==7.2.4
     # via
     #   -c requirements.txt
@@ -143,6 +149,8 @@ cycler==0.12.1
     #   -c requirements.txt
     #   -r requirements.txt
     #   matplotlib
+cyclonedx-python-lib==11.12.0
+    # via pip-audit
 dash==4.4.1
     # via
     #   -c requirements.txt
@@ -162,6 +170,7 @@ defusedxml==0.7.1
     #   -c requirements.txt
     #   -r requirements.txt
     #   nltk
+    #   py-serializable
 deprecated==3.0.0
     # via
     #   -c requirements.txt
@@ -200,6 +209,7 @@ filelock==4.2.4
     # via
     #   -c requirements.txt
     #   -r requirements.txt
+    #   cachecontrol
     #   httpxthrottlecache
 flask==3.1.3
     # via
@@ -347,6 +357,8 @@ kiwisolver==1.5.1
     #   matplotlib
 librt==0.16.0
     # via mypy
+license-expression==30.4.4
+    # via cyclonedx-python-lib
 limits==5.8.0
     # via
     #   -c requirements.txt
@@ -390,6 +402,8 @@ mmh3==5.3.1
     #   -c requirements.txt
     #   -r requirements.txt
     #   pyiceberg
+msgpack==1.2.4
+    # via cachecontrol
 multidict==7.1.0
     # via
     #   -c requirements.txt
@@ -470,6 +484,8 @@ outcome==1.3.0.post0
     #   -r requirements.txt
     #   trio
     #   trio-websocket
+packageurl-python==0.17.6
+    # via cyclonedx-python-lib
 packaging==26.3
     # via
     #   -c requirements.txt
@@ -478,6 +494,8 @@ packaging==26.3
     #   deprecation
     #   limits
     #   matplotlib
+    #   pip-audit
+    #   pip-requirements-parser
     #   plotly
     #   pytest
 pandas==3.0.2
@@ -508,11 +526,18 @@ pillow==13.0.0
     #   -c requirements.txt
     #   -r requirements.txt
     #   matplotlib
+pip-api==0.0.35
+    # via pip-audit
+pip-audit==2.10.1
+    # via -r requirements-dev.in
+pip-requirements-parser==32.0.1
+    # via pip-audit
 platformdirs==4.13.5
     # via
     #   -c requirements.txt
     #   -r requirements.txt
     #   black
+    #   pip-audit
     #   yfinance
 plotly==7.1.0
     # via
@@ -549,11 +574,15 @@ psutil==7.2.2
     #   -c requirements.txt
     #   -r requirements.txt
     #   defeatbeta-api
+psycopg2-binary==2.9.13
+    # via -r requirements-dev.in
 pure-eval==0.2.4
     # via
     #   -c requirements.txt
     #   -r requirements.txt
     #   stack-data
+py-serializable==2.2.0
+    # via cyclonedx-python-lib
 pyarrow==26.0.0
     # via
     #   -c requirements.txt
@@ -614,6 +643,7 @@ pyparsing==3.3.3
     #   -c requirements.txt
     #   -r requirements.txt
     #   matplotlib
+    #   pip-requirements-parser
     #   pyiceberg
 pyportfolioopt==1.6.0
     # via
@@ -694,8 +724,10 @@ requests==2.33.1
     # via
     #   -c requirements.txt
     #   -r requirements.txt
+    #   cachecontrol
     #   dash
     #   defeatbeta-api
+    #   pip-audit
     #   pyiceberg
     #   yfinance
 retrying==1.4.2
@@ -710,6 +742,7 @@ rich==15.0.0
     #   bandit
     #   defeatbeta-api
     #   edgartools
+    #   pip-audit
     #   pyiceberg
 ruff==0.17.1
     # via -r requirements-dev.in
@@ -763,6 +796,7 @@ sortedcontainers==2.4.0
     # via
     #   -c requirements.txt
     #   -r requirements.txt
+    #   cyclonedx-python-lib
     #   trio
 soupsieve==3.0.3
     # via
@@ -846,6 +880,10 @@ threadpoolctl==3.7.0
     #   -c requirements.txt
     #   -r requirements.txt
     #   scikit-learn
+tomli==2.5.0
+    # via pip-audit
+tomli-w==1.2.0
+    # via pip-audit
 tqdm==4.70.1
     # via
     #   -c requirements.txt
@@ -975,4 +1013,5 @@ zstandard==0.25.0
     #   pyiceberg
 
 # The following packages are considered to be unsafe in a requirements file:
+# pip
 # setuptools

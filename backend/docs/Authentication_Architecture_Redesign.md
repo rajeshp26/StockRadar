@@ -2337,6 +2337,9 @@ Use this checklist before production deployment:
 | Backend binds to private interface only | ☐ | Bind to 127.0.0.1 |
 | X-Verified-UID signed with HMAC | ☐ | `signUID()` function |
 | PROXY_BACKEND_SECRET configured | ☐ | Environment variable |
+| Supabase API TLS enabled in the deployed project | ☐ | Supabase dashboard → API → TLS (`config.toml` local `enabled = false` is dev-only) |
+| Database network restrictions enabled with an explicit CIDR allow-list (never `0.0.0.0/0` or `::/0`) | ☐ | Supabase dashboard → Database → Network restrictions |
+| Credentialed CORS origins are exact, never wildcard patterns | ✓ in code | `config.Settings.validate_cors_extra_origins` rejects `*`; prod `allowed_origins` is a fixed exact-origin list |
 
 #### Scalability Checklist (v2.0)
 

@@ -153,9 +153,16 @@ async def get_rule1_history(
         sym = _normalize_symbol(symbol)
         items = await valuation_service.repo.get_rule1_history(sym)
         return {"symbol": sym, "items": items or []}
-    except Exception:
-        # fail-safe: never break UI — mirrors DCF and DDM history behaviour
-        return {"symbol": (symbol or "").strip().upper(), "items": []}
+    except HTTPException:
+        raise
+    except Exception as e:
+        # BE-06: a repository failure is NOT an empty history. Surface it so
+        # outages are visible; empty arrays mean "genuinely no history".
+        logger.error("Rule #1 history read failed for %s: %s", symbol, e, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="History read failed.",
+        ) from e
 
 
 # ── DDM ───────────────────────────────────────────────────────────────────────
@@ -246,9 +253,15 @@ async def get_ddm_history(
         method = "ddm_gordon" if v == "gordon" else "ddm_two_stage"
         items = await valuation_service.repo.get_ddm_history(sym, method=method)
         return {"symbol": sym, "items": items or []}
-    except Exception:
-        # fail-safe: never break UI
-        return {"symbol": (symbol or "").strip().upper(), "items": []}
+    except HTTPException:
+        raise
+    except Exception as e:
+        # BE-06: distinguish a failed read from a genuinely empty history.
+        logger.error("DDM history read failed for %s: %s", symbol, e, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="History read failed.",
+        ) from e
 
 
 # ── DCF ───────────────────────────────────────────────────────────────────────
@@ -324,9 +337,15 @@ async def get_dcf_history(
         sym = _normalize_symbol(symbol)
         items = await valuation_service.repo.get_dcf_history(sym, method="dcf")
         return {"symbol": sym, "items": items or []}
-    except Exception:
-        # fail-safe: never break UI
-        return {"symbol": (symbol or "").strip().upper(), "items": []}
+    except HTTPException:
+        raise
+    except Exception as e:
+        # BE-06: distinguish a failed read from a genuinely empty history.
+        logger.error("DCF history read failed for %s: %s", symbol, e, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="History read failed.",
+        ) from e
 
 
 
@@ -424,9 +443,15 @@ async def get_owner_earnings_history(
         sym = _normalize_symbol(symbol)
         items = await valuation_service.repo.get_owner_earnings_history(sym)
         return {"symbol": sym, "items": items or []}
-    except Exception:
-        # Fail-safe: never break UI — mirrors DCF / DDM history behaviour.
-        return {"symbol": (symbol or "").strip().upper(), "items": []}
+    except HTTPException:
+        raise
+    except Exception as e:
+        # BE-06: distinguish a failed read from a genuinely empty history.
+        logger.error("Owner Earnings history read failed for %s: %s", symbol, e, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="History read failed.",
+        ) from e
 
 
 # ── Residual Income ───────────────────────────────────────────────────────────
@@ -523,6 +548,12 @@ async def get_residual_income_history(
         sym = _normalize_symbol(symbol)
         items = await valuation_service.repo.get_residual_income_history(sym)
         return {"symbol": sym, "items": items or []}
-    except Exception:
-        # Fail-safe: never break UI.
-        return {"symbol": (symbol or "").strip().upper(), "items": []}
+    except HTTPException:
+        raise
+    except Exception as e:
+        # BE-06: distinguish a failed read from a genuinely empty history.
+        logger.error("Residual Income history read failed for %s: %s", symbol, e, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="History read failed.",
+        ) from e

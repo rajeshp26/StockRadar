@@ -1,0 +1,380 @@
+[
+  {
+    "brokerage_order_id": "sandbox-order-3",
+    "brokerage_group_order_id": null,
+    "order_role": null,
+    "status": "ACCEPTED",
+    "symbol": "9990faf4-97b4-47e2-a97c-2610741f66a3",
+    "universal_symbol": {
+      "id": "5563d000-af45-47ba-a2ec-7be565340077",
+      "symbol": "MSFT",
+      "description": "Microsoft Corporation Common Stock",
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "exchange": {
+        "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+        "code": "NASDAQ",
+        "mic_code": "XNAS",
+        "name": "NASDAQ",
+        "suffix": null,
+        "timezone": "America/New_York",
+        "start_time": "09:30:00",
+        "close_time": "16:00:00"
+      },
+      "currencies": [],
+      "type": {
+        "id": "515c27d1-8471-4dec-a234-af12184c51d4",
+        "code": "cs",
+        "description": "Common Stock",
+        "is_supported": true
+      },
+      "raw_symbol": "MSFT",
+      "logo_url": "https://api.twelvedata.com/logo/microsoft.com",
+      "figi_code": "BBG000BPHFS9",
+      "figi_instrument": {
+        "figi_code": "BBG000BPHFS9",
+        "figi_share_class": "BBG001S5TD05"
+      }
+    },
+    "quote_universal_symbol": null,
+    "quote_currency": {
+      "code": "USD",
+      "name": "US Dollar",
+      "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+    },
+    "option_symbol": null,
+    "action": "BUY",
+    "total_quantity": "3.000000000000000000",
+    "open_quantity": "3.00",
+    "canceled_quantity": null,
+    "filled_quantity": "0.000000000000000000",
+    "execution_price": null,
+    "limit_price": "410.0000000000",
+    "stop_price": null,
+    "trailing_stop": null,
+    "order_type": "Limit",
+    "time_in_force": "GTC",
+    "time_placed": "2026-12-06T00:38:47.143863Z",
+    "time_updated": null,
+    "time_executed": null,
+    "expiry_date": null,
+    "child_brokerage_order_ids": null
+  },
+  {
+    "brokerage_order_id": "sandbox-order-1",
+    "brokerage_group_order_id": null,
+    "order_role": null,
+    "status": "EXECUTED",
+    "symbol": "fc03165e-0038-4d4b-924d-7c6738a2f6a1",
+    "universal_symbol": {
+      "id": "c15a817e-7171-4940-9ae7-f7b4a95408ee",
+      "symbol": "AAPL",
+      "description": "Apple Inc.",
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "exchange": {
+        "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+        "code": "NASDAQ",
+        "mic_code": "XNAS",
+        "name": "NASDAQ",
+        "suffix": null,
+        "timezone": "America/New_York",
+        "start_time": "09:30:00",
+        "close_time": "16:00:00"
+      },
+      "currencies": [],
+      "type": {
+        "id": "515c27d1-8471-4dec-a234-af12184c51d4",
+        "code": "cs",
+        "description": "Common Stock",
+        "is_supported": true
+      },
+      "raw_symbol": "AAPL",
+      "logo_url": "https://api.twelvedata.com/logo/apple.com",
+      "figi_code": "BBG000B9Y5X2",
+      "figi_instrument": {
+        "figi_code": "BBG000B9Y5X2",
+        "figi_share_class": "BBG001S5N8V8"
+      }
+    },
+    "quote_universal_symbol": null,
+    "quote_currency": {
+      "code": "USD",
+      "name": "US Dollar",
+      "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+    },
+    "option_symbol": null,
+    "action": "BUY",
+    "total_quantity": "10.000000000000000000",
+    "open_quantity": "0.00",
+    "canceled_quantity": null,
+    "filled_quantity": "10.000000000000000000",
+    "execution_price": "180.5000000000",
+    "limit_price": "180.5000000000",
+    "stop_price": null,
+    "trailing_stop": null,
+    "order_type": "Limit",
+    "time_in_force": "Day",
+    "time_placed": "2026-12-05T00:38:47.143863Z",
+    "time_updated": null,
+    "time_executed": "2026-12-05T00:38:47.143863Z",
+    "expiry_date": null,
+    "child_brokerage_order_ids": null
+  },
+  {
+    "brokerage_order_id": "sandbox-order-7",
+    "brokerage_group_order_id": null,
+    "order_role": null,
+    "status": "EXECUTED",
+    "symbol": "0a577c59-99b9-452c-9670-8f068c288ee6",
+    "universal_symbol": {
+      "id": "99cd9935-0abf-43dd-a4e2-4e4f91284026",
+      "symbol": "ETH",
+      "description": "Ethereum",
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "exchange": {
+        "id": "203f953b-8984-4560-b695-67d75922d7a5",
+        "code": "WST-CRYPTO",
+        "mic_code": null,
+        "name": "WealthSimple Trade Crypto",
+        "suffix": null,
+        "timezone": "America/New_York",
+        "start_time": "00:00:00",
+        "close_time": "23:59:59.999999"
+      },
+      "currencies": [],
+      "type": {
+        "id": "8c76d59d-1214-4412-9526-052412392387",
+        "code": "crypto",
+        "description": "Cryptocurrency",
+        "is_supported": true
+      },
+      "raw_symbol": "ETH",
+      "logo_url": null,
+      "figi_code": null,
+      "figi_instrument": null
+    },
+    "quote_universal_symbol": null,
+    "quote_currency": {
+      "code": "USD",
+      "name": "US Dollar",
+      "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+    },
+    "option_symbol": null,
+    "action": "SELL",
+    "total_quantity": "0.500000000000000000",
+    "open_quantity": "0.00",
+    "canceled_quantity": null,
+    "filled_quantity": "0.500000000000000000",
+    "execution_price": "2600.0000000000",
+    "limit_price": null,
+    "stop_price": null,
+    "trailing_stop": null,
+    "order_type": "Market",
+    "time_in_force": "GTC",
+    "time_placed": "2026-12-03T00:38:47.143863Z",
+    "time_updated": null,
+    "time_executed": "2026-12-03T00:38:47.143863Z",
+    "expiry_date": null,
+    "child_brokerage_order_ids": null
+  },
+  {
+    "brokerage_order_id": "sandbox-order-2",
+    "brokerage_group_order_id": null,
+    "order_role": null,
+    "status": "EXECUTED",
+    "symbol": "efafcf13-559d-44e7-8226-073b6760b8fd",
+    "universal_symbol": {
+      "id": "a7ceb2ae-2b3f-4246-b153-8c15292330e5",
+      "symbol": "TSLA",
+      "description": "Tesla, Inc.",
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "exchange": {
+        "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+        "code": "NASDAQ",
+        "mic_code": "XNAS",
+        "name": "NASDAQ",
+        "suffix": null,
+        "timezone": "America/New_York",
+        "start_time": "09:30:00",
+        "close_time": "16:00:00"
+      },
+      "currencies": [],
+      "type": {
+        "id": "515c27d1-8471-4dec-a234-af12184c51d4",
+        "code": "cs",
+        "description": "Common Stock",
+        "is_supported": true
+      },
+      "raw_symbol": "TSLA",
+      "logo_url": "https://api.twelvedata.com/logo/tesla.com",
+      "figi_code": "BBG000N9P426",
+      "figi_instrument": {
+        "figi_code": "BBG000N9P426",
+        "figi_share_class": "BBG001SQKGD7"
+      }
+    },
+    "quote_universal_symbol": null,
+    "quote_currency": {
+      "code": "USD",
+      "name": "US Dollar",
+      "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+    },
+    "option_symbol": null,
+    "action": "SELL",
+    "total_quantity": "5.000000000000000000",
+    "open_quantity": "0.00",
+    "canceled_quantity": null,
+    "filled_quantity": "5.000000000000000000",
+    "execution_price": "240.0000000000",
+    "limit_price": null,
+    "stop_price": null,
+    "trailing_stop": null,
+    "order_type": "Market",
+    "time_in_force": "Day",
+    "time_placed": "2026-12-02T00:38:47.143863Z",
+    "time_updated": null,
+    "time_executed": "2026-12-02T00:38:47.143863Z",
+    "expiry_date": null,
+    "child_brokerage_order_ids": null
+  },
+  {
+    "brokerage_order_id": "sandbox-order-8",
+    "brokerage_group_order_id": null,
+    "order_role": null,
+    "status": "ACCEPTED",
+    "symbol": "61d8d4c3-6713-4ff8-92d7-a22bf12d2d02",
+    "universal_symbol": {
+      "id": "9ecfad90-10d5-431c-9878-49960a323673",
+      "symbol": "BTC",
+      "description": "Bitcoin",
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "exchange": {
+        "id": "203f953b-8984-4560-b695-67d75922d7a5",
+        "code": "WST-CRYPTO",
+        "mic_code": null,
+        "name": "WealthSimple Trade Crypto",
+        "suffix": null,
+        "timezone": "America/New_York",
+        "start_time": "00:00:00",
+        "close_time": "23:59:59.999999"
+      },
+      "currencies": [],
+      "type": {
+        "id": "8c76d59d-1214-4412-9526-052412392387",
+        "code": "crypto",
+        "description": "Cryptocurrency",
+        "is_supported": true
+      },
+      "raw_symbol": "BTC",
+      "logo_url": null,
+      "figi_code": null,
+      "figi_instrument": null
+    },
+    "quote_universal_symbol": null,
+    "quote_currency": {
+      "code": "USD",
+      "name": "US Dollar",
+      "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+    },
+    "option_symbol": null,
+    "action": "BUY",
+    "total_quantity": "0.100000000000000000",
+    "open_quantity": "0.10",
+    "canceled_quantity": null,
+    "filled_quantity": "0.000000000000000000",
+    "execution_price": null,
+    "limit_price": "55000.0000000000",
+    "stop_price": null,
+    "trailing_stop": null,
+    "order_type": "Limit",
+    "time_in_force": "GTC",
+    "time_placed": "2026-12-01T00:38:47.143863Z",
+    "time_updated": null,
+    "time_executed": null,
+    "expiry_date": null,
+    "child_brokerage_order_ids": null
+  },
+  {
+    "brokerage_order_id": "sandbox-order-4",
+    "brokerage_group_order_id": null,
+    "order_role": null,
+    "status": "CANCELED",
+    "symbol": "fc03165e-0038-4d4b-924d-7c6738a2f6a1",
+    "universal_symbol": {
+      "id": "c15a817e-7171-4940-9ae7-f7b4a95408ee",
+      "symbol": "AAPL",
+      "description": "Apple Inc.",
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "exchange": {
+        "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+        "code": "NASDAQ",
+        "mic_code": "XNAS",
+        "name": "NASDAQ",
+        "suffix": null,
+        "timezone": "America/New_York",
+        "start_time": "09:30:00",
+        "close_time": "16:00:00"
+      },
+      "currencies": [],
+      "type": {
+        "id": "515c27d1-8471-4dec-a234-af12184c51d4",
+        "code": "cs",
+        "description": "Common Stock",
+        "is_supported": true
+      },
+      "raw_symbol": "AAPL",
+      "logo_url": "https://api.twelvedata.com/logo/apple.com",
+      "figi_code": "BBG000B9Y5X2",
+      "figi_instrument": {
+        "figi_code": "BBG000B9Y5X2",
+        "figi_share_class": "BBG001S5N8V8"
+      }
+    },
+    "quote_universal_symbol": null,
+    "quote_currency": {
+      "code": "USD",
+      "name": "US Dollar",
+      "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+    },
+    "option_symbol": null,
+    "action": "SELL",
+    "total_quantity": "5.000000000000000000",
+    "open_quantity": "5.00",
+    "canceled_quantity": null,
+    "filled_quantity": "0.000000000000000000",
+    "execution_price": null,
+    "limit_price": null,
+    "stop_price": "175.0000000000",
+    "trailing_stop": null,
+    "order_type": "Stop",
+    "time_in_force": "Day",
+    "time_placed": "2026-11-23T00:38:47.143863Z",
+    "time_updated": null,
+    "time_executed": null,
+    "expiry_date": null,
+    "child_brokerage_order_ids": null
+  }
+]

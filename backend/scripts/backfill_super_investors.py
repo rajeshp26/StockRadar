@@ -7,6 +7,7 @@ Includes resume logic to skip investors who already have complete data.
 Run: cd backend && source venv/bin/activate && python scripts/backfill_super_investors.py
 """
 import logging
+import os
 import sys
 import time
 from typing import Any
@@ -286,7 +287,7 @@ def backfill_all_investors():
 
     from database import supabase
 
-    set_identity("StockerPro backfill script rajeshp01@gmail.com")
+    set_identity(os.environ.get("EDGAR_IDENTITY", "StockerPro backfill script contact@example.com"))
     stock_provider = YFinanceProvider()
     YEARS_TO_FETCH = list(range(2021, 2027))  # Now includes 2026 for Q1 filings
 

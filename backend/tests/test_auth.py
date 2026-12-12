@@ -1,5 +1,6 @@
 """Tests for auth.get_current_user — Supabase JWT local verification."""
 
+import time
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -163,6 +164,86 @@ class TestVerifyJwt:
             assert exc.value.status_code == 401
 
 
+class TestJwtClockSkewLeeway:
+    """Bounded leeway for distributed token issuance and expiry checks."""
+
+    SECRET = "auth-leeway-unit-test-secret-with-32-bytes"
+
+    @staticmethod
+    def _token(*, issued_at: int, expires_at: int) -> str:
+        import jwt
+
+        import auth
+
+        return jwt.encode(
+            {
+                "sub": "user-id",
+                "aud": "authenticated",
+                "iss": auth.settings.jwt_issuer,
+                "iat": issued_at,
+                "exp": expires_at,
+            },
+            TestJwtClockSkewLeeway.SECRET,
+            algorithm="HS256",
+        )
+
+    def test_accepts_token_issued_ahead_by_distributed_clock_skew(self):
+        """GoTrue stamps whole seconds; the API samples sub-second time."""
+        import auth
+
+        now = int(time.time())
+        token = self._token(issued_at=now + 2, expires_at=now + 3600)
+        with patch.object(auth.settings, "SUPABASE_JWT_SECRET", self.SECRET):
+            decoded = auth.verify_jwt(token)
+        assert decoded["sub"] == "user-id"
+
+    def test_all_verifiers_apply_the_same_bounded_leeway(self):
+        """HS256, RS256 and ES256 must not disagree on clock skew."""
+        import auth
+
+        for algorithm, helper in (
+            ("HS256", "_verify_hs256"),
+            ("RS256", "_verify_rs256"),
+            ("ES256", "_verify_es256"),
+        ):
+            decode = MagicMock(return_value={"sub": "user-id"})
+            with (
+                patch.object(auth, "jwt_decode", decode),
+                patch.object(auth, "_get_public_key", MagicMock(return_value="mock-key")),
+            ):
+                args = ("token", "kid") if algorithm != "HS256" else ("token",)
+                getattr(auth, helper)(*args, options={"require": ["exp", "sub"]})
+            assert decode.call_args.kwargs["leeway"] == auth.JWT_CLOCK_SKEW_LEEWAY_SECONDS
+
+    def test_rejects_far_future_issue_time(self):
+        """Leeway is bounded; a token from a badly skewed clock stays invalid."""
+        import auth
+
+        now = int(time.time())
+        token = self._token(
+            issued_at=now + auth.JWT_CLOCK_SKEW_LEEWAY_SECONDS + 120,
+            expires_at=now + 7200,
+        )
+        with patch.object(auth.settings, "SUPABASE_JWT_SECRET", self.SECRET):
+            with pytest.raises(HTTPException) as exc:
+                auth.verify_jwt(token)
+        assert exc.value.status_code == 401
+
+    def test_rejects_expiry_beyond_leeway(self):
+        """The fix must not turn expired tokens into valid ones indefinitely."""
+        import auth
+
+        now = int(time.time())
+        token = self._token(
+            issued_at=now - 7200,
+            expires_at=now - auth.JWT_CLOCK_SKEW_LEEWAY_SECONDS - 60,
+        )
+        with patch.object(auth.settings, "SUPABASE_JWT_SECRET", self.SECRET):
+            with pytest.raises(HTTPException) as exc:
+                auth.verify_jwt(token)
+        assert exc.value.status_code == 401
+
+
 class TestGetPublicKey:
     """Tests for auth._get_public_key."""
 
@@ -180,11 +261,12 @@ class TestGetPublicKey:
             assert "Authentication service unavailable" in exc.value.detail
 
     def test_jwks_fetch_with_stale_cache_succeeds(self):
-        """Should fall back to stale JWKS when fetch fails and cache exists."""
-        from auth import _get_public_key, _jwks
+        """Should fall back to *bounded* stale JWKS when fetch fails and cache exists."""
+        from auth import JWKS_CACHE_TTL, _get_public_key, _jwks
 
         _jwks["keys"] = [{"kid": "other-kid"}]
-        _jwks["fetched"] = 0
+        # Just past the refresh TTL, but well inside the staleness cap.
+        _jwks["fetched"] = time.time() - (JWKS_CACHE_TTL + 60)
 
         with patch("auth.httpx.get") as mock_get:
             mock_get.side_effect = Exception("Network error")

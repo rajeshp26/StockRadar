@@ -5,6 +5,7 @@ import { MetricCard } from './MetricCard';
 import { GoalProgressCard } from './GoalProgressCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { PortfolioDividendSummary } from '../types/portfolio.types';
+import { useCurrencyFormatter } from '../hooks/use-currency-formatter';
 
 interface DividendsSummarySectionProps {
     data: PortfolioDividendSummary | undefined;
@@ -13,6 +14,8 @@ interface DividendsSummarySectionProps {
 }
 
 export function DividendsSummarySection({ data, isLoading, error }: DividendsSummarySectionProps) {
+    const formatCurrency = useCurrencyFormatter();
+
     if (error) {
         return (
             <div className="glass-panel p-8 relative overflow-hidden text-center">
@@ -35,9 +38,6 @@ export function DividendsSummarySection({ data, isLoading, error }: DividendsSum
             </div>
         );
     }
-
-    const formatCurrency = (v: number) =>
-        v.toLocaleString(undefined, { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
 
     return (
         <div className="glass-panel p-8 relative overflow-hidden">

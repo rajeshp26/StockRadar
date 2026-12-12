@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import logging.handlers
+import shutil
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -186,6 +187,56 @@ def _resolve_log_dir(configured: str) -> Path:
     return Path(__file__).resolve().parents[1] / path
 
 
+class _ResilientRotatingFileHandler(logging.handlers.RotatingFileHandler):
+    """Rotating sink that survives filesystems refusing rename (WSL DrvFs).
+
+    ``RotatingFileHandler.doRollover`` renames the live log file. On a Windows
+    drive mounted into WSL (``/mnt/c/...``) that rename raises PermissionError
+    on every emit once ``maxBytes`` is reached, and logging's default error
+    handler prints a traceback each time. Fall back to copy-then-truncate, which
+    needs no rename of the live file, and keep logging if even that is refused.
+    A debug facility must never break the process it is observing.
+    """
+
+    def doRollover(self) -> None:
+        try:
+            super().doRollover()
+        except OSError as exc:
+            self._fallback_rollover(exc)
+
+    def _fallback_rollover(self, exc: OSError) -> None:
+        log = logging.getLogger(__name__)
+        log.debug("Debug log rename rollover unavailable (%s); using copy fallback", exc)
+        if self.stream is not None:
+            try:
+                self.stream.close()
+            finally:
+                self.stream = None
+        try:
+            shutil.copyfile(self.baseFilename, f"{self.baseFilename}.1")
+            self.mode = "w"
+            try:
+                self.stream = self._open()
+            finally:
+                self.mode = "a"
+        except OSError as fallback_exc:
+            # Last resort: keep appending in place rather than lose the sink.
+            # This path must never raise: a debug facility must never break the
+            # process it observes, even when neither rotation nor reopening works.
+            self.mode = "a"
+            try:
+                self.stream = self._open()
+                log.warning(
+                    "Debug log rotation unavailable (%s); continuing in the same file",
+                    fallback_exc,
+                )
+            except OSError as last_exc:
+                # The file itself is unusable; drop this sink rather than raise
+                # on every emit. Console logging/installed handlers are untouched.
+                self.stream = None
+                log.warning("Debug log sink unusable (%s); disabling it", last_exc)
+
+
 def setup_debug_logging() -> None:
     """Enable tracing and, when configured, attach the rotating file sink.
 
@@ -225,7 +276,7 @@ def setup_debug_logging() -> None:
             return
 
     try:
-        handler = logging.handlers.RotatingFileHandler(
+        handler = _ResilientRotatingFileHandler(
             log_dir / settings.DEBUG_LOG_FILENAME,
             maxBytes=settings.DEBUG_LOG_MAX_BYTES,
             backupCount=settings.DEBUG_LOG_BACKUP_COUNT,

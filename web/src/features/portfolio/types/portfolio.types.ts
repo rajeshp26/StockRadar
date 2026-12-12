@@ -46,6 +46,7 @@ export interface Holding {
   currency?: string;
   account_name?: string;
   account_type?: string;
+  data_quality_flag?: string;
 }
 
 export interface AccountBreakdown {
@@ -159,6 +160,9 @@ export interface AddManualTransactionResponse {
   transaction_id?: number;
   transaction?: Record<string, unknown>;
   error?: string;
+  // Mirrors backend ManualTransactionResponse (schemas_portfolio.py).
+  company_created?: boolean;
+  company_name?: string | null;
 }
 
 // Request types
@@ -241,15 +245,22 @@ export interface DividendDataResolution {
   note?: string | null;
 }
 
+/**
+ * WEB-016: complete static class strings. Tailwind's content scan cannot see
+ * `bg-${color}-500/10`, so interpolated color names produced no styles.
+ */
 export const ACCOUNT_TYPE_COLORS: Record<string, string> = {
-  TFSA: "emerald",
-  RRSP: "indigo",
-  "Non-registered": "amber",
-  FHSA: "violet",
-  "401k": "blue",
-  IRA: "rose",
-  "Roth IRA": "pink",
+  TFSA: "bg-emerald-500/10 text-emerald-400 ring-emerald-500/20",
+  RRSP: "bg-indigo-500/10 text-indigo-400 ring-indigo-500/20",
+  "Non-registered": "bg-amber-500/10 text-amber-400 ring-amber-500/20",
+  FHSA: "bg-violet-500/10 text-violet-400 ring-violet-500/20",
+  "401k": "bg-blue-500/10 text-blue-400 ring-blue-500/20",
+  IRA: "bg-rose-500/10 text-rose-400 ring-rose-500/20",
+  "Roth IRA": "bg-pink-500/10 text-pink-400 ring-pink-500/20",
 };
+
+export const DEFAULT_ACCOUNT_TYPE_COLOR =
+  "bg-slate-500/10 text-slate-400 ring-slate-500/20";
 
 // ============================================================================
 // DIVIDEND DASHBOARD TYPES
@@ -711,6 +722,88 @@ export const TAB_DEFINITIONS = [
   { id: "dividends", label: "Dividends", icon: "DollarSign" },
   { id: "transactions", label: "Transaction", icon: "Receipt" },
   { id: "risk", label: "Risk", icon: "Shield" },
+  { id: "connections", label: "Connections", icon: "Link2" },
 ] as const;
 
 export type TabId = (typeof TAB_DEFINITIONS)[number]["id"];
+
+// =========================================================================
+// SNAPTRADE CONNECTIONS
+// =========================================================================
+
+export interface SnapTradeAccountSync {
+  sync_run_id: number;
+  status: "pending" | "running" | "completed" | "partial" | "failed";
+  trigger: "initial" | "webhook" | "scheduled" | "manual";
+  phase: string | null;
+  activities_fetched: number;
+  activities_total: number | null;
+  events_appended: number;
+  positions_fetched: number;
+  holdings_written: number;
+  started_at: string;
+  completed_at: string | null;
+  error_message: string | null;
+}
+
+export interface SnapTradeAccountSummary {
+  account_id: number;
+  display_name: string | null;
+  masked_number: string | null;
+  position_authority: boolean;
+  last_activities_sync: string | null;
+  last_positions_sync: string | null;
+  sync: SnapTradeAccountSync | null;
+  typical_sync_seconds: number | null;
+}
+
+export interface SnapTradeConnectionSummary {
+  connection_id: number;
+  institution_name: string | null;
+  status: "active" | "degraded" | "revoked" | "superseded" | "error";
+  accounts: SnapTradeAccountSummary[];
+  last_synced_at: string | null;
+}
+
+export interface SnapTradeConnectResponse {
+  success: boolean;
+  redirect_uri: string | null;
+  session_id: string | null;
+  expires_at: string | null;
+  error: string | null;
+}
+
+export interface SnapTradeSyncStatusResponse {
+  sync_run_id: number;
+  status: "pending" | "running" | "completed" | "partial" | "failed";
+  trigger: "initial" | "webhook" | "scheduled" | "manual";
+  phase: string | null;
+  activities_fetched: number;
+  activities_total: number | null;
+  events_appended: number;
+  positions_fetched: number;
+  holdings_written: number;
+  unsupported_types: Array<Record<string, unknown>>;
+  warnings: Array<unknown>;
+  stale_upstream: boolean;
+  error_message: string | null;
+  started_at: string;
+  completed_at: string | null;
+}
+
+export interface SnapTradeSyncRequestResponse {
+  success: boolean;
+  sync_run_id: number | null;
+  sync_run_ids: number[];
+  enqueued: number;
+  coalesced: number;
+}
+
+export interface SnapTradeDisconnectResponse {
+  success: boolean;
+  connection_id: number;
+  status: string;
+  vendor_revoked: boolean;
+  vendor_error: string | null;
+  cancelled_jobs: number;
+}

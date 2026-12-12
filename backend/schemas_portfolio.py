@@ -100,6 +100,7 @@ class HoldingInfo(BaseModel):
     last_transaction_date: date | None
     account_name: str | None
     account_type: str | None
+    data_quality_flag: str | None = None
 
 
 class AccountBreakdown(BaseModel):
@@ -191,6 +192,7 @@ class AccountHoldingsResponse(BaseModel):
     account_id: int
     account_name: str
     holdings: list[HoldingInfo]
+    data_quality_flag: str | None = None
 
 
 class TransactionInfo(BaseModel):

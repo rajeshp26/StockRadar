@@ -43,6 +43,11 @@
 --   The backfill matches only job_id IS NULL, and after the first run none remain.
 --   SET NOT NULL on an already-NOT NULL column is a no-op, as is DROP DEFAULT on a
 --   column that has none. A second run matches nothing and changes nothing.
+--
+-- ROLLBACK (the 'unknown' attribution of legacy rows is intentionally not
+--          undone: those rows were invalid before this migration):
+--   ALTER TABLE portfolio_snapshots ALTER COLUMN job_id DROP NOT NULL;
+--   ALTER TABLE portfolio_snapshots ALTER COLUMN job_id SET DEFAULT '';
 
 BEGIN;
 

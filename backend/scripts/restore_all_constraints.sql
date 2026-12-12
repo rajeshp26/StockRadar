@@ -80,7 +80,7 @@ CREATE INDEX IF NOT EXISTS idx_users_timezone ON public.users USING btree (timez
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.companies (
   company_id serial NOT NULL,
-  ticker_symbol character varying(10) NOT NULL,
+  ticker_symbol character varying(20) NOT NULL,
   company_name character varying(255) NOT NULL,
   exchange character varying(50) NOT NULL DEFAULT 'UNKNOWN'::character varying,
   sector character varying(100) NULL,

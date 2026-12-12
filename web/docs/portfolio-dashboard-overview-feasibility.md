@@ -1,5 +1,7 @@
 # Portfolio Dashboard Overview Tab — Feasibility Analysis
 
+> **Historical snapshot.** The “Current State” below describes the pre-redesign component and its four separated cards. The authoritative current `/portfolio` contract is the `Total Value` hero plus `Amount Invested`, `Amount in Cash`, `Total Dividends`, and combined `Total Gain/Loss` cards, with gain percentage as a sub-value. See `web/src/features/portfolio/components/OverviewTab.tsx` and `web/src/features/portfolio/contracts/kpi.ts`.
+
 ## 1. Current State
 
 The Overview tab (`web/src/features/portfolio/components/OverviewTab.tsx` — 93 lines) currently displays:

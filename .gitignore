@@ -22,6 +22,11 @@ yarn-error.log*
 backend/service-account.json
 backend/google_credentials.json
 backend/.env
+# Credentials live in untracked env files (local dev) or a secret manager (deployed).
+# Ignore every env variant; only documented, value-free templates may be committed.
+**/.env
+**/.env.*
+!**/.env.example
 backend/venv_wsl/
 backend/.venv_wsl/
 
@@ -37,6 +42,8 @@ web/*.err
 # Build artifacts
 *.tar.gz
 web/tsconfig.tsbuildinfo
+web/dist-final/
+web/dist-final-turbopack/
 
 # Ad-hoc test/debug scripts (may contain personal info)
 test_edgar_filings.py
@@ -107,7 +114,14 @@ framework/.manifest/
 framework/telemetry/browser/
 
 # Local agent planning/session state (never publish)
-.planning/
+# X-06: contracts are the exception. They are architect-owned gate artefacts and
+# must exist in a fresh clone, so the contract files are re-included while every
+# other piece of planning state stays local.
+.planning/*
+!.planning/contracts/
+.planning/contracts/*
+!.planning/contracts/*.openapi.yaml
+!.planning/contracts/*.meta.yaml
 
 # Ad-hoc PoC / audit outputs (may contain raw financial data)
 backend/poc_out*.txt

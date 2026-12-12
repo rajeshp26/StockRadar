@@ -1,0 +1,16 @@
+# Copy this file to the owner-controlled path pinned in framework.config.json:
+#   /mnt/c/Users/rajes/AppData/Local/Temp/opencode/e2e.env
+# (Windows path: C:\Users\rajes\AppData\Local\Temp\opencode\e2e.env)
+#
+# Rules:
+# - No quotes around values. No spaces around '='.
+# - Keep this file outside the workspace; never commit it.
+# - E2E_RUN_ID must be the SAME id used for the fixture bootstrap and G6 run.
+# - Only these keys are imported by the gate.
+
+E2E_TEST_EMAIL=replace-with-injected-test-email
+E2E_TEST_PASSWORD=replace-with-injected-test-password
+E2E_RUN_ID=replace-with-one-run-id
+E2E_BUILD_MODE=production
+E2E_BASE_URL=http://localhost:3000
+NODE_ENV=production

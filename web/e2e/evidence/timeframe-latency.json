@@ -1,0 +1,123 @@
+{
+  "measured_at": "2026-11-30T03:36:26.020Z",
+  "api": {
+    "1Y": {
+      "performance_ms": 61,
+      "compare_ms": 128
+    },
+    "YTD": {
+      "performance_ms": 49,
+      "compare_ms": 133
+    },
+    "ALL": {
+      "performance_ms": 81,
+      "compare_ms": 103
+    }
+  },
+  "ui": [
+    {
+      "label": "All Time",
+      "period": "ALL",
+      "cached": false,
+      "clickToActive_ms": 41,
+      "clickToResponse_ms": 199,
+      "clickToPaint_ms": 293,
+      "immediateTicks": [
+        "Q4'25",
+        "Q1'26",
+        "Q4'26"
+      ],
+      "finalTicks": [
+        "Q1'24",
+        "Q4'24",
+        "Q4'25",
+        "Q4'26"
+      ],
+      "immediateMs": 81
+    },
+    {
+      "label": "YTD",
+      "period": "YTD",
+      "cached": false,
+      "clickToActive_ms": 52,
+      "clickToResponse_ms": 195,
+      "clickToPaint_ms": 285,
+      "immediateTicks": [
+        "Jun'24",
+        "Mar'25",
+        "Dec'25",
+        "Nov'26"
+      ],
+      "finalTicks": [
+        "Jan",
+        "Mar",
+        "May",
+        "Jul",
+        "Sep",
+        "Nov"
+      ],
+      "immediateMs": 89
+    },
+    {
+      "label": "1M",
+      "period": "1M",
+      "cached": false,
+      "clickToActive_ms": 34,
+      "clickToResponse_ms": 206,
+      "clickToPaint_ms": 304,
+      "immediateTicks": [
+        "Feb 28",
+        "May 31",
+        "Aug 31",
+        "Nov 29"
+      ],
+      "finalTicks": [
+        "Oct 31",
+        "Nov 29"
+      ],
+      "immediateMs": 59
+    },
+    {
+      "label": "All Time",
+      "period": "ALL",
+      "cached": true,
+      "clickToActive_ms": 50,
+      "clickToResponse_ms": 73,
+      "clickToPaint_ms": 158,
+      "immediateTicks": [
+        "Q1'24",
+        "Q4'24",
+        "Q4'25",
+        "Q4'26"
+      ],
+      "finalTicks": [
+        "Q1'24",
+        "Q4'24",
+        "Q4'25",
+        "Q4'26"
+      ],
+      "immediateMs": 73
+    },
+    {
+      "label": "1Y",
+      "period": "1Y",
+      "cached": true,
+      "clickToActive_ms": 48,
+      "clickToResponse_ms": 72,
+      "clickToPaint_ms": 159,
+      "immediateTicks": [
+        "Jan'26",
+        "Apr'26",
+        "Jul'26",
+        "Nov'26"
+      ],
+      "finalTicks": [
+        "Jan'26",
+        "Apr'26",
+        "Jul'26",
+        "Nov'26"
+      ],
+      "immediateMs": 72
+    }
+  ]
+}

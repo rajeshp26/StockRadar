@@ -1,4 +1,5 @@
 """Comparison table: UI (portfolio_holdings) vs Replay (events) vs DB (snapshots) for all dates."""
+import os
 import sys
 from pathlib import Path
 
@@ -12,8 +13,9 @@ from infrastructure.repositories.portfolio_repository import PortfolioRepository
 from infrastructure.repositories.price_repository import PriceRepository
 from shared.replay_engine import ReplayEngine
 
-# Get user's accounts
-users = supabase.table("users").select("user_id").eq("email", "rajeshp01@gmail.com").execute()
+# Get user's accounts. The identity is runtime data, never a source literal.
+USER_EMAIL = os.environ.get("E2E_USER_EMAIL", "user@example.com")
+users = supabase.table("users").select("user_id").eq("email", USER_EMAIL).execute()
 db_user_id = users.data[0]["user_id"]
 repo = PortfolioRepository()
 accounts = repo.get_user_accounts(db_user_id, active_only=True)  # [9, 8, 7]

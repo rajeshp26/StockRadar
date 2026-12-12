@@ -5,14 +5,23 @@ from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 
 import yfinance as yf
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from api import analysis, super_investors, users, valuations, watchlist_items, watchlists
+from api import (
+    analysis,
+    super_investors,
+    test_fixtures,
+    users,
+    valuations,
+    watchlist_items,
+    watchlists,
+)
 from api.chat import router as chat_router
 from api.portfolio import router as portfolio_router
+from api.snaptrade import router as snaptrade_router
 from api.stocks import router as stocks_router
 from auth import get_current_user
 from config import settings
@@ -93,6 +102,35 @@ _price_monitor_provider_breaker = None
 _price_monitor_provider_logged = False
 
 
+async def _resolve_active_securities(catalog, symbols):
+    """Resolve active symbols to securities off the event loop (BE-05).
+
+    The catalog repository performs synchronous DB/network I/O. Running it in a
+    worker thread keeps the event loop free to serve requests and SSE clients.
+    """
+    def _load():
+        resolved = []
+        for sym in set(symbols):
+            resolved.extend(catalog.list_securities_for_symbol(sym))
+        return resolved
+
+    return await asyncio.to_thread(_load)
+
+
+async def _refresh_listing_offloop(
+    refresh_fn, adapter, security, breaker, *, provider_breaker, pacer
+):
+    """Run one synchronous listing refresh in a worker thread (BE-05)."""
+    return await asyncio.to_thread(
+        refresh_fn,
+        adapter,
+        security,
+        breaker,
+        provider_breaker=provider_breaker,
+        pacer=pacer,
+    )
+
+
 async def background_price_monitor():
     """Monitor and broadcast quotes keyed by *listing* identity.
 
@@ -105,7 +143,8 @@ async def background_price_monitor():
     """
     global _price_monitor_breaker, _price_monitor_provider_breaker
     global _price_monitor_provider_logged
-    from api.watchlists import broadcast_stock_update, symbol_subscribers
+    from api.watchlists import broadcast_stock_update
+    from shared.sse_broker import get_broker
     from domain.provider_resilience import (
         ListingRateLimitBreaker,
         ProviderRateLimitBreaker,
@@ -137,16 +176,17 @@ async def background_price_monitor():
     catalog = SecurityRepository()
     while True:
         try:
-            active_symbols = list(symbol_subscribers.keys())
+            active_symbols = get_broker().subscribed_symbols()
             if not active_symbols:
                 await asyncio.sleep(min(5, interval))
                 continue
 
             # A ticker can have several listings. Resolve all of them; never guess a
             # single listing from the company row.
-            securities: list[dict] = []
-            for sym in set(active_symbols):
-                securities.extend(catalog.list_securities_for_symbol(sym))
+            # BE-05: catalog lookup is synchronous I/O — keep it off the loop.
+            securities: list[dict] = await _resolve_active_securities(
+                catalog, active_symbols
+            )
             if not securities:
                 await asyncio.sleep(interval)
                 continue
@@ -167,8 +207,8 @@ async def background_price_monitor():
                 psym = security["provider_symbol"]
                 # One provider request for this listing, guarded by both the
                 # listing breaker and the shared provider-wide gate.
-                result = refresh_listing(
-                    adapter, security, breaker,
+                result = await _refresh_listing_offloop(
+                    refresh_listing, adapter, security, breaker,
                     provider_breaker=provider_breaker, pacer=pacer,
                 )
                 results.append(result)
@@ -255,6 +295,10 @@ async def lifespan(app: FastAPI):
     # scripts/preflight_dependencies.py for the outage this prevents).
     from scripts.preflight_dependencies import startup_check
     startup_check(logger=logger)
+
+    # BE-08: in-process SSE state must not be silently split across workers.
+    from shared.sse_broker import assert_sse_worker_compatible
+    assert_sse_worker_compatible(settings, logger=logger)
 
     # SSE price monitor (stays in FastAPI - real-time user-facing)
     price_task = asyncio.create_task(background_price_monitor(), name="price_monitor")
@@ -360,8 +404,18 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    # Credentialed CORS is a security boundary: advertise only the verbs and
+    # headers the app actually uses instead of reflecting arbitrary ones (BE-02).
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-CSRF-Token",
+        "X-Firebase-Token",
+        "X-Id-Token",
+        "X-Requested-With",
+    ],
     max_age=3600,
 )
 
@@ -379,8 +433,12 @@ async def health_check():
     return {"status": "healthy", "environment": settings.ENVIRONMENT}
 
 @app.get("/internal/trace", tags=["System"])
-async def internal_trace():
-    """§4.1 evidence: event-loop lag, sync .execute() timings, request spans."""
+async def internal_trace(_user: dict = Depends(get_current_user_dep)):
+    """§4.1 evidence: event-loop lag, sync .execute() timings, request spans.
+
+    Runtime diagnostics are internal data: they require the same authenticated
+    identity as the business endpoints (BE-01).
+    """
     from tracing import tracer
     return tracer.summary()
 
@@ -394,7 +452,7 @@ async def readiness_check():
         raise HTTPException(status_code=503, detail="Service not ready") from e
 
 @app.get("/scheduler/status", tags=["System"])
-async def schedulers_status():
+async def schedulers_status(_user: dict = Depends(get_current_user_dep)):
     """
     Scheduler status endpoint — reads runtime state from DB.
     Returns scheduler state, worker heartbeats, and job queue stats.
@@ -481,4 +539,6 @@ app.include_router(chat_router)
 app.include_router(analysis.router)
 app.include_router(super_investors.router)
 app.include_router(portfolio_router)
+app.include_router(snaptrade_router)
 app.include_router(stocks_router)
+app.include_router(test_fixtures.router)

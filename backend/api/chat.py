@@ -6,15 +6,20 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 
-from application.services.ai_service import _get_or_create_provider
 from application.services.prompts.chat_prompt import (
     ChatRequest,
     build_chat_system_prompt,
     normalize_symbol,
 )
 from application.services.prompts.company_snapshot import CompanySnapshotBuilder
-from dependencies import get_current_user_dep, get_valuation_repository, limiter
+from dependencies import (
+    get_ai_provider,
+    get_current_user_dep,
+    get_valuation_repository,
+    limiter,
+)
 from infrastructure.repositories.valuation_repository import ValuationRepository
+from providers.ai_provider import AIProvider
 
 logger = logging.getLogger(__name__)
 
@@ -32,10 +37,10 @@ async def chat_with_digital_twin(
     body: ChatRequest,
     user=Depends(get_current_user_dep),
     repo: ValuationRepository = Depends(get_valuation_repository),
+    provider: AIProvider | None = Depends(get_ai_provider),
 ):
     sym = normalize_symbol(symbol)
 
-    provider = _get_or_create_provider()
     if provider is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

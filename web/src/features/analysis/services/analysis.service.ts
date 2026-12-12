@@ -13,6 +13,7 @@
  * Callers should handle 404 by showing a "Run computation" CTA, not an error state.
  */
 import { api } from "@/lib/api";
+import { errorMessage, errorStatus } from "@/lib/errors";
 
 import type {
   Rule1Response,
@@ -37,7 +38,6 @@ import type {
   FundamentalsResponse,
 } from "../types/analysis.types";
 
-type Json = Record<string, any>;
 const DEFAULT_TIMEOUT_MS = 15_000;
 
 function apiPath(path: string) {
@@ -45,7 +45,7 @@ function apiPath(path: string) {
 }
 
 function errMessage(err: unknown): string {
-  return (err as any)?.message || "Request failed";
+  return errorMessage(err);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -75,8 +75,8 @@ export async function fetchRule1Cached(ticker: string): Promise<Rule1CachedOutco
       return { status: "error", message: "Invalid response from server.", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     if (status === 404) {
       return { status: "not_computed" };
     }
@@ -96,8 +96,8 @@ export async function fetchRule1Outcome(ticker: string): Promise<Rule1Outcome> {
       return { status: "error", message: "Invalid response from server (missing valuation payload).", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     return { status: "error", message: errMessage(err), httpStatus: status };
   }
 }
@@ -142,8 +142,8 @@ export async function fetchDdmCached(
       return { status: "error", message: "Invalid response from server.", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     if (status === 404) return { status: "not_computed" };
     return { status: "error", message: errMessage(err), httpStatus: status };
   }
@@ -164,8 +164,8 @@ export async function fetchDdmOutcome(
       return { status: "error", message: "Invalid response from server (missing DDM payload).", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     return { status: "error", message: errMessage(err), httpStatus: status };
   }
 }
@@ -206,8 +206,8 @@ export async function fetchDcfCached(symbol: string): Promise<DcfCachedOutcome> 
       return { status: "error", message: "Invalid response from server.", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     if (status === 404) return { status: "not_computed" };
     return { status: "error", message: errMessage(err), httpStatus: status };
   }
@@ -227,7 +227,7 @@ export async function fetchDcfValuation(
       throw new Error("Invalid response from server (missing DCF payload).");
     }
     return body;
-  } catch (err: any) {
+  } catch (err: unknown) {
     throw new Error(errMessage(err));
   }
 }
@@ -269,8 +269,8 @@ export async function fetchOwnerEarningsCached(
       return { status: "error", message: "Invalid response from server.", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     if (status === 404) return { status: "not_computed" };
     return { status: "error", message: errMessage(err), httpStatus: status };
   }
@@ -288,8 +288,8 @@ export async function fetchOwnerEarningsOutcome(
       return { status: "error", message: "Invalid response from server (missing Owner Earnings payload).", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     return { status: "error", message: errMessage(err), httpStatus: status };
   }
 }
@@ -331,8 +331,8 @@ export async function fetchResidualIncomeCached(
       return { status: "error", message: "Invalid response from server.", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     if (status === 404) return { status: "not_computed" };
     return { status: "error", message: errMessage(err), httpStatus: status };
   }
@@ -350,8 +350,8 @@ export async function fetchResidualIncomeOutcome(
       return { status: "error", message: "Invalid response from server (missing Residual Income payload).", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     return { status: "error", message: errMessage(err), httpStatus: status };
   }
 }
@@ -465,8 +465,8 @@ export async function fetchMagicFormulaCached(
       return { status: "error", message: "Invalid response from server.", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     if (status === 404) return { status: "not_computed" };
     return {
       status: "error",
@@ -490,7 +490,7 @@ export async function fetchMagicFormulaValuation(
       throw new Error("Invalid response from server (missing Magic Formula payload).");
     }
     return body;
-  } catch (err: any) {
+  } catch (err: unknown) {
     throw new Error(errMessage(err));
   }
 }
@@ -516,8 +516,8 @@ export async function fetchCANSlimCached(
       return { status: "error", message: "Invalid response from server.", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     if (status === 404) return { status: "not_computed" };
     return {
       status: "error",
@@ -541,7 +541,7 @@ export async function fetchCANSlimValuation(
       throw new Error("Invalid response from server (missing CANSlim payload).");
     }
     return body;
-  } catch (err: any) {
+  } catch (err: unknown) {
     throw new Error(errMessage(err));
   }
 }
@@ -564,7 +564,7 @@ export async function fetchMurphyTechnical(
       throw new Error("Invalid response from server (missing Murphy analysis payload).");
     }
     return body;
-  } catch (err: any) {
+  } catch (err: unknown) {
     throw new Error(errMessage(err));
   }
 }
@@ -582,7 +582,7 @@ export async function fetchSuperInvestors(
       throw new Error("Invalid response from server (missing super investor data).");
     }
     return body;
-  } catch (err: any) {
+  } catch (err: unknown) {
     throw new Error(errMessage(err));
   }
 }
@@ -608,7 +608,7 @@ export async function fetchStockVsIndex(
       throw new Error("Invalid response from server (missing stock vs index payload).");
     }
     return body;
-  } catch (err: any) {
+  } catch (err: unknown) {
     throw new Error(errMessage(err));
   }
 }
@@ -636,7 +636,7 @@ export async function fetchSuperInvestorsHistory(
       throw new Error("Invalid response from server (missing history data).");
     }
     return body;
-  } catch (err: any) {
+  } catch (err: unknown) {
     throw new Error(errMessage(err));
   }
 }
@@ -664,8 +664,8 @@ export async function fetchMoatCached(
       return { status: "error", message: "Invalid response from server.", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     if (status === 404) return { status: "not_computed" };
     return {
       status: "error",
@@ -689,7 +689,7 @@ export async function fetchMoatValuation(
       throw new Error("Invalid response from server (missing Moat payload).");
     }
     return body;
-  } catch (err: any) {
+  } catch (err: unknown) {
     throw new Error(errMessage(err));
   }
 }
@@ -710,8 +710,8 @@ export async function fetchRiskCached(symbol: string): Promise<RiskCachedOutcome
       return { status: "error", message: "Invalid response.", httpStatus: 502 };
     }
     return { status: "ok", payload: body };
-  } catch (err: any) {
-    const status = err?.response?.status ?? err?.status;
+  } catch (err: unknown) {
+    const status = errorStatus(err);
     if (status === 404) return { status: "not_computed" };
     return { status: "error", message: errMessage(err), httpStatus: status };
   }
@@ -725,7 +725,7 @@ export async function fetchRiskAssessment(symbol: string, options?: { force?: bo
     const body = resp.data as RiskAssessmentResponse;
     if (!body || !body.composite) throw new Error("Invalid response.");
     return body;
-  } catch (err: any) {
+  } catch (err: unknown) {
     throw new Error(errMessage(err));
   }
 }
@@ -740,7 +740,7 @@ export async function fetchFundamentals(symbol: string, frequency?: string): Pro
     const body = resp.data as FundamentalsResponse;
     if (!body || body.success === false) throw new Error(body?.error || "Invalid response.");
     return body;
-  } catch (err: any) {
+  } catch (err: unknown) {
     throw new Error(errMessage(err));
   }
 }
@@ -752,7 +752,7 @@ export async function fetchRiskAiNarrative(symbol: string): Promise<{ narrative:
     const body = resp.data as { narrative: string; model: string };
     if (!body || !body.narrative) throw new Error("Invalid response.");
     return body;
-  } catch (err: any) {
+  } catch (err: unknown) {
     throw new Error(errMessage(err));
   }
 }

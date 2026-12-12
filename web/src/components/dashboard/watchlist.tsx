@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useCallback, useRef, useEffect, useLayoutEffect } from "react";
+import { useMemo, useState, useCallback, useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useQueries } from "@tanstack/react-query";
@@ -12,6 +12,11 @@ import { StockListRow } from "./stock-list-row";
 import { StockTargetDialog } from "./add-stock-dialog";
 import { WatchlistSwitcher } from "./watchlist-switcher";
 import { WatchlistToolbar, type SortKey, type ViewMode } from "./watchlist-toolbar";
+import {
+  DEFAULT_WATCHLIST_VIEW_STATE,
+  readWatchlistViewState,
+  writeWatchlistViewState,
+} from "@/lib/watchlist-view-state";
 import { WatchlistSectorView } from "./watchlist-sector-view";
 import { QK } from "@/lib/query-keys";
 import { GC } from "@/lib/query-client";
@@ -204,36 +209,41 @@ export function Watchlist({ initialWatchlist }: WatchlistProps) {
 
     stocksWithPricesPrevRef.current = stabilized;
     return stabilized;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wl.stocks, priceQueries]);
 
-  // ── Session-persistent view state ─────────────────────────────────────────
-  // Survives navigation back/forward within the tab session.
-  // typeof window guard makes initialiser safe for SSR / hydration.
-  const ss = typeof window !== "undefined" ? sessionStorage : null;
-
+  // ── Session-persistent view state (WEB-014) ───────────────────────────────
+  // Server and first client render must agree, so both use the defaults.
+  // Persisted values are restored after mount, then written on user changes.
   const [alertFilter, setAlertFilter] = useState<"all" | "buy" | "sell">(
-    () => (ss?.getItem("wl:alertFilter") as "all" | "buy" | "sell" | null) ?? "all",
+    DEFAULT_WATCHLIST_VIEW_STATE.alertFilter,
   );
   const [searchQuery, setSearchQuery] = useState("");
   const [sortKey,     setSortKey]     = useState<SortKey>(
-    () => (ss?.getItem("wl:sortKey") as SortKey | null) ?? "default",
+    DEFAULT_WATCHLIST_VIEW_STATE.sortKey as SortKey,
   );
   const [viewMode,    setViewMode]    = useState<ViewMode>(
-    () => (ss?.getItem("wl:viewMode") as ViewMode | null) ?? "grid",
+    DEFAULT_WATCHLIST_VIEW_STATE.viewMode as ViewMode,
   );
+  const viewStateHydratedRef = useRef(false);
 
-  // Persist on every change. useLayoutEffect avoids a flash if StrictMode
-  // double-invokes effects, since layout effects run synchronously.
-  useLayoutEffect(() => {
-    ss?.setItem("wl:alertFilter", alertFilter);
-  }, [alertFilter, ss]);
-  useLayoutEffect(() => {
-    ss?.setItem("wl:sortKey", sortKey);
-  }, [sortKey, ss]);
-  useLayoutEffect(() => {
-    ss?.setItem("wl:viewMode", viewMode);
-  }, [viewMode, ss]);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const restored = readWatchlistViewState(window.sessionStorage);
+    setAlertFilter(restored.alertFilter);
+    setSortKey(restored.sortKey as SortKey);
+    setViewMode(restored.viewMode as ViewMode);
+    viewStateHydratedRef.current = true;
+  }, []);
+
+  // Do not persist the defaults over stored values on the first render.
+  useEffect(() => {
+    if (!viewStateHydratedRef.current || typeof window === "undefined") return;
+    writeWatchlistViewState(window.sessionStorage, {
+      alertFilter,
+      sortKey,
+      viewMode,
+    });
+  }, [alertFilter, sortKey, viewMode]);
 
   const [sortOpen,      setSortOpen]      = useState(false);
   const [renamingUI,    setRenamingUI]    = useState(false);
@@ -307,7 +317,7 @@ export function Watchlist({ initialWatchlist }: WatchlistProps) {
 
   // Stable callbacks for StockCard/StockListRow — prevents new references on every render
   const handleEditStock = useCallback((stock: StockPriceInfo) => setEditStock(stock), []);
-  const handleRemoveStock = useCallback((id: number) => wl.removeStock(id), [wl.removeStock]);
+  const handleRemoveStock = useCallback((id: number) => wl.removeStock(id), [wl]);
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (wl.isLoading) {

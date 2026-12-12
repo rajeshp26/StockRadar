@@ -1,0 +1,16 @@
+{
+  "captured_at": "2026-11-25T22:35:08.948903+00:00",
+  "container": "supabase_db_StockerPro",
+  "tables": [
+    "auth.users",
+    "public.users",
+    "public.watchlists",
+    "public.watchlist_items",
+    "public.securities",
+    "public.quotes",
+    "public.companies",
+    "public.cdr_ratio_registry"
+  ],
+  "bytes": 4670152,
+  "sha256": "4e4037e2eb2490dbb1f4fcfa2c283742ac03661e7feb2dd177976f17c1c14f71"
+}

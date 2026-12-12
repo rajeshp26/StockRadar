@@ -109,6 +109,10 @@ export const QK = {
     ["portfolio", "account", accountId, "holdings"] as const,
   portfolioBrokerages: () =>
     ["portfolio", "brokerages"] as const,
+  portfolioSnapTradeConnections: () =>
+    ["portfolio", "snaptrade", "connections"] as const,
+  portfolioSnapTradeSyncStatus: (syncRunId: number) =>
+    ["portfolio", "snaptrade", "sync", syncRunId] as const,
   portfolioAccountTransactions: (accountId: number, limit: number = 100) =>
     ["portfolio", "account", accountId, "transactions", limit] as const,
   portfolioAccountDividends: (accountId: number) =>

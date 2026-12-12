@@ -78,8 +78,45 @@ function inMemoryCheck(key: string, tier: TierConfig): boolean {
 
 // ── Upstash Redis (production multi-instance) ─────────────────────────────────
 
-type UpstashChecker = (key: string) => Promise<{ success: boolean }>;
+type UpstashLimitResult = { success: boolean };
+type UpstashLimiter = { limit: (key: string) => Promise<UpstashLimitResult> };
+type UpstashRatelimitConstructor = new (config: {
+    redis: unknown;
+    limiter: unknown;
+    prefix: string;
+}) => UpstashLimiter;
+type UpstashRatelimitModule = {
+    Ratelimit: UpstashRatelimitConstructor & {
+        slidingWindow: (tokens: number, duration: `${number}ms`) => unknown;
+    };
+};
+type UpstashRedisModule = { Redis: { fromEnv: () => unknown } };
+
+type UpstashChecker = (key: string) => Promise<UpstashLimitResult>;
 let _upstashChecker: UpstashChecker | null | undefined = undefined; // undefined = not yet attempted
+
+// The specifier is assembled at runtime and marked webpackIgnore so neither
+// webpack nor Turbopack tries to resolve packages that are intentionally
+// absent in local/dev installs. next.config.js's webpack fallback alone is not
+// enough: Turbopack ignores `webpack()` config, which is what made every dev
+// proxy request warn.
+function optionalModuleName(packageName: string): string {
+    return ["@upstash", packageName].join("/");
+}
+
+async function loadOptionalModule<T>(packageName: string): Promise<T | null> {
+    const name = optionalModuleName(packageName);
+    try {
+        const loaded = await import(/* webpackIgnore: true */ name);
+        return loaded as unknown as T;
+    } catch (err) {
+        console.error(
+            `[rate-limit] Optional module ${name} unavailable; using in-memory limiter`,
+            err instanceof Error ? err.message : "unknown error"
+        );
+        return null;
+    }
+}
 
 async function getUpstashChecker(tier: TierConfig): Promise<UpstashChecker | null> {
     // Only attempt once per process lifetime
@@ -93,15 +130,16 @@ async function getUpstashChecker(tier: TierConfig): Promise<UpstashChecker | nul
         return null;
     }
 
-    try {
-        // Upstash is an optional runtime dependency: next.config.js resolves both
-        // modules to false and the env guard above skips this path when they are
-        // absent, so the unresolved types here are expected, not a missing install.
-        // @ts-expect-error optional dependency intentionally not installed
-        const { Ratelimit } = await import("@upstash/ratelimit");
-        // @ts-expect-error optional dependency intentionally not installed
-        const { Redis } = await import("@upstash/redis");
+    const ratelimitModule = await loadOptionalModule<UpstashRatelimitModule>("ratelimit");
+    const redisModule = await loadOptionalModule<UpstashRedisModule>("redis");
+    if (!ratelimitModule || !redisModule) {
+        _upstashChecker = null;
+        return null;
+    }
 
+    try {
+        const { Ratelimit } = ratelimitModule;
+        const { Redis } = redisModule;
         const rl = new Ratelimit({
             redis: Redis.fromEnv(),
             limiter: Ratelimit.slidingWindow(
@@ -114,7 +152,10 @@ async function getUpstashChecker(tier: TierConfig): Promise<UpstashChecker | nul
         _upstashChecker = (key: string) => rl.limit(key);
         return _upstashChecker;
     } catch (err) {
-        console.error("[rate-limit] Failed to initialize Upstash:", err);
+        console.error(
+            "[rate-limit] Failed to initialize Upstash:",
+            err instanceof Error ? err.message : "unknown error"
+        );
         _upstashChecker = null;
         return null;
     }

@@ -81,32 +81,23 @@ class TestSupabaseClientInit:
             assert url.startswith("http")
             assert len(key) > 10
 
-    def test_get_supabase_user_client_returns_same_client(self):
+    def test_service_client_returns_same_singleton(self):
         with patch("supabase.create_client") as mock_create:
             mock_client = MagicMock()
             mock_create.return_value = mock_client
 
             database = self._reload_database()
+            result = database.get_supabase_service_client()
 
-            result = database.get_supabase_user_client()
-            # get_supabase() now wraps the raw client in a TimedClient (§4.1
-            # timing instrument). The contract is "returns the same singleton",
-            # not "is the raw create_client() mock".
+            # The raw client is wrapped in TimedClient (§4.1 timing
+            # instrument). The contract is "returns the same singleton".
+            assert result is database.get_supabase_service_client()
             assert result is database.get_supabase()
             assert result._inner is mock_client
 
-    def test_get_supabase_user_client_with_token(self):
-        with patch("supabase.create_client") as mock_create:
-            mock_client = MagicMock()
-            mock_create.return_value = mock_client
-
-            database = self._reload_database()
-
-            result = database.get_supabase_user_client(id_token="test-token")
-            # get_supabase_user_client() delegates to the same singleton
-            # (wrapped in TimedClient); token param is accepted for API compat.
-            assert result is database.get_supabase()
-            assert result._inner is mock_client
+    def test_no_misleading_user_client_helper(self):
+        database = self._reload_database()
+        assert not hasattr(database, "get_supabase_user_client")
 
     def test_client_is_created_lazily(self):
         """create_client is NOT called on import — only on first access."""

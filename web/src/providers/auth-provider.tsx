@@ -1,14 +1,13 @@
 'use client';
 
 import React, {
-  createContext,
-  useContext,
+  useCallback,
   useEffect,
   useRef,
   useState,
   ReactNode,
 } from 'react';
-import { Session, AuthError } from '@supabase/supabase-js';
+import { Session } from '@supabase/supabase-js';
 
 import { createClient } from '@/lib/supabase';
 import {
@@ -17,53 +16,25 @@ import {
 import { exchangeTokenForUser } from '@/features/auth/services/auth.service';
 import { User } from '@/features/auth/types/auth.types';
 import { perf } from '@/lib/performance';
+import { errorMessage } from '@/lib/errors';
+import {
+  clearSessionCookie,
+  persistSessionCookie,
+} from '@/lib/session-cookie';
+import { QueryCacheIdentityGuard } from '@/providers/query-cache-identity-guard';
+import {
+  AuthContext,
+  type AuthStatus,
+} from '@/providers/auth-context';
+
+export { useAuth, useOptionalAuth } from '@/providers/auth-context';
 
 const supabase = createClient();
 
-type AuthStatus = 'initializing' | 'authenticated' | 'unauthenticated' | 'pending_verification' | 'error';
-
-interface AuthStateShape {
-  status: AuthStatus;
-  user: User | null;
-  session: Session | null;
-  error: string | null;
-  pendingEmail: string | null;
-  signUpWithEmail: (email: string, password: string, firstName: string, lastName: string) => Promise<void>;
-  signInWithOAuth: (provider: 'google' | 'apple') => Promise<void>;
-  syncWithBackend: () => Promise<void>;
-  signOut: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthStateShape | undefined>(undefined);
-
-/**
- * Persist the Supabase access token into a secure, HTTP-only session cookie via server API.
- */
-async function persistSessionCookie(accessToken: string) {
-  try {
-    await fetch('/api/auth/session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      body: JSON.stringify({ accessToken }),
-    });
-  } catch (err) {
-    console.warn('[AuthProvider] Failed to persist session cookie:', err);
-  }
-}
-
-/** Clear the session cookie via server API. */
-async function clearSessionCookie() {
-  try {
-    await fetch('/api/auth/session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      body: JSON.stringify({ action: 'clear' }),
-    });
-  } catch (err) {
-    console.warn('[AuthProvider] Failed to clear session cookie:', err);
-  }
+interface SessionReadyDeferred {
+  token: string;
+  promise: Promise<boolean>;
+  resolve: (ok: boolean) => void;
 }
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -84,6 +55,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Dedupe the backend users/sync POST: fire once per session, not on every
   // TOKEN_REFRESHED / USER_UPDATED event. Keyed by session access token.
   const syncedSessionRef = useRef<string | null>(null);
+
+  // WEB-005: a deferred that resolves when the current session's cookie has
+  // been persisted (true) or failed (false). Lets the login UI await the BFF
+  // cookie before it navigates.
+  const sessionReadyRef = useRef<SessionReadyDeferred | null>(null);
+
+  const waitForSessionReady = useCallback(
+    async (accessToken: string, timeoutMs = 10_000): Promise<boolean> => {
+      const deferred = sessionReadyRef.current;
+      if (!deferred || deferred.token !== accessToken) return false;
+
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(false), timeoutMs);
+      });
+      try {
+        return await Promise.race([deferred.promise, timeout]);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    },
+    []
+  );
 
   // --- Actions ---
 
@@ -125,12 +119,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         pendingEmail: null,
         error: null,
       }));
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[AuthProvider] Sign-up error:', error);
       setAuthState((prev) => ({
         ...prev,
         status: 'error',
-        error: error?.message || 'Failed to sign up',
+        error: errorMessage(error, 'Failed to sign up'),
       }));
       throw error;
     }
@@ -167,12 +161,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         session: null,
         error: null,
       }));
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[AuthProvider] Sign-out error:', error);
       setAuthState((prev) => ({
         ...prev,
         status: 'error',
-        error: error?.message || 'Failed to sign out',
+        error: errorMessage(error, 'Failed to sign out'),
       }));
       throw error;
     }
@@ -190,7 +184,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
         setAuthState((prev) => ({ ...prev, user: appUser }));
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[AuthProvider] Sync error:', error);
       setAuthState((prev) => ({
         ...prev,
@@ -207,8 +201,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       async (event, session) => {
 
         if (session) {
+          // WEB-005: set up (or reuse) the deferred the login UI waits on
+          // before navigating. Created synchronously before the first await.
+          let ready = sessionReadyRef.current;
+          if (!ready || ready.token !== session.access_token) {
+            let resolveReady!: (ok: boolean) => void;
+            const promise = new Promise<boolean>((resolve) => {
+              resolveReady = resolve;
+            });
+            ready = { token: session.access_token, promise, resolve: resolveReady };
+            sessionReadyRef.current = ready;
+          }
+          const sessionReady = ready;
+
           try {
-            try { perf.mark?.('auth-token-received'); } catch { }
+            try { perf.mark?.('auth-token-received'); } catch { /* perf is optional */ }
 
             await persistSessionCookie(session.access_token);
 
@@ -218,6 +225,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               session,
               error: null,
             }));
+
+            // Only signal readiness AFTER the cookie is actually in place.
+            sessionReady.resolve(true);
 
             // Background-sync user profile once per session (INITIAL_SESSION /
             // SIGNED_IN only). TOKEN_REFRESHED / USER_UPDATED events reuse the
@@ -242,7 +252,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 try {
                   perf.mark?.('auth-end');
                   perf.measure?.('User Authentication', 'login-start', 'auth-end');
-                } catch { }
+                } catch { /* perf is optional */ }
 
                 setAuthState((prev) => ({
                   ...prev,
@@ -257,6 +267,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             }
           } catch (error) {
             console.error('[AuthProvider] Error during session handling:', error);
+            // WEB-005: wake any waiting login UI with a failure so it does not
+            // navigate with a missing session cookie.
+            sessionReady.resolve(false);
             await clearSessionCookie();
 
             setAuthState((prev) => ({
@@ -269,6 +282,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           }
         } else {
           syncedSessionRef.current = null;
+          sessionReadyRef.current = null;
           await clearSessionCookie();
 
           setAuthState((prev) => ({
@@ -283,17 +297,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     );
 
     return () => {
-      try { perf.clear?.(); } catch { }
+      try { perf.clear?.(); } catch { /* perf is optional */ }
       subscription.unsubscribe();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     registerUnauthorizedHandler(() => {
       signOut().catch(() => { /* swallow */ });
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -305,8 +317,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (session) {
           try {
             await persistSessionCookie(session.access_token);
-          } catch {
-            // already logged in persistSessionCookie
+          } catch (err) {
+            // Periodic refresh: keep the existing session; warn so a broken
+            // cookie endpoint is visible (persistSessionCookie already logs).
+            console.warn('[AuthProvider] Periodic session refresh failed:', err);
           }
         }
       }, 45 * 60 * 1000);
@@ -317,6 +331,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [authState.status]);
 
+  // WEB-012: a stable identity key available as soon as auth state resolves.
+  // The Supabase user id changes on sign-in / account switch / sign-out, so the
+  // query cache is fully cleared on every one of those transitions.
+  const authIdentityKey =
+    authState.session?.user?.id ?? authState.user?.auth_id ?? null;
+
   return (
     <AuthContext.Provider
       value={{
@@ -325,17 +345,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         signInWithOAuth,
         syncWithBackend,
         signOut,
+        waitForSessionReady,
       }}
     >
+      <QueryCacheIdentityGuard userId={authIdentityKey} />
       {children}
     </AuthContext.Provider>
   );
 };
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
+

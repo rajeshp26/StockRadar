@@ -1,0 +1,60 @@
+[
+  {
+    "id": "596a191f-5fe1-4222-a14e-a8618e15fb62",
+    "created_date": "2026-12-07T00:36:33.432019Z",
+    "updated_date": "2026-12-07T00:36:34.050455Z",
+    "brokerage": {
+      "allows_cryptocurrency_and_regular_securities": true,
+      "authorization_types": [
+        {
+          "type": "read",
+          "auth_type": "UNOFFICIAL_API"
+        },
+        {
+          "type": "trade",
+          "auth_type": "UNOFFICIAL_API"
+        }
+      ],
+      "maintenance_windows": [],
+      "brokerage_type": {
+        "id": "ddc6b055-2960-4958-b7f4-ba425834a4be",
+        "name": "Traditional Brokerage"
+      },
+      "id": "9a017398-f89a-4ae7-82d2-a2fd819f301d",
+      "name": "sandbox",
+      "description": "Used for testing developer applications without friction",
+      "slug": "SANDBOX",
+      "url": "https://snaptrade.com",
+      "maintenance_mode": false,
+      "allows_fractional_units": true,
+      "allows_trading": true,
+      "has_reporting": true,
+      "is_real_time_connection": true,
+      "aws_s3_logo_url": "https://passiv-brokerage-logos.s3.ca-central-1.amazonaws.com/sandbox-22b59898d99a44bfbd673faa7316388d-full.png",
+      "aws_s3_square_logo_url": "https://passiv-brokerage-logos.s3.ca-central-1.amazonaws.com/sandbox-22b59898d99a44bfbd673faa7316388d-full.png",
+      "open_url": "https://snaptrade.com",
+      "display_name": "SnapTrade Sandbox",
+      "enabled": true,
+      "allows_cryptocurrency_symbols": true,
+      "release_stage": "DEVELOPMENT",
+      "exchanges": [
+        "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd"
+      ],
+      "is_degraded": false
+    },
+    "name": "Connection-1",
+    "type": "read",
+    "disabled": false,
+    "disabled_date": null,
+    "meta": {
+      "trigger": "",
+      "scenario": "self-directed",
+      "identifier": "sandbox-self-directed"
+    },
+    "is_eligible_for_payout": false,
+    "data_freshness_mode": {
+      "institution": "realtime",
+      "snaptrade": "realtime"
+    }
+  }
+]
