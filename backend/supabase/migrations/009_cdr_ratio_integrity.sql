@@ -23,6 +23,12 @@
 -- IDEMPOTENT
 --   Every statement is a no-op on a second run. The constraint is installed via
 --   DROP ... IF EXISTS so it can be tightened in a later revision.
+--
+-- ROLLBACK (requires a pre-009 schema snapshot; the data repairs below are not
+--          invertible from this migration alone):
+--   ALTER TABLE companies DROP CONSTRAINT IF EXISTS companies_cdr_ratio_range;
+--   ALTER TABLE companies DROP COLUMN IF EXISTS cdr_ratio_source;
+--   -- re-apply the original companies.cdr_ratio CHECK from the schema snapshot
 
 BEGIN;
 

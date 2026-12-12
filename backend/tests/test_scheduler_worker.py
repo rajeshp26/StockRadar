@@ -158,9 +158,11 @@ class TestWorkerMain:
         handler_types = [
             call[0][0] for call in mocks["engine"].register_handler.call_args_list
         ]
-        # 8 handlers: benchmark_series_refresh was added in commit 1c65e486
-        # (materialise benchmark and portfolio value series with response cache).
-        assert len(handler_types) == 8
+        # 10 handlers: benchmark_series_refresh was added in commit 1c65e486
+        # (materialise benchmark and portfolio value series with response cache);
+        # snaptrade_sync and snaptrade_connection_refresh are the brokerage
+        # ingestion handlers (design §5/§13).
+        assert len(handler_types) == 10
         assert "company_refresh" in handler_types
         assert "investor_refresh" in handler_types
         assert "aggregation_refresh" in handler_types
@@ -169,6 +171,8 @@ class TestWorkerMain:
         assert "price_ingestion" in handler_types
         assert "valuation_computation" in handler_types
         assert "freshness_snapshot" in handler_types
+        assert "snaptrade_sync" in handler_types
+        assert "snaptrade_connection_refresh" in handler_types
 
     async def test_registers_schedulers_when_enabled(self, mock_db_env):
         mocks = await self._run_main_quick(enable_all_schedulers=True)

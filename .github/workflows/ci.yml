@@ -7,6 +7,7 @@ on:
 
 env:
   PYTHON_VERSION: "3.13"
+  NODE_VERSION: "20"
   BACKEND_DIR: backend
 
 jobs:
@@ -47,10 +48,9 @@ jobs:
         working-directory: ${{ env.BACKEND_DIR }}
         run: pip check
 
-      - name: Security audit (advisory)
+      - name: Security audit
         working-directory: ${{ env.BACKEND_DIR }}
         run: pip-audit -r requirements.txt
-        continue-on-error: true
 
       - name: Syntax check
         working-directory: ${{ env.BACKEND_DIR }}
@@ -90,8 +90,55 @@ jobs:
 
       - name: Run tests
         working-directory: ${{ env.BACKEND_DIR }}
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
-        run: pytest tests/ -v --tb=short -x
+        run: pytest tests/ -q -m "not integration and not e2e and not browser"
+
+  agentic_runtime:
+    name: Agentic runtime (six-plane controls)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install test dependencies
+        run: python -m pip install --quiet pytest ruff PyYAML
+
+      - name: Runtime unit tests
+        run: python -m pytest agentic_runtime/tests -q
+
+      - name: Fault-injection conformance
+        run: python -m agentic_runtime.conformance
+
+      - name: Runtime lint
+        run: python -m ruff check agentic_runtime framework/tools/bounded_tool.py
+
+      - name: Enforcement plane check
+        run: python framework/security/check_enforcement_plane.py
+
+  web:
+    name: Web (typecheck + unit tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: web
+        run: npm run typecheck
+
+      - name: Unit tests
+        working-directory: web
+        run: npm test

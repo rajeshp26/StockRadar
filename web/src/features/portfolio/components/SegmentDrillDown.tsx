@@ -47,7 +47,14 @@ export function SegmentDrillDown({ segmentName, holdings, onBack }: SegmentDrill
                             onClick={() => router.push(`/analysis/${h.symbol}`)}
                             role="button"
                             tabIndex={0}
-                            onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/analysis/${h.symbol}`); }}
+                            onKeyDown={(e) => {
+                                // WEB-017: `role="button"` promises full keyboard
+                                // activation; Space must work and must not scroll.
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    router.push(`/analysis/${h.symbol}`);
+                                }
+                            }}
                         >
                             <div className="flex items-center gap-3 flex-1 min-w-0">
                                 <div className="h-8 w-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-[10px] font-black text-indigo-400 ring-1 ring-indigo-500/20 flex-shrink-0">

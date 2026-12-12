@@ -6,7 +6,13 @@ param(
     # Bypass the WSL egress guard (section 0b). Only for the case where egress is
     # genuinely unavailable but the stack is still wanted up; the backend will not
     # be able to start, so this is a diagnostic escape hatch, not a normal path.
-    [switch]$SkipNetworkCheck
+    [switch]$SkipNetworkCheck,
+    # Tear the whole stack down when the backend process ends. This is what the
+    # script used to do unconditionally, which meant any out-of-band backend exit
+    # (a crash, a manual restart, `wsl --shutdown`) also killed a healthy
+    # `next dev` and left the browser pointed at a dead app with the reason
+    # visible nowhere. Opt in when you actually want "backend stopped => all stop".
+    [switch]$StopOnBackendExit
 )
 
 # Child processes (supabase CLI, docker) emit UTF-8. Without this the console's
@@ -515,8 +521,16 @@ if ($kongHealthy) {
 # ── 3. Start Frontend in new terminal ────────────────────────────────────
 Write-Host "Starting Frontend on port 3000..." -ForegroundColor Green
 Write-Host "   (Opens in Terminal Window #1)" -ForegroundColor Gray
-Start-Process powershell -ArgumentList "-NoExit -Command `"cd '$WebDir'; npm run dev -- -p 3000`"" -WindowStyle Normal
+# Tee the dev server's output to a file as well as the console: when it exits,
+# the window is just a prompt and the reason is otherwise unrecoverable.
+$webLogDir = Join-Path $env:TEMP "opencode"
+if (-not (Test-Path $webLogDir)) { New-Item -ItemType Directory -Path $webLogDir -Force | Out-Null }
+$webLog = Join-Path $webLogDir "web-dev.log"
+Start-Process powershell -ArgumentList (
+    "-NoExit -Command `"cd '$WebDir'; npm run dev -- -p 3000 2>&1 | Tee-Object -FilePath '$webLog'`""
+) -WindowStyle Normal
 Write-Host "Frontend: [OK] RUNNING on http://localhost:3000" -ForegroundColor Green
+Write-Host "   output logged to $webLog" -ForegroundColor Gray
 Write-Host ""
 
 # Wait for frontend to initialize
@@ -555,17 +569,43 @@ if (Test-Path $healthScript) {
     Write-Host "   WARNING: $healthScript not found - backend readiness will not be reported" -ForegroundColor Yellow
 }
 
+# Publish the WSL backend on Windows loopback. Section 2b pins BACKEND_ORIGIN
+# to 127.0.0.1:8001, which requires a listener there. WSL2 localhostForwarding
+# does not create one on this host (measured: 127.0.0.1:8001 refused while the
+# WSL IP answered 200), so own the port explicitly. The launcher below is
+# short-lived; the relay it creates is WMI-detached and survives shell exit.
+$relayLauncher = Join-Path $PSScriptRoot "start_wsl_relay.ps1"
+if (Test-Path $relayLauncher) {
+    Start-Process powershell -WindowStyle Hidden -ArgumentList @(
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$relayLauncher`"",
+        '-TimeoutSeconds', '90'
+    )
+    Write-Host "   WSL loopback relay starting (127.0.0.1:8001 -> WSL backend)" -ForegroundColor Gray
+} else {
+    Write-Host "   WARNING: $relayLauncher missing - proxy will 502 if WSL forwarding is down" -ForegroundColor Yellow
+}
+
 # Run uvicorn in WSL foreground — keeps terminal alive, Ctrl+C stops everything
 wsl -e bash "$ProjectRootWsl/backend/scripts/start_backend.sh"
+$backendExit = $LASTEXITCODE
 
 # If we reach here, backend exited
 if ($healthWatch -and -not $healthWatch.HasExited) {
     Stop-Process -Id $healthWatch.Id -Force -ErrorAction SilentlyContinue
 }
 Write-Host ""
-Write-Host "Backend stopped." -ForegroundColor Yellow
-Write-Host "Cleaning up frontend and worker..." -ForegroundColor Yellow
-Stop-FrontendProcess
-Stop-WSLBackend
-
-Write-Host "Done." -ForegroundColor Gray
+if ($StopOnBackendExit) {
+    Write-Host "Backend stopped (code $backendExit). Stopping frontend and worker (-StopOnBackendExit)." -ForegroundColor Yellow
+    Stop-FrontendProcess
+    Stop-WSLBackend
+    Write-Host "Done." -ForegroundColor Gray
+} else {
+    # Do NOT stop the frontend here. The frontend and worker are independent of
+    # this terminal's backend process; killing them on an unexpected exit is what
+    # makes "the web app is down" look like a frontend fault when the real event
+    # was a backend restart elsewhere. Leave them up and say how to continue.
+    Write-Host "Backend exited (code $backendExit) - frontend and worker left running." -ForegroundColor Yellow
+    Write-Host "   Restart backend:   wsl -e bash $ProjectRootWsl/backend/scripts/start_backend.sh" -ForegroundColor Gray
+    Write-Host "   Stop everything:   .\backend\scripts\dev-setupfinal.ps1 -SkipCleanup -StopOnBackendExit" -ForegroundColor Gray
+    Write-Host "   Web dev log:       $webLog" -ForegroundColor Gray
+}

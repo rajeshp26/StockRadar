@@ -6,11 +6,18 @@ Handles all portfolio database operations following the existing repository patt
 No business logic — pure data access layer that delegates to Supabase.
 """
 
+import logging
+import uuid
 from collections.abc import Callable
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
+from database import supabase
 from shared.time_utils import now_iso, now_utc
+from supabase import Client
+
+logger = logging.getLogger(__name__)
 
 # Exchange code → market group mapping for holdings enrichment
 EXCHANGE_MARKET_MAP: dict[str, str] = {
@@ -36,15 +43,6 @@ def _exchange_to_market_group(exchange: str | None) -> str:
     if not exchange:
         return "OTHER"
     return EXCHANGE_MARKET_MAP.get(exchange.upper(), "OTHER")
-import logging
-import uuid
-from datetime import timedelta
-from decimal import Decimal
-
-from database import supabase
-from supabase import Client
-
-logger = logging.getLogger(__name__)
 
 
 # ── Shared chunking helper for batch operations ────────────────────────────
@@ -54,12 +52,15 @@ def _batch_execute(
     batch_fn: Callable[[list[int]], list[dict[str, Any]]],
     single_fn: Callable[[int], list[dict[str, Any]]],
     batch_size: int = 500,
+    partial_failed_ids: list[int] | None = None,
 ) -> list[dict[str, Any]]:
     """Execute a batch query across account_ids with chunking + fallback.
 
     ``batch_fn`` is called with a chunk of account_ids (e.g. 500 at a time).
     If a chunk fails, each account_id in that chunk is retried individually
-    via ``single_fn`` so a partial failure doesn't lose all data.
+    via ``single_fn`` so a partial failure doesn't lose all data. IDs that still
+    fail are appended to ``partial_failed_ids`` so callers can surface a
+    degraded-quality marker instead of presenting partial data as complete.
     """
     if not account_ids:
         return []
@@ -72,14 +73,20 @@ def _batch_execute(
             all_results.extend(results)
         except Exception as e:
             logger.warning(
-                f"Batch query failed for chunk {i//batch_size} "
-                f"({len(chunk)} ids): {e}. Falling back to individual queries."
+                "Batch query failed for chunk %s (%s ids): %s. "
+                "Falling back to individual queries.",
+                i // batch_size, len(chunk), e, exc_info=True,
             )
             for aid in chunk:
                 try:
                     all_results.extend(single_fn(aid))
                 except Exception as e2:
-                    logger.error(f"Individual query failed for account {aid}: {e2}")
+                    logger.error(
+                        "Individual query failed for account %s: %s",
+                        aid, e2, exc_info=True,
+                    )
+                    if partial_failed_ids is not None:
+                        partial_failed_ids.append(aid)
     return all_results
 
 
@@ -584,6 +591,7 @@ class PortfolioRepository:
         self,
         account_ids: list[int],
         fiscal_year: int | None = None,
+        partial_failed_ids: list[int] | None = None,
     ) -> list[dict[str, Any]]:
         """Batch query for dividends across multiple accounts with chunking + fallback."""
         return _batch_execute(
@@ -591,6 +599,7 @@ class PortfolioRepository:
             batch_fn=lambda chunk: self._batch_dividends(chunk, fiscal_year),
             single_fn=lambda aid: self.get_account_dividends_by_year(aid, fiscal_year),
             batch_size=500,
+            partial_failed_ids=partial_failed_ids,
         )
 
     # ── Batch transaction methods ──────────────────────────────────────────
@@ -619,6 +628,7 @@ class PortfolioRepository:
         account_ids: list[int],
         limit: int | None = None,
         activity_types: list[str] | None = None,
+        partial_failed_ids: list[int] | None = None,
     ) -> list[dict[str, Any]]:
         """Batch query for transactions across multiple accounts with chunking + fallback."""
         return _batch_execute(
@@ -626,6 +636,7 @@ class PortfolioRepository:
             batch_fn=lambda chunk: self._batch_transactions(chunk, limit, activity_types),
             single_fn=lambda aid: self.get_account_transactions(aid, limit, activity_types),
             batch_size=500,
+            partial_failed_ids=partial_failed_ids,
         )
 
     def get_cdr_company_ids_by_account(self) -> dict[int, set[int]]:
@@ -1168,6 +1179,16 @@ class PortfolioRepository:
         When called without account_currency (e.g. reconciliation), returns
         the raw sum of net_cash_amount — backward compatible.
         """
+        # Broker cash wins for SnapTrade-authoritative accounts (design §9.2).
+        # The helper returns None when the account has no broker mapping or no
+        # completed batch at/before target_date, so CSV/legacy behaviour is
+        # byte-identical.
+        broker_cash = self.get_broker_cash_as_of(
+            account_id, target_date, account_currency, fx_service
+        )
+        if broker_cash is not None:
+            return broker_cash
+
         result = (
             self.client.table("portfolio_transactions")
             .select("net_cash_amount, currency")
@@ -1191,9 +1212,88 @@ class PortfolioRepository:
             total += amount
         return total
 
+    def get_broker_cash_as_of(
+        self,
+        account_id: int,
+        target_date: date,
+        account_currency: str | None = None,
+        fx_service: Any | None = None,
+    ) -> Decimal | None:
+        """Broker-reported cash, or ``None`` when the account is not broker-mapped.
+
+        The public seam exists so the replay snapshot branch can ask the same
+        question the overview endpoint asks (design §9.2, R-3): one definition of
+        "broker cash at this date", never a second implementation. ``None`` is a
+        decision, not a failure: it means "no broker authority here", which is
+        what keeps CSV/legacy replay behaviour unchanged.
+        """
+        return self._broker_cash_as_of(
+            account_id, target_date, account_currency, fx_service
+        )
+
+    def _broker_cash_as_of(
+        self,
+        account_id: int,
+        target_date: date,
+        account_currency: str | None,
+        fx_service: Any | None,
+    ) -> Decimal | None:
+        """Cash from the newest completed/partial broker batch at/before the date.
+
+        Returns ``None`` when the account is not broker-mapped or has no usable
+        batch, which preserves the legacy transaction-sum behaviour exactly.
+        """
+        try:
+            mapping = (
+                self.client.table("portfolio_broker_accounts")
+                .select("broker_account_id")
+                .eq("account_id", account_id)
+                .limit(1)
+                .execute()
+            )
+            if not mapping.data:
+                return None
+            broker_account_id = mapping.data[0]["broker_account_id"]
+
+            runs = (
+                self.client.table("portfolio_sync_runs")
+                .select("sync_run_id, started_at")
+                .eq("broker_account_id", broker_account_id)
+                .in_("status", ["completed", "partial"])
+                .order("started_at", desc=True)
+                .limit(10)
+                .execute()
+            )
+        except Exception:
+            return None
+
+        from services.snaptrade.cash import sum_cash_rows
+
+        for run in runs.data or []:
+            rows = (
+                self.client.table("portfolio_broker_cash")
+                .select("currency, cash, source, as_of")
+                .eq("sync_run_id", run["sync_run_id"])
+                .execute()
+            )
+            if not rows.data:
+                continue
+            as_of = rows.data[0].get("as_of")
+            try:
+                as_of_date = datetime.fromisoformat(
+                    str(as_of).replace("Z", "+00:00")
+                ).date()
+            except (TypeError, ValueError):
+                as_of_date = None
+            if as_of_date is not None and as_of_date > target_date:
+                continue
+            return sum_cash_rows(rows.data, account_currency, fx_service, target_date)
+        return None
+
     def get_net_deposits(self, account_id: int, target_date: date) -> Decimal:
         result = (
             self.client.table("portfolio_transactions")
+
             .select("net_cash_amount")
             .eq("account_id", account_id)
             .in_("activity_type", ["MoneyMovement", "BonusPayment"])

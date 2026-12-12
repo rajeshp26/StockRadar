@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import Any, ClassVar
 
 from infrastructure.repositories.event_store import EventStore
+from infrastructure.repositories.portfolio_repository import PortfolioRepository
 from shared import debug_trace
 from shared.cdr_utils import (
     EXCHANGE_OVERRIDE_TOR,
@@ -110,6 +111,28 @@ def _cash_view(
     if by_currency:
         return by_currency
     return {UNSTAMPED_CURRENCY: scalar} if scalar != 0 else {}
+
+
+def _broker_cash_for(
+    account_id: int,
+    target_date: date,
+    account_currency: str,
+    fx_service: Any | None,
+) -> Decimal | None:
+    """Broker cash for a snapshot, or ``None`` when replay remains the authority.
+
+    One definition, shared with the overview endpoint (design §9.2, R-3). The
+    helper is defensive on purpose: a snapshot build must never fail because the
+    optional broker-cash table is absent or unreadable. ``None`` preserves the
+    pre-existing replay-derived behaviour byte-for-byte.
+    """
+    try:
+        return PortfolioRepository().get_broker_cash_as_of(
+            account_id, target_date, account_currency, fx_service
+        )
+    except Exception:  # optional authority; never let a snapshot fail on it
+        logger.debug("broker cash unavailable for account %s", account_id, exc_info=True)
+        return None
 
 
 def _cdr_lot_legs(
@@ -825,6 +848,17 @@ class ReplayEngine:
             target_date,
             fx_svc,
         )
+        # A broker-mapped account's cash is the broker's figure, not the replay
+        # sum (design §9.2, R-3). The same helper the overview endpoint uses is
+        # consulted here, so flipping ENABLE_EVENT_REPLAY_SNAPSHOTS cannot make
+        # the two paths print different totals. ``None`` means "no broker
+        # authority", and the replay-derived figure above stands.
+        broker_cash = _broker_cash_for(
+            account_id, target_date, account_currency, fx_svc
+        )
+        if broker_cash is not None:
+            cash_total = broker_cash
+        cash_balance = broker_cash if broker_cash is not None else state.cash_balance
         _deposits_total, _ = convert_cash_map(
             _cash_view(state.net_deposits_by_currency, state.net_deposits),
             account_currency,
@@ -855,7 +889,7 @@ class ReplayEngine:
             "total_value": round(float(total_value), 2),
             "holdings_market_value": round(float(total_market_value), 2),
             "cost_basis": round(float(total_cost), 2),
-            "cash_balance": round(float(state.cash_balance), 2),
+            "cash_balance": round(float(cash_balance), 2),
             "net_deposits": round(float(state.net_deposits), 2),
             "holdings_json": holdings_list if holdings_list else None,
             "data_quality_flag": data_quality,

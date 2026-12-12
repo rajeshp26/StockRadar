@@ -2,9 +2,8 @@
 import asyncio
 import json
 import logging
-from collections import defaultdict
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
@@ -31,10 +30,15 @@ MAX_STOCKS_PER_WATCHLIST = 50
 MAX_NAME_LENGTH          = 50
 
 # -----------------------------------------------------------------------------
-# SSE in-memory state
+# SSE subscription state (BE-08: behind an injectable broker)
 # -----------------------------------------------------------------------------
-user_queues: dict[str, list[asyncio.Queue]] = defaultdict(list)
-symbol_subscribers: dict[str, set[str]] = defaultdict(set)
+from shared.sse_broker import get_broker, set_broker  # noqa: E402  (seam import)
+
+# Backwards-compatible aliases: existing callers/tests that read these module
+# globals still see the live state owned by the default broker.
+_broker = get_broker()
+user_queues = _broker.user_queues  # type: ignore[attr-defined]
+symbol_subscribers = _broker.symbol_subscribers  # type: ignore[attr-defined]
 
 
 def _safe_put(queue: asyncio.Queue, payload: dict) -> bool:
@@ -132,7 +136,7 @@ def get_default_watchlist_with_items(
     except AppException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
     except Exception as e:
-        print(f"[ERROR] get_default_watchlist_with_items: {e}")
+        logger.exception("get_default_watchlist_with_items failed")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
@@ -148,7 +152,7 @@ def get_default_watchlist_structure(
     except AppException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
     except Exception as e:
-        print(f"[ERROR] get_default_watchlist_structure: {type(e).__name__}: {e}")
+        logger.exception("get_default_watchlist_structure failed")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
@@ -161,7 +165,7 @@ async def stream_watchlist_updates(
 
     async def event_generator():
         queue: asyncio.Queue = asyncio.Queue(maxsize=200)
-        user_queues[auth_id].append(queue)
+        get_broker().add_queue(auth_id, queue)
         try:
             items_res = (
                 supabase.table("watchlist_items")
@@ -176,7 +180,7 @@ async def stream_watchlist_updates(
                 if row.get("companies")
             ]
             for sym in user_symbols:
-                symbol_subscribers[sym].add(auth_id)
+                get_broker().subscribe(sym, auth_id)
 
             # Initial prices are now served via REST (GET /watchlists/:id/prices).
             # SSE stream handles live updates only.
@@ -191,14 +195,7 @@ async def stream_watchlist_updates(
                     yield ": keep-alive\n\n"
         finally:
             try:
-                if queue in user_queues.get(auth_id, []):
-                    user_queues[auth_id].remove(queue)
-                if not user_queues.get(auth_id):
-                    user_queues.pop(auth_id, None)
-                    for sym in list(symbol_subscribers.keys()):
-                        symbol_subscribers[sym].discard(auth_id)
-                        if not symbol_subscribers[sym]:
-                            symbol_subscribers.pop(sym, None)
+                get_broker().remove_queue(auth_id, queue)
             except Exception:
                 pass
 
@@ -289,6 +286,7 @@ def get_stock_quote(
 
     # Check if this is a CDR holding (exchange_override = "TOR" in holdings)
     is_cdr = False
+    cdr_check_failed = False
     try:
         hold_check = (
             supabase.table("portfolio_holdings")
@@ -299,8 +297,12 @@ def get_stock_quote(
             .execute()
         )
         is_cdr = bool(hold_check.data)
-    except Exception:
-        pass
+    except Exception as exc:
+        cdr_check_failed = True
+        logger.warning(
+            "CDR holdings lookup failed for company %s (symbol %s): %s",
+            company_id, sym, exc, exc_info=True,
+        )
 
     md = (
         supabase.table("current_market_data")
@@ -312,9 +314,21 @@ def get_stock_quote(
     row = md.data[0] if md.data else None
     if not row:
         return {"symbol": sym, "currency": currency, "price": None,
-                "change": None, "changePercent": None, "lastUpdated": None}
-    price       = row.get("current_price")
-    prev_close  = row.get("close_price")
+                "change": None, "changePercent": None, "lastUpdated": None,
+                "isStale": True, "source": "unavailable"}
+    def _quote_float(value, field: str):
+        if value is None:
+            return None
+        try:
+            return float(value)
+        except (TypeError, ValueError) as exc:
+            logger.warning(
+                "Non-numeric %s for %s (%r): %s", field, sym, value, exc
+            )
+            return None
+
+    price       = _quote_float(row.get("current_price"), "current_price")
+    prev_close  = _quote_float(row.get("close_price"), "close_price")
     last_updated = row.get("last_updated")
 
     # Apply CDR adjustment via the single valuation rule (shared.valuation) so
@@ -341,20 +355,18 @@ def get_stock_quote(
             )
 
     change = change_percent = None
-    try:
-        if price is not None and prev_close is not None:
-            p, pc  = float(price), float(prev_close)
-            change = p - pc
-            change_percent = (change / pc) * 100 if pc else 0.0
-    except Exception:
-        pass
+    if price is not None and prev_close is not None:
+        change = price - prev_close
+        change_percent = (change / prev_close) * 100 if prev_close else 0.0
     return {
         "symbol":        sym,
         "currency":      currency,
-        "price":         float(price)          if price          is not None else None,
-        "change":        float(change)         if change         is not None else None,
+        "price":         price,
+        "change":        change,
         "changePercent": float(change_percent) if change_percent is not None else None,
         "lastUpdated":   last_updated,
+        "isStale":       True if cdr_check_failed else False,
+        "source":        "cdr_check_failed" if cdr_check_failed else "current_market_data",
     }
 
 
@@ -362,7 +374,8 @@ async def broadcast_stock_update(
     symbol: str, price: float, change: float, change_percent: float,
     identity: dict | None = None,
 ):
-    uids = symbol_subscribers.get(symbol, set())
+    broker = get_broker()
+    uids = broker.subscribers_for(symbol)
     if not uids:
         return
     if identity:
@@ -390,11 +403,14 @@ async def broadcast_stock_update(
             "source":        "live",
         }
     for uid in uids:
-        for queue in user_queues.get(uid, []):
+        # A shared broker fans the symbol out to every worker; each worker
+        # only writes to its own locally-attached queues.
+        for queue in broker.queues_for(uid):
             _safe_put(queue, payload)
 
 async def broadcast_valuation_ready(symbol: str, method: str, company_id: int) -> None:
-    uids = symbol_subscribers.get(symbol, set())
+    broker = get_broker()
+    uids = broker.subscribers_for(symbol)
     if not uids:
         return
     payload = {
@@ -404,7 +420,7 @@ async def broadcast_valuation_ready(symbol: str, method: str, company_id: int) -
         "companyId": company_id,
     }
     for uid in uids:
-        for queue in user_queues.get(uid, []):
+        for queue in broker.queues_for(uid):
             _safe_put(queue, payload)
 
 
@@ -457,17 +473,18 @@ async def _push_initial_prices(rows: list, queue: asyncio.Queue) -> None:
 
 async def subscribe_symbol(symbol: str, auth_id: str) -> bool:
     """Subscribe user to price updates for a symbol."""
-    symbol_subscribers[symbol].add(auth_id)
-    success = auth_id in symbol_subscribers.get(symbol, set())
+    broker = get_broker()
+    broker.subscribe(symbol, auth_id)
+    success = auth_id in broker.subscribers_for(symbol)
     logger.info(f"SSE: {symbol} subscribed for {auth_id} (success={success})")
     return success
 
 
 async def unsubscribe_symbol(symbol: str, auth_id: str) -> bool:
     """Unsubscribe user from price updates. Removes symbol if no subscribers remain."""
-    symbol_subscribers[symbol].discard(auth_id)
-    if symbol in symbol_subscribers and not symbol_subscribers[symbol]:
-        del symbol_subscribers[symbol]
+    broker = get_broker()
+    broker.unsubscribe(symbol, auth_id)
+    if symbol not in broker.subscribed_symbols():
         logger.info(f"SSE: {symbol} removed (no subscribers)")
     return True
 
@@ -540,7 +557,7 @@ def list_watchlists(
     except AppException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
     except Exception as e:
-        print(f"[ERROR] list_watchlists: {e}")
+        logger.exception("list_watchlists failed")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
@@ -607,7 +624,7 @@ def create_watchlist(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[ERROR] create_watchlist: {e}")
+        logger.exception("create_watchlist failed")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
@@ -656,7 +673,7 @@ def rename_watchlist(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[ERROR] rename_watchlist: {e}")
+        logger.exception("rename_watchlist failed")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
@@ -713,7 +730,7 @@ async def delete_watchlist(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[ERROR] delete_watchlist: {e}")
+        logger.exception("delete_watchlist failed")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
@@ -746,7 +763,7 @@ def get_watchlist_structure_by_id(
     except AppException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
     except Exception as e:
-        print(f"[ERROR] get_watchlist_structure_by_id: {e}")
+        logger.exception("get_watchlist_structure_by_id failed")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
@@ -756,12 +773,17 @@ def get_watchlist_structure_by_id(
 def get_watchlist_prices(
     request: Request,
     watchlist_id: int,
+    page: int = Query(1, ge=1, description="1-based page number"),
+    page_size: int = Query(50, ge=1, le=100, description="Items per page"),
     user: dict = Depends(get_current_user_dep),
 ):
     """Return current prices for all stocks in a watchlist.
 
     Used by the frontend on initial load instead of relying on the SSE
     initial push. Paginated at 50 stocks per page (default).
+
+    BE-07: `page`/`page_size` are typed, bounded Query parameters so malformed
+    input is rejected with 422 by FastAPI instead of a 500 in the handler.
     """
     from shared.price_utils import build_price_snapshot
 
@@ -769,9 +791,6 @@ def get_watchlist_prices(
         auth_id = user["sub"]
         db_user_id = _resolve_db_user_id(auth_id)
         _assert_watchlist_ownership(watchlist_id, db_user_id)
-
-        page = max(1, int(request.query_params.get("page", 1)))
-        page_size = min(100, max(1, int(request.query_params.get("page_size", 50))))
 
         items_res = (
             supabase.table("watchlist_items")
@@ -818,6 +837,7 @@ def get_watchlist_prices(
             sid = s.get("security_id")
             quote = listing_quotes.get(sid) if sid else None
             security = security_meta.get(sid) if sid else None
+            valuation_failed = False
             if quote and quote.get("current_price") is not None and security is not None:
                 from domain.valuation import price_for_listing
                 try:
@@ -839,8 +859,13 @@ def get_watchlist_prices(
                         "source": quote.get("source", "listing_quote"),
                     })
                     continue
-                except Exception:
-                    pass
+                except Exception as exc:
+                    valuation_failed = True
+                    logger.warning(
+                        "Listing quote valuation failed for security %s "
+                        "(stock %s in watchlist %s): %s",
+                        sid, s["symbol"], watchlist_id, exc, exc_info=True,
+                    )
 
             ps = price_snapshot.get(cid, {})
             results.append({
@@ -851,9 +876,9 @@ def get_watchlist_prices(
                 "prevClose": ps.get("prevClose"),
                 "change": ps.get("change"),
                 "changePercent": ps.get("changePercent"),
-                "isStale": ps.get("isStale", True),
+                "isStale": True if valuation_failed else ps.get("isStale", True),
                 "lastUpdated": ps.get("lastUpdated"),
-                "source": ps.get("source", "unknown"),
+                "source": "valuation_fallback" if valuation_failed else ps.get("source", "unknown"),
             })
 
         return {
@@ -870,5 +895,5 @@ def get_watchlist_prices(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[ERROR] get_watchlist_prices: {e}")
+        logger.exception("get_watchlist_prices failed")
         raise HTTPException(status_code=500, detail="Internal Server Error")

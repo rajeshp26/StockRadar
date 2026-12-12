@@ -6,6 +6,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import { useDividendHoldingDetail } from '../hooks/usePortfolio';
 import { getDateAxis, formatAxisTick } from '@/lib/chart-time-axis';
 import { useChartWidth } from '@/lib/use-chart-width';
+import { useCurrencyFormatter } from '../hooks/use-currency-formatter';
 
 interface DividendDetailDrawerProps {
     symbol: string | null;
@@ -16,6 +17,7 @@ interface DividendDetailDrawerProps {
 export function DividendDetailDrawer({ symbol, accountIds, onClose }: DividendDetailDrawerProps) {
     const { ref: widthRef, width: chartWidth } = useChartWidth();
     const { data, isLoading, error } = useDividendHoldingDetail(symbol, accountIds);
+    const formatCurrency = useCurrencyFormatter();
 
     useEffect(() => {
         const handleEsc = (e: KeyboardEvent) => {
@@ -26,9 +28,6 @@ export function DividendDetailDrawer({ symbol, accountIds, onClose }: DividendDe
     }, [onClose]);
 
     if (!symbol) return null;
-
-    const formatCurrency = (v: number) =>
-        v.toLocaleString(undefined, { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
 
     const dividendChartData = data?.dividend_history.map((d) => ({ ...d, date: d.date.slice(0, 7) })) ?? [];
     const dividendAxis = getDateAxis('ALL', dividendChartData.map((d) => d.date), { widthPx: chartWidth });

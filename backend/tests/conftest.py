@@ -158,3 +158,22 @@ os.environ.setdefault("FIREBASE_ADMIN_CLIENT_EMAIL", "test@test.iam.gserviceacco
 os.environ.setdefault("FIREBASE_ADMIN_PRIVATE_KEY", "-----BEGIN PRIVATE KEY-----\nMOCK\n-----END PRIVATE KEY-----")
 import warnings as _warnings
 _warnings.filterwarnings("ignore", category=DeprecationWarning)
+
+
+# ── X-07: live-stack marker gate ────────────────────────────────────────────────
+# `pyproject.toml` documents integration/e2e/browser as gated by
+# RUN_INTEGRATION_TESTS=1, but a documented marker is not an executable gate.
+# Without this hook, CI running plain `pytest tests/` with real Supabase secrets
+# executes tests that hit live services. Opt in explicitly; default to skip.
+_LIVE_STACK_MARKERS = {"integration", "e2e", "browser"}
+
+
+def pytest_collection_modifyitems(config, items):
+    if os.environ.get("RUN_INTEGRATION_TESTS") == "1":
+        return
+    skip_live = pytest.mark.skip(
+        reason="live-stack test; set RUN_INTEGRATION_TESTS=1 to run"
+    )
+    for item in items:
+        if any(marker.name in _LIVE_STACK_MARKERS for marker in item.iter_markers()):
+            item.add_marker(skip_live)

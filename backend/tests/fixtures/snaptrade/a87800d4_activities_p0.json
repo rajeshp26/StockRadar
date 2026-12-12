@@ -1,0 +1,657 @@
+{
+  "data": [
+    {
+      "id": "e5f6b9f6-890b-4644-9822-aa5a7d756371",
+      "symbol": null,
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "WITHDRAWAL",
+      "description": "ACH withdrawal",
+      "amount": -500.0,
+      "price": 0.0,
+      "units": 0.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-6",
+      "settlement_date": null,
+      "trade_date": "2026-12-04T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "b5e56076-7cab-4a79-bfc1-a14746da0ae3",
+      "symbol": null,
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "TRANSFER",
+      "description": "Cash transfer",
+      "amount": 1000.0,
+      "price": 0.0,
+      "units": 0.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-14",
+      "settlement_date": null,
+      "trade_date": "2026-12-01T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "946d510e-4a85-45fd-bfee-8cfbc9e3dd51",
+      "symbol": {
+        "description": "NVIDIA Corporation",
+        "id": "f2d10516-9aff-4338-b983-8db42a8bce91",
+        "symbol": "NVDA",
+        "raw_symbol": "NVDA",
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+        },
+        "exchange": {
+          "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+          "code": "NASDAQ",
+          "mic_code": "XNAS",
+          "name": "NASDAQ",
+          "suffix": null,
+          "timezone": "America/New_York",
+          "start_time": "09:30:00",
+          "close_time": "16:00:00"
+        },
+        "logo_url": "https://api.twelvedata.com/logo/nvidia.com",
+        "type": {
+          "id": "515c27d1-8471-4dec-a234-af12184c51d4",
+          "code": "cs",
+          "description": "Common Stock",
+          "is_supported": true
+        },
+        "figi_code": "BBG000BBK0R0",
+        "figi_instrument": {
+          "figi_code": "BBG000BBK0R0",
+          "figi_share_class": "BBG001S5TZJ6"
+        }
+      },
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "BUY",
+      "description": "Buy 20 NVDA @ 120.00",
+      "amount": -2400.0,
+      "price": 120.0,
+      "units": 20.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-5",
+      "settlement_date": "2026-12-01T00:36:34.091166Z",
+      "trade_date": "2026-11-30T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "27eff380-ab33-4ed6-8e24-66966ed338aa",
+      "symbol": {
+        "description": "NVIDIA Corporation",
+        "id": "f2d10516-9aff-4338-b983-8db42a8bce91",
+        "symbol": "NVDA",
+        "raw_symbol": "NVDA",
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+        },
+        "exchange": {
+          "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+          "code": "NASDAQ",
+          "mic_code": "XNAS",
+          "name": "NASDAQ",
+          "suffix": null,
+          "timezone": "America/New_York",
+          "start_time": "09:30:00",
+          "close_time": "16:00:00"
+        },
+        "logo_url": "https://api.twelvedata.com/logo/nvidia.com",
+        "type": {
+          "id": "515c27d1-8471-4dec-a234-af12184c51d4",
+          "code": "cs",
+          "description": "Common Stock",
+          "is_supported": true
+        },
+        "figi_code": "BBG000BBK0R0",
+        "figi_instrument": {
+          "figi_code": "BBG000BBK0R0",
+          "figi_share_class": "BBG001S5TZJ6"
+        }
+      },
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "EXTERNAL_ASSET_TRANSFER_OUT",
+      "description": "Transfer out 2 NVDA",
+      "amount": -240.0,
+      "price": 120.0,
+      "units": -2.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-13",
+      "settlement_date": null,
+      "trade_date": "2026-11-29T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "04330470-92e0-4b93-9707-77d81d09f4c1",
+      "symbol": {
+        "description": "Fidelity 500 Index Fund",
+        "id": "c45f304b-846e-4f8c-b985-34278705d90c",
+        "symbol": "FXAIX",
+        "raw_symbol": "FXAIX",
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+        },
+        "exchange": {
+          "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+          "code": "NASDAQ",
+          "mic_code": "XNAS",
+          "name": "NASDAQ",
+          "suffix": null,
+          "timezone": "America/New_York",
+          "start_time": "09:30:00",
+          "close_time": "16:00:00"
+        },
+        "logo_url": "https://api.twelvedata.com/logo/fidelity.com",
+        "type": {
+          "id": "a6a7ed04-ec42-40f6-9afe-c8e4210d6b9b",
+          "code": "oef",
+          "description": "Open Ended Fund",
+          "is_supported": false
+        },
+        "figi_code": "BBG001P8F023",
+        "figi_instrument": {
+          "figi_code": "BBG001P8F023",
+          "figi_share_class": "BBG001TX1Z13"
+        }
+      },
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "DIVIDEND",
+      "description": "FXAIX dividend",
+      "amount": 62.31,
+      "price": 0.0,
+      "units": 0.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-31",
+      "settlement_date": null,
+      "trade_date": "2026-11-25T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "5c71439d-9eba-4c3d-ab5a-d56676fa7e39",
+      "symbol": null,
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "INTEREST",
+      "description": "Cash interest",
+      "amount": 3.14,
+      "price": 0.0,
+      "units": 0.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-7",
+      "settlement_date": null,
+      "trade_date": "2026-11-17T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "e2f0b309-46ef-4f18-9d66-7de38d0e3e32",
+      "symbol": null,
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "DISTRIBUTION",
+      "description": "Fund distribution",
+      "amount": 15.0,
+      "price": 0.0,
+      "units": 0.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-22",
+      "settlement_date": null,
+      "trade_date": "2026-11-16T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "72dc3f54-e115-43d3-960b-c5db7ec14db1",
+      "symbol": {
+        "description": "Alphabet Inc. Class A Common Stock",
+        "id": "7be63bdb-f517-4ba4-b509-b7de77d96fd3",
+        "symbol": "GOOGL",
+        "raw_symbol": "GOOGL",
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+        },
+        "exchange": {
+          "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+          "code": "NASDAQ",
+          "mic_code": "XNAS",
+          "name": "NASDAQ",
+          "suffix": null,
+          "timezone": "America/New_York",
+          "start_time": "09:30:00",
+          "close_time": "16:00:00"
+        },
+        "logo_url": "https://api.twelvedata.com/logo/abc.xyz",
+        "type": {
+          "id": "515c27d1-8471-4dec-a234-af12184c51d4",
+          "code": "cs",
+          "description": "Common Stock",
+          "is_supported": true
+        },
+        "figi_code": "BBG009S4MT03",
+        "figi_instrument": {
+          "figi_code": "BBG009S4MT03",
+          "figi_share_class": "BBG009S39JY5"
+        }
+      },
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "EXTERNAL_ASSET_TRANSFER_IN",
+      "description": "Transfer in 3 GOOGL",
+      "amount": 510.0,
+      "price": 170.0,
+      "units": 3.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-12",
+      "settlement_date": null,
+      "trade_date": "2026-11-15T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "165913f8-e08b-4a7f-b30c-6341cd6a3cf6",
+      "symbol": null,
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "INTERNAL_CASH_TRANSFER_IN",
+      "description": "Internal cash transfer in",
+      "amount": 750.0,
+      "price": 0.0,
+      "units": 0.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-23",
+      "settlement_date": null,
+      "trade_date": "2026-11-14T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "5c91f6f3-377a-4e24-8395-7478b5abbbc5",
+      "symbol": {
+        "description": "NVIDIA Corporation",
+        "id": "f2d10516-9aff-4338-b983-8db42a8bce91",
+        "symbol": "NVDA",
+        "raw_symbol": "NVDA",
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+        },
+        "exchange": {
+          "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+          "code": "NASDAQ",
+          "mic_code": "XNAS",
+          "name": "NASDAQ",
+          "suffix": null,
+          "timezone": "America/New_York",
+          "start_time": "09:30:00",
+          "close_time": "16:00:00"
+        },
+        "logo_url": "https://api.twelvedata.com/logo/nvidia.com",
+        "type": {
+          "id": "515c27d1-8471-4dec-a234-af12184c51d4",
+          "code": "cs",
+          "description": "Common Stock",
+          "is_supported": true
+        },
+        "figi_code": "BBG000BBK0R0",
+        "figi_instrument": {
+          "figi_code": "BBG000BBK0R0",
+          "figi_share_class": "BBG001S5TZJ6"
+        }
+      },
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "STOCK_MERGER",
+      "description": "NVDA merger share exchange",
+      "amount": 0.0,
+      "price": 0.0,
+      "units": 4.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-21",
+      "settlement_date": null,
+      "trade_date": "2026-11-13T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "45d07e28-e47d-4eb5-84af-5f78c922c5d8",
+      "symbol": null,
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "INTERNAL_CASH_TRANSFER_OUT",
+      "description": "Internal cash transfer out",
+      "amount": -250.0,
+      "price": 0.0,
+      "units": 0.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-24",
+      "settlement_date": null,
+      "trade_date": "2026-11-11T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "1dc5c202-548e-4539-bb6c-5f9c2f529f60",
+      "symbol": {
+        "description": "Fidelity Hereford Street Trust - Fidelity Government Money Market Fund",
+        "id": "a5530fbb-0b00-4d95-a4a8-f88362979611",
+        "symbol": "SPAXX",
+        "raw_symbol": "SPAXX",
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+        },
+        "exchange": {
+          "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+          "code": "NASDAQ",
+          "mic_code": "XNAS",
+          "name": "NASDAQ",
+          "suffix": null,
+          "timezone": "America/New_York",
+          "start_time": "09:30:00",
+          "close_time": "16:00:00"
+        },
+        "logo_url": null,
+        "type": {
+          "id": "a6a7ed04-ec42-40f6-9afe-c8e4210d6b9b",
+          "code": "oef",
+          "description": "Open Ended Fund",
+          "is_supported": false
+        },
+        "figi_code": "BBG000B9Y9C7",
+        "figi_instrument": {
+          "figi_code": "BBG000B9Y9C7",
+          "figi_share_class": "BBG001S5P6W9"
+        }
+      },
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "BUY",
+      "description": "Buy 3500 SPAXX @ 1.00",
+      "amount": -3500.0,
+      "price": 1.0,
+      "units": 3500.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-30",
+      "settlement_date": "2026-11-12T00:36:34.091166Z",
+      "trade_date": "2026-11-11T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "20d7724c-b68a-4c27-ae0e-8cac97240029",
+      "symbol": {
+        "description": "Alphabet Inc. Class A Common Stock",
+        "id": "7be63bdb-f517-4ba4-b509-b7de77d96fd3",
+        "symbol": "GOOGL",
+        "raw_symbol": "GOOGL",
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+        },
+        "exchange": {
+          "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+          "code": "NASDAQ",
+          "mic_code": "XNAS",
+          "name": "NASDAQ",
+          "suffix": null,
+          "timezone": "America/New_York",
+          "start_time": "09:30:00",
+          "close_time": "16:00:00"
+        },
+        "logo_url": "https://api.twelvedata.com/logo/abc.xyz",
+        "type": {
+          "id": "515c27d1-8471-4dec-a234-af12184c51d4",
+          "code": "cs",
+          "description": "Common Stock",
+          "is_supported": true
+        },
+        "figi_code": "BBG009S4MT03",
+        "figi_instrument": {
+          "figi_code": "BBG009S4MT03",
+          "figi_share_class": "BBG009S39JY5"
+        }
+      },
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "INTERNAL_ASSET_TRANSFER_IN",
+      "description": "Internal transfer in 1 GOOGL",
+      "amount": 170.0,
+      "price": 170.0,
+      "units": 1.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-25",
+      "settlement_date": null,
+      "trade_date": "2026-11-10T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "8d9ff245-1764-442d-bf52-34e6371a03a9",
+      "symbol": {
+        "description": "NVIDIA Corporation",
+        "id": "f2d10516-9aff-4338-b983-8db42a8bce91",
+        "symbol": "NVDA",
+        "raw_symbol": "NVDA",
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+        },
+        "exchange": {
+          "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+          "code": "NASDAQ",
+          "mic_code": "XNAS",
+          "name": "NASDAQ",
+          "suffix": null,
+          "timezone": "America/New_York",
+          "start_time": "09:30:00",
+          "close_time": "16:00:00"
+        },
+        "logo_url": "https://api.twelvedata.com/logo/nvidia.com",
+        "type": {
+          "id": "515c27d1-8471-4dec-a234-af12184c51d4",
+          "code": "cs",
+          "description": "Common Stock",
+          "is_supported": true
+        },
+        "figi_code": "BBG000BBK0R0",
+        "figi_instrument": {
+          "figi_code": "BBG000BBK0R0",
+          "figi_share_class": "BBG001S5TZJ6"
+        }
+      },
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "INTERNAL_ASSET_TRANSFER_OUT",
+      "description": "Internal transfer out 1 NVDA",
+      "amount": -120.0,
+      "price": 120.0,
+      "units": -1.0,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-26",
+      "settlement_date": null,
+      "trade_date": "2026-11-09T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    },
+    {
+      "id": "24e823bb-d5c0-47cf-8257-7b7e46ef7110",
+      "symbol": {
+        "description": "Fidelity 500 Index Fund",
+        "id": "c45f304b-846e-4f8c-b985-34278705d90c",
+        "symbol": "FXAIX",
+        "raw_symbol": "FXAIX",
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+        },
+        "exchange": {
+          "id": "ff4b2ffc-5a0e-4471-9cf5-95c0c30cdedd",
+          "code": "NASDAQ",
+          "mic_code": "XNAS",
+          "name": "NASDAQ",
+          "suffix": null,
+          "timezone": "America/New_York",
+          "start_time": "09:30:00",
+          "close_time": "16:00:00"
+        },
+        "logo_url": "https://api.twelvedata.com/logo/fidelity.com",
+        "type": {
+          "id": "a6a7ed04-ec42-40f6-9afe-c8e4210d6b9b",
+          "code": "oef",
+          "description": "Open Ended Fund",
+          "is_supported": false
+        },
+        "figi_code": "BBG001P8F023",
+        "figi_instrument": {
+          "figi_code": "BBG001P8F023",
+          "figi_share_class": "BBG001TX1Z13"
+        }
+      },
+      "currency_universal_symbol": null,
+      "option_symbol": null,
+      "instrument": null,
+      "currency": {
+        "code": "USD",
+        "name": "US Dollar",
+        "id": "57f81c53-bdda-45a7-a51f-032afd1ae41b"
+      },
+      "type": "BUY",
+      "description": "Buy 120.5432 FXAIX @ 178.00",
+      "amount": -21456.69,
+      "price": 178.0,
+      "units": 120.5432,
+      "fee": 0.0,
+      "fx_rate": null,
+      "external_reference_id": "sandbox-activity-29",
+      "settlement_date": "2026-11-08T00:36:34.091166Z",
+      "trade_date": "2026-11-07T00:36:34.091166Z",
+      "institution": "sandbox",
+      "option_type": ""
+    }
+  ],
+  "pagination": {
+    "offset": 0,
+    "limit": 1000,
+    "total": 15
+  }
+}

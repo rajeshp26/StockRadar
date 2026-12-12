@@ -11,6 +11,7 @@ expression rather than unconditional concatenation.
 """
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -61,12 +62,23 @@ _STALE_ROWS_SQL = f"""
 # canonical expression on a synthetic relation. This proves the detector would
 # flag the defect if it reappeared, without mutating the live catalog.
 def _connect():
-    """Connect to the local catalog, skipping cleanly when it is not running."""
-    psycopg2 = pytest.importorskip("psycopg2")
+    """Connect to the local catalog.
+
+    X-08: reachability is no longer silently skipped. The live tests are marked
+    `integration`, so the default suite never calls this; when a developer opts
+    in with RUN_INTEGRATION_TESTS=1, a missing driver or an unreachable database
+    is a failure, not a green-looking skip.
+    """
+    try:
+        import psycopg2
+    except ImportError as exc:  # pragma: no cover - dev lock pins the driver
+        raise RuntimeError(
+            "psycopg2-binary is required for the live-catalog regression tests"
+        ) from exc
     try:
         return psycopg2.connect(LOCAL_DB)
     except Exception as exc:
-        pytest.skip(f"local Supabase unreachable: {exc}")
+        raise RuntimeError(f"local Supabase unreachable at {LOCAL_DB}: {exc}") from exc
 
 
 _PROBE_VALUES = ", ".join(["(%s, %s, %s, %s)"] * len(KNOWN_BAD_ROWS))
@@ -123,6 +135,7 @@ def test_unsuffixed_symbol_still_gets_its_exchange_suffix():
     assert provider_symbol_for("SU", "TSXV") == "SU.V"
 
 
+@pytest.mark.integration
 def test_live_catalog_has_no_stale_provider_symbols():
     """The repair must be *applied*, not merely present as reviewed SQL text."""
     conn = _connect()
@@ -136,6 +149,7 @@ def test_live_catalog_has_no_stale_provider_symbols():
     assert stale == [], f"live catalog still serves invalid tickers: {stale}"
 
 
+@pytest.mark.integration
 def test_stale_detector_flags_all_captured_bad_rows():
     """Durable red oracle: the invariant query catches every logged bad row.
 
@@ -155,9 +169,10 @@ def test_stale_detector_flags_all_captured_bad_rows():
     assert all(canonical == symbol for _, symbol, _, canonical in flagged)
 
 
+@pytest.mark.integration
 def test_live_catalog_rejects_a_doubled_provider_suffix():
     """The schema must reject a reintroduced bad row, not merely detect it."""
-    psycopg2 = pytest.importorskip("psycopg2")
+    import psycopg2
     conn = _connect()
     try:
         with conn.cursor() as cur:
@@ -170,6 +185,34 @@ def test_live_catalog_rejects_a_doubled_provider_suffix():
     finally:
         conn.rollback()
         conn.close()
+
+
+@pytest.mark.parametrize(
+    "test_name",
+    [
+        "test_live_catalog_has_no_stale_provider_symbols",
+        "test_stale_detector_flags_all_captured_bad_rows",
+        "test_live_catalog_rejects_a_doubled_provider_suffix",
+    ],
+)
+def test_live_catalog_tests_are_explicitly_gated(test_name):
+    """X-08: live assertions must be opt-in, never silently skipped in CI."""
+    marks = globals()[test_name].pytestmark
+    assert any(mark.name == "integration" for mark in marks)
+
+
+def test_connect_fails_loudly_when_db_is_unreachable(monkeypatch):
+    """An explicitly selected live test must fail, not report a green skip."""
+
+    class _BrokenDriver:
+        @staticmethod
+        def connect(dsn):
+            raise OSError("connection refused")
+
+    monkeypatch.setitem(sys.modules, "psycopg2", _BrokenDriver())
+
+    with pytest.raises(RuntimeError, match="unreachable"):
+        _connect()
 
 
 def test_forward_repair_migration_exists_and_uses_idempotent_expression():

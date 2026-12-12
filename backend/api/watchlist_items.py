@@ -287,17 +287,20 @@ async def refresh_stock_financials(
 ) -> dict:
     try:
         auth_id = user_token["sub"]
-        get_db_user_id(auth_id, repo)  # auth check — result unused
+        db_user_id = get_db_user_id(auth_id, repo)
+        normalized_symbol = symbol.upper()
 
-        company = repo.find_company_by_symbol(symbol.upper())
-        if not company:
+        company = repo.find_company_by_symbol(normalized_symbol)
+        # Authentication alone is not enough on a write path: the symbol must
+        # belong to one of this user's watchlists (BE-04).
+        if not company or not repo.user_has_symbol(db_user_id, normalized_symbol):
             raise HTTPException(
                 status_code=404,
                 detail=f"Stock '{symbol}' not found in your watchlists",
             )
 
         result = await service.refresh_company_financials(
-            symbol=symbol.upper(),
+            symbol=normalized_symbol,
             company_id=company["company_id"],
         )
 

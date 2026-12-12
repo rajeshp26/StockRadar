@@ -11,7 +11,6 @@ SECURITY PRINCIPLES (fail-closed):
 from __future__ import annotations
 
 import logging
-import os
 
 from fastapi import HTTPException, Request, status
 from slowapi import Limiter
@@ -23,6 +22,7 @@ from application.services.valuation_service import ValuationService
 
 # Services
 from application.services.watchlist_service import WatchlistService
+from config import settings
 from infrastructure.repositories.financial_repository import SupabaseFinancialRepository
 
 # Repositories
@@ -66,12 +66,12 @@ def get_current_user_dep():
 # ============================================================================
 
 def get_user_identifier(request: Request) -> str:
-    """
-    Get unique identifier for rate limiting.
+    """Return a rate-limit identity that cannot be spoofed by the caller.
 
-    Default: client IP from the ASGI connection (request.client.host).
-    Optional: use X-Forwarded-For ONLY if TRUST_PROXY_HEADERS=true
-    to avoid spoofing in untrusted deployments.
+    The ASGI peer address is authoritative unless proxy-header support is
+    explicitly enabled through validated settings. When it is, only the
+    right-most trusted hop is used; the left-most XFF entry is caller-controlled
+    and must never be trusted (BE-03).
     """
     ip = "unknown"
     try:
@@ -80,16 +80,22 @@ def get_user_identifier(request: Request) -> str:
     except Exception:
         ip = "unknown"
 
-    trust_proxy = os.getenv("TRUST_PROXY_HEADERS", "false").strip().lower() in ("1", "true", "yes")
-    if trust_proxy:
-        xff = request.headers.get("x-forwarded-for")
-        if xff:
-            # XFF may contain a chain: "client, proxy1, proxy2"
-            first = xff.split(",")[0].strip()
-            if first:
-                ip = first
+    if not settings.TRUST_PROXY_HEADERS:
+        return ip
 
-    return ip
+    xff = request.headers.get("x-forwarded-for")
+    if not xff:
+        return ip
+
+    hops = [hop.strip() for hop in xff.split(",") if hop.strip()]
+    trusted_hops = settings.TRUSTED_PROXY_HOPS
+    if len(hops) < trusted_hops:
+        # The chain is shorter than the number of proxies we expect: the
+        # forwarding history is incomplete, so fall back to the peer address.
+        return ip
+
+    candidate = hops[-trusted_hops]
+    return candidate or ip
 
 
 limiter = Limiter(key_func=get_user_identifier)
@@ -213,9 +219,16 @@ def get_financial_repository() -> SupabaseFinancialRepository:
     return _financial_repo
 
 
-def get_ai_provider() -> AIProvider:
-    """Get or create OpenRouterProvider singleton."""
+def get_ai_provider() -> AIProvider | None:
+    """Get the configured AI provider, or ``None`` when AI is disabled.
+
+    This is the single public provider seam. Routes must depend on it rather
+    than reaching into the AI service's private accessor.
+    """
     global _ai_provider
+    if not settings.OPEN_ROUTER_KEY:
+        logger.info("[AI] OPEN_ROUTER_KEY not set — AI disabled")
+        return None
     if _ai_provider is None:
         logger.debug("Initializing OpenRouterProvider")
         _ai_provider = OpenRouterProvider()

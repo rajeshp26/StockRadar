@@ -26,17 +26,32 @@ export const CSRF_HEADER_NAME = "X-CSRF-Token";
 
 // ── Secret ───────────────────────────────────────────────────────────────────
 
+type DevCsrfState = { secret?: string; warned?: boolean };
+type GlobalWithDevCsrf = typeof globalThis & {
+    __stockerproDevCsrfState?: DevCsrfState;
+};
+
 function getCsrfSecret(): string {
     const secret = process.env.CSRF_SECRET;
     if (secret) return secret;
 
     if (process.env.NODE_ENV !== "production") {
-        // Dev fallback — log a warning so developers know to set it
-        console.warn(
-            "[csrf] CSRF_SECRET not set. Using insecure dev fallback. " +
-            "Set CSRF_SECRET in .env.local for development."
-        );
-        return "dev-csrf-secret-not-for-production-use-replace-me";
+        // Generate once per process, shared across bundled copies of this module:
+        // a fixed, source-visible fallback would let anyone forge dev CSRF tokens,
+        // and warning on every mutation hid real console output. Cookies minted
+        // before a dev restart simply rotate.
+        const state = ((globalThis as GlobalWithDevCsrf).__stockerproDevCsrfState ??= {});
+        if (!state.secret) {
+            state.secret = randomBytes(32).toString("hex");
+            if (!state.warned) {
+                state.warned = true;
+                console.warn(
+                    "[csrf] CSRF_SECRET not set. Generated an ephemeral development " +
+                    "secret; set CSRF_SECRET in .env.local for stable sessions."
+                );
+            }
+        }
+        return state.secret;
     }
 
     throw new Error(

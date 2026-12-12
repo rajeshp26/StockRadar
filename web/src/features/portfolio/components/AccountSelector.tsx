@@ -3,7 +3,6 @@
 import { useState, useMemo } from 'react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ACCOUNT_TYPE_COLORS } from '../types/portfolio.types';
 import type { PortfolioAccount } from '../types/portfolio.types';
 
 const ACCOUNT_TYPE_BADGE: Record<string, string> = {

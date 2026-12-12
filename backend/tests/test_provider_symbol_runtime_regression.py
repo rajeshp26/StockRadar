@@ -131,9 +131,14 @@ async def _run_one_monitor_cycle(
         raise asyncio.CancelledError
 
     with ExitStack() as stack:
+        class _SubscribedBroker:
+            """BE-08: main reads active symbols through the broker seam."""
+
+            def subscribed_symbols(self):
+                return [stale_security["symbol"]]
+
         stack.enter_context(
-            patch("api.watchlists.symbol_subscribers",
-                  {stale_security["symbol"]: {"user-1"}})
+            patch("shared.sse_broker.get_broker", return_value=_SubscribedBroker())
         )
         stack.enter_context(
             patch("api.watchlists.broadcast_stock_update", broadcast)

@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { AccentLine, SectionHeader } from './DividendsSharedUI';
 import type { UpcomingExDate } from '../types/portfolio.types';
+import { useCurrencyFormatter } from '../hooks/use-currency-formatter';
 
 interface DividendsUpcomingCardProps {
     data: UpcomingExDate[] | undefined;
@@ -37,10 +38,8 @@ function daysUntil(dateStr: string): number {
     return Math.ceil((d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-const formatCurrency = (v: number) =>
-    v.toLocaleString(undefined, { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
-
 export function DividendsUpcomingCard({ data, isLoading, error }: DividendsUpcomingCardProps) {
+    const formatCurrency = useCurrencyFormatter();
     const todayKey = useMemo(() => fmtKey(new Date()), []);
 
     const [viewMonth, setViewMonth] = useState(() => {

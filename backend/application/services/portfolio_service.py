@@ -23,6 +23,7 @@ from application.parsers.portfolio_parser import (
     canonical_brokerage_code,
     get_parser,
 )
+from application.services.holding_pricing import enrich_holdings_with_prices
 from application.services.benchmark_series_guard import (
     BenchmarkSeriesGuard,
     compute_series_fingerprint,
@@ -722,65 +723,15 @@ class PortfolioService:
         today = now_utc().date()
         fx_svc = FXService(supabase) if settings.ENABLE_FX_CONVERSION else None
 
-        for h in holdings:
-            cid = h.get("company_id")
-            price = prices.get(cid)
-            qty = h.get("quantity", 0) or 0
-            total_cost = h.get("total_cost", 0) or 0
-            avg_cost = h.get("average_cost", 0) or 0
-            if price is not None:
-                effective_price = price
-                if h.get("exchange_override") == "TOR":
-                    acc_currency = account_currency_map.get(h.get("account_id"), "CAD")
-                    fx_rate = None
-                    if fx_svc is not None:
-                        try:
-                            fx_rate = fx_svc.get_rate("USD", acc_currency, today)
-                        except Exception:
-                            fx_rate = None
-                    adjusted = adjust_cdr_price(
-                        price,
-                        is_cdr=True,
-                        cdr_ratio=cdr_ratios.get(cid),
-                        price_source="current_market_data",
-                        account_currency=acc_currency,
-                        fx_rate=fx_rate,
-                        layer="portfolio_service.enrich",
-                        company_id=cid,
-                    )
-                    effective_price = float(adjusted.price)
-                    h["price_currency"] = "CAD"  # CAD now; do not re-convert below
-                h["current_price"] = effective_price
-                h["current_value"] = effective_price * qty
-            else:
-                h["current_price"] = float(avg_cost) if avg_cost else 0.0
-                h["current_value"] = float(total_cost) if total_cost else 0.0
-
-        # Apply FX conversion per-account
-        if settings.ENABLE_FX_CONVERSION:
-            for h in holdings:
-                acc_id = h.get("account_id")
-                acc_currency = account_currency_map.get(acc_id, "CAD") if acc_id else "CAD"
-                raw_value = Decimal(str(h.get("current_value") or 0))
-                raw_cost = Decimal(str(h.get("total_cost") or 0))
-                conv_value, conv_cost = convert_holding_fx(
-                    h, raw_value, raw_cost, acc_currency,
-                    fx_svc, today, True,
-                )
-                h["current_value"] = float(conv_value)
-                h["total_cost"] = float(conv_cost)
-                h["value_currency"] = acc_currency
-        else:
-            for h in holdings:
-                h["value_currency"] = "CAD"
-
-        for h in holdings:
-            total_cost = h.get("total_cost", 0) or 0
-            h["unrealized_gain_loss"] = h["current_value"] - float(total_cost)
-            h["unrealized_gain_loss_pct"] = (
-                (h["unrealized_gain_loss"] / float(total_cost) * 100)
-                if float(total_cost) > 0 else 0.0
-            )
+        enrich_holdings_with_prices(
+            holdings,
+            prices,
+            cdr_ratios,
+            account_currency_map,
+            fx_svc=fx_svc,
+            enable_fx=settings.ENABLE_FX_CONVERSION,
+            as_of=today,
+        )
         holdings.sort(key=lambda h: h.get("current_value") or 0, reverse=True)
         return holdings
 

@@ -9,31 +9,26 @@ import pytest
 
 sys.path.insert(0, 'C:/Project/StockerPro/StockerPro/backend')
 
-from collections import defaultdict
-
 
 class TestSSEHelpers:
     """Tests for SSE subscription helpers."""
 
     @pytest.fixture
     def clean_state(self):
-        """Clean SSE state before and after each test."""
-        # Store original state
+        """Clean SSE state before and after each test via the injected broker.
+
+        BE-08 moved ownership of the queues/subscriber map to the broker. Reset
+        it in place so module-level aliases in ``api.watchlists`` stay valid.
+        """
         import api.watchlists as watchlists_module
+        from shared.sse_broker import get_broker
 
-        # Backup original state
-        original_user_queues = watchlists_module.user_queues.copy()
-        original_symbol_subscribers = watchlists_module.symbol_subscribers.copy()
-
-        # Clean state
-        watchlists_module.user_queues = defaultdict(list)
-        watchlists_module.symbol_subscribers = defaultdict(set)
-
-        yield watchlists_module
-
-        # Restore original state
-        watchlists_module.user_queues = original_user_queues
-        watchlists_module.symbol_subscribers = original_symbol_subscribers
+        broker = get_broker()
+        broker.reset()
+        try:
+            yield watchlists_module
+        finally:
+            broker.reset()
 
     @pytest.mark.asyncio
     async def test_subscribe_symbol_adds_to_registry(self, clean_state):

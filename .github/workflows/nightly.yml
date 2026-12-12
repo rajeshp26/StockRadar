@@ -24,4 +24,8 @@ jobs:
         run: |
           pip install --quiet pip-tools
           pip-compile --upgrade requirements.in -o requirements.txt
-          git diff --exit-code requirements.txt
+          # X-15: requirements-dev.in pulls in the prod lock via -r/-c, so the dev
+          # lock must be regenerated in the same job or it silently diverges from
+          # the upgraded production pins.
+          pip-compile --upgrade requirements-dev.in -o requirements-dev.txt
+          git diff --exit-code requirements.txt requirements-dev.txt

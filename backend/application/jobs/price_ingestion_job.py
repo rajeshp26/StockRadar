@@ -2,13 +2,13 @@ import asyncio
 import logging
 import random
 import time
-from datetime import date
 from typing import Any
 
 from config import settings
 from infrastructure.repositories.price_repository import PriceRepository
 from providers.yfinance_provider import YFinanceProvider
 from shared.constants import get_effective_skipped_symbols
+from shared.time_utils import now_utc
 
 logger = logging.getLogger("stockerpro.price.ingestion")
 
@@ -142,7 +142,9 @@ async def _update_cdr_ratios():
     if not cdr_cids:
         return
 
-    today = date.today().isoformat()
+    # BE-16: use the project's UTC clock so the audio/trading date cannot drift
+    # by a day on hosts in a non-UTC timezone near midnight.
+    today = now_utc().date().isoformat()
     updated = 0
     for cid in cdr_cids:
         try:

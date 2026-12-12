@@ -1,5 +1,6 @@
 # Next.js build output
 .next/
+.next-e2e-*/
 
 # Node.js dependencies
 node_modules/
@@ -14,6 +15,8 @@ test-results/
 # E2E test auth state (contains tokens)
 e2e/.auth/
 
-# E2E test environment (contains credentials)
+# Environment files (contain credentials). Only the value-free template is tracked.
+.env*
+!.env.example
 .env.e2e
 e2e/.env.e2e

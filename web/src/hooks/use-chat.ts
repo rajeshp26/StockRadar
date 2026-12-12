@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
+import { getCsrfToken } from "@/lib/api";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -41,6 +42,9 @@ export function useChat(symbol: string) {
             headers: {
               "Content-Type": "application/json",
               "X-Requested-With": "XMLHttpRequest",
+              ...(getCsrfToken()
+                ? { "X-CSRF-Token": getCsrfToken() as string }
+                : {}),
             },
             body: JSON.stringify({
               messages: updatedMessages.map((m) => ({

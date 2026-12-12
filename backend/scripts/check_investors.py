@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Check if pending investors have SEC filings"""
+import os
 import sys
 sys.path.insert(0, '.')
 
 from edgar import Company, set_identity
 from datetime import datetime
 
-set_identity("StockerPro backfill script rajeshp01@gmail.com")
+set_identity(os.environ.get("EDGAR_IDENTITY", "StockerPro backfill script contact@example.com"))
 
 # Updated with verified CIKs (May 2026) - 13F-HR Only
 investors = [

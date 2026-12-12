@@ -1,5 +1,6 @@
 // web/src/app/layout.tsx
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import localFont from "next/font/local";
 import { cn } from "@/lib/utils";
 import { ReactQueryProvider } from "@/providers/query-provider";
@@ -32,11 +33,15 @@ export const viewport: Viewport = {
   themeColor: "#060914",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // WEB-011: reading request headers opts every page into dynamic rendering,
+  // which is required for the per-request CSP nonce to stay fresh.
+  await headers();
+
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <head />

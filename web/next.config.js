@@ -3,6 +3,10 @@ const path = require("path");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // E2E servers can opt into a private build directory. Two Next processes sharing
+  // the default .next directory race on _buildManifest.js.tmp.* and return HTTP 500.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
+
   // Static analysis is a separate, ratcheted gate step (framework/tools/lint_budget.py
   // --tool eslint). Re-running the same lint inside next build would fail the build on
   // previously recorded debt and give that debt a second, unratched veto.

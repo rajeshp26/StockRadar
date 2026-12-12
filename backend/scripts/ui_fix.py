@@ -1,4 +1,5 @@
 """Test the UI endpoint values vs replay engine values."""
+import os
 import sys
 from pathlib import Path
 
@@ -12,9 +13,10 @@ from infrastructure.repositories.portfolio_repository import PortfolioRepository
 from infrastructure.repositories.price_repository import PriceRepository
 from shared.replay_engine import ReplayEngine
 
-# Get account IDs for user rajeshp01@gmail.com
+# Get account IDs for the requested user. Identity is runtime data, not source.
+USER_EMAIL = os.environ.get("E2E_USER_EMAIL", "user@example.com")
 repo = PortfolioRepository()
-users = supabase.table("users").select("user_id").eq("email", "rajeshp01@gmail.com").execute()
+users = supabase.table("users").select("user_id").eq("email", USER_EMAIL).execute()
 db_user_id = users.data[0]["user_id"]
 accounts = repo.get_user_accounts(db_user_id, active_only=True)
 account_ids = [a["account_id"] for a in accounts]

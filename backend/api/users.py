@@ -61,13 +61,14 @@ def sync_user(
 
         raise HTTPException(status_code=500, detail="Upsert returned no data")
 
+    except HTTPException:
+        raise
     except Exception as e:
-        db_error_details = str(getattr(e, 'message', str(e)))
-        logger.error(f"Database sync failed for auth_id {auth_id}: {db_error_details}")
+        logger.error("Database sync failed for auth_id %s: %s", auth_id, e, exc_info=True)
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to sync user profile: {db_error_details}"
-        )
+            detail="Failed to sync user profile."
+        ) from e
 
 
 @router.get("/users/me", tags=["Users"])
@@ -95,12 +96,11 @@ def get_current_user_profile(
     except HTTPException:
         raise
     except Exception as e:
-        db_error_details = str(getattr(e, 'message', str(e)))
-        logger.error(f"Failed to fetch profile for auth_id {auth_id}: {db_error_details}")
+        logger.error("Failed to fetch profile for auth_id %s: %s", auth_id, e, exc_info=True)
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to fetch user profile: {db_error_details}"
-        )
+            detail="Failed to fetch user profile."
+        ) from e
 
 
 @router.patch("/users/me", tags=["Users"])
@@ -131,9 +131,8 @@ def update_current_user_profile(
     except HTTPException:
         raise
     except Exception as e:
-        db_error_details = str(getattr(e, 'message', str(e)))
-        logger.error(f"Failed to update profile for auth_id {auth_id}: {db_error_details}")
+        logger.error("Failed to update profile for auth_id %s: %s", auth_id, e, exc_info=True)
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to update user profile: {db_error_details}"
-        )
+            detail="Failed to update user profile."
+        ) from e

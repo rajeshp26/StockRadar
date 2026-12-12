@@ -1,0 +1,10 @@
+-- Supabase seed file — referenced by backend/supabase/config.toml [db.seed].
+--
+-- Intentionally empty. `supabase db reset` loads this after migrations, and the
+-- schema supplies no built-in reference rows: watchlists, companies and
+-- snapshots are populated by the application's ingestion jobs and by user
+-- actions. Keeping a tracked, no-op seed makes `db reset` deterministic instead
+-- of failing on a missing file.
+--
+-- Do not put credentials or production data here. Local fixtures belong in
+-- backend/tests/fixtures/ or in the test setup, not in the database seed.

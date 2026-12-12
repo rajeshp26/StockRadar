@@ -40,6 +40,11 @@ import type {
     PortfolioDividendHoldingDetail,
     UpcomingExDate,
     PortfolioDashboardResponse,
+    SnapTradeConnectionSummary,
+    SnapTradeConnectResponse,
+    SnapTradeSyncStatusResponse,
+    SnapTradeSyncRequestResponse,
+    SnapTradeDisconnectResponse,
 } from "../types/portfolio.types";
 
 /**
@@ -64,6 +69,59 @@ export class PortfolioService {
             "/portfolio/brokerages"
         );
         return res.data.brokerages;
+    }
+
+    // ========================================================================
+    // SNAPTRADE CONNECTIONS
+    // ========================================================================
+
+    async connectBrokerage(reconnectAuthorizationId?: string): Promise<SnapTradeConnectResponse> {
+        const res = await this.api.post<SnapTradeConnectResponse>(
+            "/portfolio/snaptrade/connect",
+            reconnectAuthorizationId
+                ? { reconnect_authorization_id: reconnectAuthorizationId }
+                : {}
+        );
+        return res.data;
+    }
+
+    async getSnapTradeConnections(): Promise<SnapTradeConnectionSummary[]> {
+        const res = await this.api.get<{ connections: SnapTradeConnectionSummary[] }>(
+            "/portfolio/snaptrade/connections"
+        );
+        return res.data.connections;
+    }
+
+    async reconnectSnapTradeConnection(
+        connectionId: number
+    ): Promise<SnapTradeConnectResponse> {
+        const res = await this.api.post<SnapTradeConnectResponse>(
+            `/portfolio/snaptrade/connections/${connectionId}/reconnect`
+        );
+        return res.data;
+    }
+
+    async syncSnapTradeConnection(connectionId: number): Promise<SnapTradeSyncRequestResponse> {
+        const res = await this.api.post<SnapTradeSyncRequestResponse>(
+            `/portfolio/snaptrade/connections/${connectionId}/sync`
+        );
+        return res.data;
+    }
+
+    async disconnectSnapTradeConnection(
+        connectionId: number
+    ): Promise<SnapTradeDisconnectResponse> {
+        const res = await this.api.delete<SnapTradeDisconnectResponse>(
+            `/portfolio/snaptrade/connections/${connectionId}`
+        );
+        return res.data;
+    }
+
+    async getSnapTradeSyncStatus(syncRunId: number): Promise<SnapTradeSyncStatusResponse> {
+        const res = await this.api.get<SnapTradeSyncStatusResponse>(
+            `/portfolio/snaptrade/sync/${syncRunId}`
+        );
+        return res.data;
     }
 
     // ========================================================================

@@ -1,0 +1,139 @@
+{
+  "results": [
+    {
+      "instrument": {
+        "kind": "stock",
+        "id": "c15a817e-7171-4940-9ae7-f7b4a95408ee",
+        "symbol": "AAPL",
+        "raw_symbol": "AAPL",
+        "description": "Apple Inc.",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000B9Y5X2",
+          "figi_share_class": "BBG001S5N8V8"
+        }
+      },
+      "units": "5",
+      "price": "180.5",
+      "cost_basis": "175",
+      "currency": "USD"
+    },
+    {
+      "instrument": {
+        "kind": "stock",
+        "id": "5563d000-af45-47ba-a2ec-7be565340077",
+        "symbol": "MSFT",
+        "raw_symbol": "MSFT",
+        "description": "Microsoft Corporation Common Stock",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000BPHFS9",
+          "figi_share_class": "BBG001S5TD05"
+        }
+      },
+      "units": "10",
+      "price": "410",
+      "cost_basis": "395",
+      "currency": "USD"
+    },
+    {
+      "instrument": {
+        "kind": "stock",
+        "id": "a7ceb2ae-2b3f-4246-b153-8c15292330e5",
+        "symbol": "TSLA",
+        "raw_symbol": "TSLA",
+        "description": "Tesla, Inc.",
+        "currency": "USD",
+        "exchange": "XNAS",
+        "figi_instrument": {
+          "figi_code": "BBG000N9P426",
+          "figi_share_class": "BBG001SQKGD7"
+        }
+      },
+      "units": "8",
+      "price": "240",
+      "cost_basis": "250",
+      "currency": "USD"
+    },
+    {
+      "instrument": {
+        "kind": "etf",
+        "id": "ee576918-ffd1-4908-9cc5-ca2469759e83",
+        "symbol": "SPY",
+        "raw_symbol": "SPY",
+        "description": "State Street SPDR S&P 500 ETF Trust",
+        "currency": "USD",
+        "exchange": "ARCX",
+        "figi_instrument": {
+          "figi_code": "BBG000BDTF76",
+          "figi_share_class": "BBG001S72SM3"
+        }
+      },
+      "units": "15",
+      "price": "558.25",
+      "cost_basis": "540",
+      "currency": "USD"
+    },
+    {
+      "instrument": {
+        "kind": "crypto",
+        "id": "9ecfad90-10d5-431c-9878-49960a323673",
+        "symbol": "BTC",
+        "raw_symbol": "BTC",
+        "description": "Bitcoin",
+        "currency": "USD"
+      },
+      "units": "0.25",
+      "price": "59000",
+      "cost_basis": "62000",
+      "currency": "USD"
+    },
+    {
+      "instrument": {
+        "kind": "crypto",
+        "id": "99cd9935-0abf-43dd-a4e2-4e4f91284026",
+        "symbol": "ETH",
+        "raw_symbol": "ETH",
+        "description": "Ethereum",
+        "currency": "USD"
+      },
+      "units": "2.5",
+      "price": "2650",
+      "cost_basis": "2400",
+      "currency": "USD"
+    },
+    {
+      "instrument": {
+        "kind": "crypto",
+        "id": "4a9bff77-ac47-4129-a507-a31dfdf835e9",
+        "symbol": "SOL",
+        "raw_symbol": "SOL",
+        "description": "SOL",
+        "currency": "USD"
+      },
+      "units": "40",
+      "price": "142",
+      "cost_basis": "150",
+      "currency": "USD"
+    },
+    {
+      "instrument": {
+        "kind": "crypto",
+        "id": "0a6d368a-ac52-4e79-a557-c15acf51e5bd",
+        "symbol": "USDC",
+        "raw_symbol": "USDC",
+        "description": "USDC",
+        "currency": "USD"
+      },
+      "units": "1500",
+      "price": "1",
+      "cost_basis": "1",
+      "currency": "USD"
+    }
+  ],
+  "data_freshness": {
+    "as_of": "2026-12-07T00:38:24Z"
+  }
+}

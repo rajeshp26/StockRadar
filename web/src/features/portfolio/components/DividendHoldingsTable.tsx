@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { Search, ChevronDown, ChevronUp } from 'lucide-react';
 import type { PortfolioDividendHolding } from '../types/portfolio.types';
+import { useCurrencyFormatter } from '../hooks/use-currency-formatter';
 
 interface DividendHoldingsTableProps {
     data: PortfolioDividendHolding[];
@@ -13,6 +14,7 @@ interface DividendHoldingsTableProps {
 type SortKey = 'symbol' | 'forward_income' | 'trailing_12m_income' | 'current_yield' | 'forward_yield_on_cost' | 'safety_score';
 
 export function DividendHoldingsTable({ data, onSelect }: DividendHoldingsTableProps) {
+    const formatCurrency = useCurrencyFormatter();
     const [search, setSearch] = useState('');
     const [sectorFilter, setSectorFilter] = useState<string>('');
     const [sortKey, setSortKey] = useState<SortKey>('forward_income');
@@ -58,9 +60,6 @@ export function DividendHoldingsTable({ data, onSelect }: DividendHoldingsTableP
         if (sortKey !== col) return null;
         return sortAsc ? <ChevronUp className="inline h-3 w-3 ml-0.5" /> : <ChevronDown className="inline h-3 w-3 ml-0.5" />;
     };
-
-    const formatCurrency = (v: number) =>
-        v.toLocaleString(undefined, { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
 
     const formatPct = (v: number | null) => (v != null ? `${v.toFixed(2)}%` : '—');
 

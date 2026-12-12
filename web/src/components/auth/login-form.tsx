@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { createClient } from '@/lib/supabase';
 import { perf } from '@/lib/performance';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/providers/auth-provider';
 
 const supabase = createClient();
 
@@ -56,6 +57,7 @@ function GlassInput({
 export function LoginForm() {
   const router       = useRouter();
   const { toast }    = useToast();
+  const { waitForSessionReady } = useAuth();
 
   /* ── react-hook-form ───────────────────────────────────── */
   const form = useForm<z.infer<typeof formSchema>>({
@@ -74,6 +76,19 @@ export function LoginForm() {
         password: values.password,
       });
       if (error) throw error;
+
+      // WEB-005: wait until the httpOnly __session cookie is actually persisted
+      // by the auth provider before navigating, so the dashboard's first proxy
+      // call does not race cookie creation.
+      const accessToken = data.session?.access_token;
+      if (!accessToken) {
+        throw new Error('No session was returned. Please try again.');
+      }
+      const sessionReady = await waitForSessionReady(accessToken);
+      if (!sessionReady) {
+        throw new Error('We could not establish a secure session. Please try again.');
+      }
+
       toast({ title: 'Login Successful', description: 'You are now being redirected...' });
       router.push('/dashboard');
     } catch (error: any) {

@@ -8,23 +8,26 @@
 import axios, {
   AxiosError,
   AxiosRequestConfig,
+  AxiosResponse,
   InternalAxiosRequestConfig,
 } from "axios";
 import { getUnauthorizedHandler } from "@/features/auth/services/token-manager";
+import { errorCode, errorMessage } from "@/lib/errors";
+
+type TaggedRequestConfig = InternalAxiosRequestConfig & {
+  __requestStarted?: number;
+};
 
 // ── Base URL ──────────────────────────────────────────────────────────────────
 
 const isProd = process.env.NODE_ENV === "production";
 
-const baseURL = isProd
-  ? (process.env.NEXT_PUBLIC_API_URL as string)
-  : process.env.NEXT_PUBLIC_API_URL || "/api/proxy";
-
-if (isProd && !baseURL) {
-  console.error(
-    "[API] NEXT_PUBLIC_API_URL is not set in production. Requests will fail."
-  );
-}
+// The Next.js proxy is the default in every environment: it is the bridge that
+// forwards the session cookie and applies the server-side auth checks. An
+// explicit NEXT_PUBLIC_API_URL remains supported for deployments that route
+// directly to the backend, but omitting it must never produce an invalid base
+// URL in production.
+const baseURL = process.env.NEXT_PUBLIC_API_URL || "/api/proxy";
 
 // ── Axios instance ────────────────────────────────────────────────────────────
 
@@ -51,29 +54,20 @@ const method = (cfg?: AxiosRequestConfig) =>
 function logRequest(cfg: InternalAxiosRequestConfig) {
   if (isProd) return cfg;
   const safeUrl = `${cfg.baseURL || ""}${redactUrl(cfg.url)}`;
-  (cfg as any).__requestStarted = performance.now();
+  (cfg as TaggedRequestConfig).__requestStarted = performance.now();
   console.debug(`[API] → ${method(cfg)} ${safeUrl}`);
   return cfg;
 }
 
-function logResponse(resp: any) {
+function logResponse(resp: AxiosResponse) {
   if (isProd) return resp;
-  const safeUrl = `${resp.config?.baseURL || ""}${redactUrl(resp.config?.url)}`;
-  const ms = resp.config?.__requestStarted
-    ? (performance.now() - resp.config.__requestStarted).toFixed(1)
+  const config = resp.config as TaggedRequestConfig;
+  const safeUrl = `${config?.baseURL || ""}${redactUrl(config?.url)}`;
+  const ms = config?.__requestStarted
+    ? (performance.now() - config.__requestStarted).toFixed(1)
     : "?";
-  console.debug(`[API] ← ${method(resp.config)} ${safeUrl} ${resp.status} ${ms}ms`);
+  console.debug(`[API] ← ${method(config)} ${safeUrl} ${resp.status} ${ms}ms`);
   return resp;
-}
-
-function toErrorMessage(err: unknown): string {
-  const ax = err as AxiosError<any>;
-  return (
-    ax?.response?.data?.detail ||
-    ax?.response?.data?.message ||
-    ax?.message ||
-    "Request failed"
-  );
 }
 
 // ── CSRF helper ───────────────────────────────────────────────────────────────
@@ -83,7 +77,7 @@ function toErrorMessage(err: unknown): string {
  * This cookie is set by the server on login and is intentionally JS-readable
  * (httpOnly: false) so we can copy it into request headers.
  */
-function getCsrfToken(): string | null {
+export function getCsrfToken(): string | null {
   if (typeof document === "undefined") return null; // SSR guard
   const match = document.cookie
     .split("; ")
@@ -131,29 +125,36 @@ api.interceptors.response.use(
   (resp) => logResponse(resp),
   (error: AxiosError) => {
     const status = error.response?.status;
-    const cfg = error.config as any;
+    const cfg = error.config as TaggedRequestConfig | undefined;
     const safeUrl = `${cfg?.baseURL || ""}${redactUrl(cfg?.url)}`;
     const ms = cfg?.__requestStarted
       ? (performance.now() - cfg.__requestStarted).toFixed(1)
       : "?";
-    console.debug(`[API] ✗ ${method(cfg)} ${safeUrl} ${status ?? "ERR"} ${ms}ms`);
+    if (!isProd) {
+      console.debug(`[API] ✗ ${method(cfg)} ${safeUrl} ${status ?? "ERR"} ${ms}ms`);
+    }
 
-    const normalized = new Error(toErrorMessage(error)) as Error & {
+    const normalized = new Error(errorMessage(error)) as Error & {
       status?: number;
       code?: string;
       raw?: AxiosError;
     };
     normalized.status = status;
-    normalized.code = (error as any)?.code;
+    normalized.code = errorCode(error);
     normalized.raw = error;
 
-    if (status === 401 || status === 403) {
+    // WEB-004: ONLY a 401 means the session is gone. A 403 is a local
+    // authorization/CSRF rejection — signing out here would log users out on
+    // ordinary denials and can drive a redirect/retry loop.
+    if (status === 401) {
       console.warn("[API] Unauthorized – triggering sign-out");
       try {
         getUnauthorizedHandler()?.();
       } catch {
         /* no-op */
       }
+    } else if (status === 403) {
+      console.warn("[API] Forbidden – preserving session", safeUrl);
     }
 
     return Promise.reject(normalized);

@@ -155,6 +155,23 @@ class TestCdrRatioIsStructural:
             if table == "companies":
                 assert payload.get("cdr_ratio_source") == "structural_constant"
 
+    def test_cdr_ratio_date_uses_utc_clock(self):
+        """BE-16: the trading date must not use the host's local date."""
+        from datetime import UTC, datetime
+        from unittest.mock import patch
+
+        from application.jobs import price_ingestion_job
+
+        fixed = datetime(2026, 11, 24, 23, 30, tzinfo=UTC)  # local date may differ
+        with patch.object(price_ingestion_job, "now_utc", return_value=fixed):
+            repo = _run_update_cdr_ratios([{"company_id": 1, "exchange_override": "TOR"}])
+
+        company_writes = [
+            p for t, p in repo.updates if t == "companies"
+        ]
+        assert company_writes
+        assert all(p["cdr_ratio_date"] == "2026-11-24" for p in company_writes)
+
 
 class TestCdrCompanyClassification:
     def test_only_unanimously_tor_companies_are_written(self):

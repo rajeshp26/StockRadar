@@ -17,6 +17,8 @@ import { useServices } from '@/shared/contexts/ServiceContext';
 import { usePortfolioAccounts } from '../hooks/usePortfolio';
 import { QK } from '@/lib/query-keys';
 import { cn } from '@/lib/utils';
+import { errorMessage } from '@/lib/errors';
+import type { AddManualTransactionRequest } from '../types/portfolio.types';
 
 interface ManualTradeFormProps {
     open: boolean;
@@ -82,7 +84,7 @@ export function ManualTradeForm({ open, onOpenChange }: ManualTradeFormProps) {
                         willCreate: true,
                     });
                 }
-            } catch (error) {
+            } catch {
                 setSymbolStatus(null);
             } finally {
                 setIsCheckingSymbol(false);
@@ -94,9 +96,8 @@ export function ManualTradeForm({ open, onOpenChange }: ManualTradeFormProps) {
     }, [symbol, portfolioService]);
 
     const addTransactionMutation = useMutation({
-        mutationFn: async (data: any) => {
-            const res = await portfolioService.addManualTransaction(data);
-            return res as any;
+        mutationFn: async (data: AddManualTransactionRequest) => {
+            return portfolioService.addManualTransaction(data);
         },
         onSuccess: (result) => {
             // Invalidate all portfolio queries
@@ -131,10 +132,10 @@ export function ManualTradeForm({ open, onOpenChange }: ManualTradeFormProps) {
 
             handleClose();
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
             toast({
                 title: 'Error',
-                description: error.message || 'Failed to add transaction',
+                description: errorMessage(error, 'Failed to add transaction'),
                 variant: 'destructive',
             });
         },

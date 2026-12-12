@@ -350,7 +350,7 @@ StockerPro currently connects to a **hosted Supabase project** at `viqdqgxcumcdh
 
 **Impact for local migration:** We can disable RLS entirely on the local instance since the backend bypasses it anyway. This simplifies the local setup significantly.
 
-> **⚠️ Note on `get_supabase_user_client`:** This function in `database.py` accepts an optional `id_token` parameter but **ignores it entirely** — it always returns the same service-role client. User-level scoping is not implemented. This means there is no difference between the service-role client and the "user" client; all database operations use the service-role key.
+> **Note on client scoping:** `database.py` exposes `get_supabase_service_client()` (with `get_supabase()` retained as a compatibility alias). Both names return the same singleton built with `SUPABASE_SERVICE_ROLE_KEY`; row-level security is bypassed. The former `get_supabase_user_client(id_token=...)` helper was removed because it implied user-level scoping that it never implemented. Do not add a token parameter to the service-role singleton — use a separately configured client if true user-scoped access is ever required.
 
 ### 4.4 Additional Cloud URL References
 
