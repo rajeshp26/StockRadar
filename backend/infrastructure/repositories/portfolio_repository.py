@@ -134,8 +134,19 @@ class PortfolioRepository:
     # ACCOUNT OPERATIONS
     # ========================================================================
 
-    def get_user_accounts(self, user_id: int, active_only: bool = True) -> list[dict[str, Any]]:
-        """Get all accounts for a user."""
+    def get_user_accounts(
+        self,
+        user_id: int,
+        active_only: bool = True,
+        include_linked: bool = False,
+    ) -> list[dict[str, Any]]:
+        """Get a user's accounts.
+
+        By default a confirmed logical account (CSV row + live row for the same
+        real-world account) is presented as exactly one account: the
+        ``primary_side`` row. ``include_linked=True`` returns both sides for
+        callers that need the full set (history stitching, reconciliation).
+        """
         try:
             query = (
                 self.client.table("portfolio_accounts")
@@ -149,7 +160,20 @@ class PortfolioRepository:
                 query = query.eq("is_active", True)
 
             res = query.order("created_at", desc=True).execute()
-            return res.data or []
+            accounts = res.data or []
+            if not include_linked and accounts:
+                from infrastructure.repositories.account_link_repository import (
+                    AccountLinkRepository,
+                )
+
+                hidden = AccountLinkRepository(self.client).hidden_account_ids(user_id)
+                if hidden:
+                    accounts = [
+                        account
+                        for account in accounts
+                        if int(account["account_id"]) not in hidden
+                    ]
+            return accounts
         except Exception as e:
             logger.error(f"Failed to get user accounts for user_id={user_id}: {e}")
             return []
@@ -180,6 +204,7 @@ class PortfolioRepository:
         account_name: str,
         account_type: str,
         currency: str = "CAD",
+        data_source: str = "csv_import",
     ) -> dict[str, Any]:
         """
         Get existing account or create new one.
@@ -210,6 +235,7 @@ class PortfolioRepository:
                 "account_type": account_type,
                 "currency": currency,
                 "is_active": True,
+                "data_source": data_source,
             }
 
             create_res = self.client.table("portfolio_accounts").insert(payload).execute()
@@ -537,14 +563,27 @@ class PortfolioRepository:
     # ========================================================================
 
     def insert_dividends(self, dividends: list[dict[str, Any]]) -> int:
-        """Bulk insert dividend records."""
+        """Bulk upsert dividend records.
+
+        The CSV importer is resumable and can run repeatedly; the unique key on
+        ``(account_id, transaction_id)`` plus ``ignore_duplicates`` makes a
+        re-import append only new rows instead of multiplying every payment.
+        """
         if not dividends:
             return 0
 
         try:
-            res = self.client.table("portfolio_dividends").insert(dividends).execute()
+            res = (
+                self.client.table("portfolio_dividends")
+                .upsert(
+                    dividends,
+                    on_conflict="account_id,transaction_id",
+                    ignore_duplicates=True,
+                )
+                .execute()
+            )
             inserted = len(res.data) if res.data else 0
-            logger.info(f"Inserted {inserted} dividend records")
+            logger.info(f"Upserted {inserted} dividend records")
             return inserted
         except Exception as e:
             logger.error(f"Failed to insert dividends: {e}")
@@ -558,16 +597,28 @@ class PortfolioRepository:
         When fiscal_year is None, returns ALL dividend records for the account.
         """
         try:
-            query = (
-                self.client.table("portfolio_dividends")
-                .select("*")
-                .eq("account_id", account_id)
-                .order("payment_date", desc=False)
-            )
-            if fiscal_year is not None:
-                query = query.eq("fiscal_year", fiscal_year)
-            res = query.execute()
-            return res.data or []
+            page_size = 1000
+            offset = 0
+            rows: list[dict[str, Any]] = []
+            while True:
+                query = (
+                    self.client.table("portfolio_dividends")
+                    .select("*")
+                    .eq("account_id", account_id)
+                )
+                if fiscal_year is not None:
+                    query = query.eq("fiscal_year", fiscal_year)
+                chunk = (
+                    query.order("payment_date", desc=False)
+                    .order("dividend_id", desc=False)
+                    .range(offset, offset + page_size - 1)
+                    .execute()
+                ).data or []
+                rows.extend(chunk)
+                if len(chunk) < page_size:
+                    break
+                offset += page_size
+            return rows
         except Exception as e:
             logger.error(f"Failed to get dividends for account {account_id}: {e}")
             return []
@@ -577,15 +628,31 @@ class PortfolioRepository:
     def _batch_dividends(
         self, account_ids: list[int], fiscal_year: int | None = None
     ) -> list[dict[str, Any]]:
-        query = (
-            self.client.table("portfolio_dividends")
-            .select("*")
-            .in_("account_id", account_ids)
-        )
-        if fiscal_year is not None:
-            query = query.eq("fiscal_year", fiscal_year)
-        res = query.limit(10000).execute()
-        return res.data or []
+        # PostgREST caps a response at its configured max rows (1000 locally),
+        # so a single LIMIT is not a page. Lifetime dividends exceed that for a
+        # normal portfolio; page explicitly or the overview undercounts.
+        page_size = 1000
+        offset = 0
+        rows: list[dict[str, Any]] = []
+        while True:
+            query = (
+                self.client.table("portfolio_dividends")
+                .select("*")
+                .in_("account_id", account_ids)
+            )
+            if fiscal_year is not None:
+                query = query.eq("fiscal_year", fiscal_year)
+            chunk = (
+                query.order("payment_date", desc=False)
+                .order("dividend_id", desc=False)
+                .range(offset, offset + page_size - 1)
+                .execute()
+            ).data or []
+            rows.extend(chunk)
+            if len(chunk) < page_size:
+                break
+            offset += page_size
+        return rows
 
     def get_accounts_dividends_by_year(
         self,

@@ -12,7 +12,13 @@ param(
     # (a crash, a manual restart, `wsl --shutdown`) also killed a healthy
     # `next dev` and left the browser pointed at a dead app with the reason
     # visible nowhere. Opt in when you actually want "backend stopped => all stop".
-    [switch]$StopOnBackendExit
+    [switch]$StopOnBackendExit,
+    # Delete web/.next before starting the frontend. A stale or mixed Turbopack
+    # cache survives code changes and produces ENOENT errors for temp manifests
+    # (`_buildManifest.js.tmp`, `[__metadata_id__]/route/app-paths-manifest.json`)
+    # until the directory is removed. Opt in when the frontend is misbehaving;
+    # this forces a clean recompile.
+    [switch]$CleanFrontendCache
 )
 
 # Child processes (supabase CLI, docker) emit UTF-8. Without this the console's
@@ -324,6 +330,18 @@ Write-Host "          StockerPro Dev Setup (Local Supabase Mode)" -ForegroundCol
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host ""
 
+# Opt-in cache reset: stop the frontend first so nothing is writing .next while
+# it is removed. .next is a build artifact and is never source.
+if ($CleanFrontendCache) {
+    Stop-FrontendProcess
+    $nextDir = Join-Path $WebDir ".next"
+    if (Test-Path $nextDir) {
+        Write-Host "Clearing frontend build cache ($nextDir)..." -ForegroundColor Yellow
+        Remove-Item -Recurse -Force $nextDir -ErrorAction SilentlyContinue
+    }
+    Write-Host ""
+}
+
 # Cleanup phase
 if (-not $SkipCleanup) {
     Write-Host "Cleaning up ports 3000 and 8001..." -ForegroundColor Cyan
@@ -486,6 +504,23 @@ if (Test-Path $envLocal) {
     Write-Host "   WARNING: $envLocal not found - frontend proxy origin not set" -ForegroundColor Yellow
 }
 
+# Stable CSRF secret. The app's dev fallback generates a new secret per process,
+# which prints a warning and invalidates every existing CSRF cookie on restart.
+# Generate one once; never overwrite a value the user (or production) provided.
+if (Test-Path $envLocal) {
+    $csrfContent = Get-Content $envLocal -Raw
+    if ($csrfContent -notmatch '(?m)^\s*CSRF_SECRET\s*=\s*\S+') {
+        $bytes = New-Object byte[] 32
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+        $secret = -join ($bytes | ForEach-Object { $_.ToString("x2") })
+        Add-Content -Path $envLocal -Value "CSRF_SECRET=$secret" -Encoding ASCII
+        Write-Host "   CSRF_SECRET generated in .env.local" -ForegroundColor Gray
+    } else {
+        Write-Host "   CSRF_SECRET already configured" -ForegroundColor Gray
+    }
+}
+
 # ── 2c. Verify Kong is responding (auto-restart if broken) ───────────────
 Write-Host "Verifying Kong gateway..." -ForegroundColor Green
 $kongHealthy = $false
@@ -526,8 +561,11 @@ Write-Host "   (Opens in Terminal Window #1)" -ForegroundColor Gray
 $webLogDir = Join-Path $env:TEMP "opencode"
 if (-not (Test-Path $webLogDir)) { New-Item -ItemType Directory -Path $webLogDir -Force | Out-Null }
 $webLog = Join-Path $webLogDir "web-dev.log"
+# The port is owned by web/package.json's `dev` script (`next dev --turbopack -p
+# 3000`). Passing `-- -p 3000` again produced `next dev ... -p 3000 -p 3000`;
+# one source of truth is enough.
 Start-Process powershell -ArgumentList (
-    "-NoExit -Command `"cd '$WebDir'; npm run dev -- -p 3000 2>&1 | Tee-Object -FilePath '$webLog'`""
+    "-NoExit -Command `"cd '$WebDir'; npm run dev 2>&1 | Tee-Object -FilePath '$webLog'`""
 ) -WindowStyle Normal
 Write-Host "Frontend: [OK] RUNNING on http://localhost:3000" -ForegroundColor Green
 Write-Host "   output logged to $webLog" -ForegroundColor Gray

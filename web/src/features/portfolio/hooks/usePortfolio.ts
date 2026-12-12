@@ -8,6 +8,8 @@ import { STALE, GC } from "@/lib/query-client";
 import type {
     Brokerage,
     PortfolioAccount,
+    AccountLink,
+    AccountLinkSide,
     PortfolioOverview,
     Holding,
     AggregatedHolding,
@@ -68,6 +70,70 @@ export function usePortfolioAccounts() {
     const { data: dashboard, isLoading, error } = usePortfolioDashboard();
     const data = (dashboard?.accounts ?? []) as unknown as PortfolioAccount[];
     return { data, isLoading, error };
+}
+
+/**
+ * CSV <-> live logical-account links.
+ *
+ * A `suggested` link is the matcher's proposal (both accounts stay visible).
+ * Confirming one hides the non-primary side from every portfolio read model.
+ */
+export function useAccountLinks() {
+    const { portfolioService } = useServices();
+    const queryClient = useQueryClient();
+    const { toast } = useToast();
+
+    const links = useQuery<AccountLink[], Error>({
+        queryKey: QK.portfolioAccountLinks(),
+        queryFn: () => portfolioService.getAccountLinks(),
+        staleTime: STALE.PORTFOLIO,
+        gcTime: GC.PORTFOLIO,
+    });
+
+    const refresh = () => {
+        // Confirming changes which accounts are visible, so every portfolio
+        // read model must refetch, not just the link list.
+        queryClient.invalidateQueries({ queryKey: ["portfolio"] });
+    };
+
+    const onError = (error: Error) =>
+        toast({
+            title: "Could not update linked accounts",
+            description: error.message,
+            variant: "destructive",
+        });
+
+    const confirm = useMutation({
+        mutationFn: ({
+            linkId,
+            primarySide,
+        }: {
+            linkId: number;
+            primarySide: AccountLinkSide;
+        }) => portfolioService.confirmAccountLink(linkId, primarySide),
+        onSuccess: refresh,
+        onError,
+    });
+
+    const reject = useMutation({
+        mutationFn: (linkId: number) => portfolioService.rejectAccountLink(linkId),
+        onSuccess: refresh,
+        onError,
+    });
+
+    const setPrimary = useMutation({
+        mutationFn: ({
+            linkId,
+            primarySide,
+        }: {
+            linkId: number;
+            primarySide: AccountLinkSide;
+        }) => portfolioService.setAccountLinkPrimary(linkId, primarySide),
+        onSuccess: refresh,
+        onError,
+    });
+
+    return { links, confirm, reject, setPrimary };
 }
 
 /**

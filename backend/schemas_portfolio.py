@@ -7,7 +7,7 @@ Follows existing schemas.py patterns for request/response validation.
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -76,6 +76,40 @@ class PortfolioAccountInfo(BaseModel):
     holdings_count: int | None = 0
     total_value: float | None = 0
     total_cost: float | None = 0
+
+
+class AccountLinkAccountInfo(BaseModel):
+    """One side of a CSV <-> live logical account link."""
+
+    account_id: int
+    account_name: str
+    account_type: str
+    currency: str
+    data_source: str
+    is_active: bool = True
+
+
+class AccountLinkInfo(BaseModel):
+    """A proposed or confirmed pairing of a CSV account and a live account."""
+
+    link_id: int
+    status: str
+    primary_side: str
+    match_method: str
+    match_score: float | None = None
+    evidence: dict[str, Any] = Field(default_factory=dict)
+    csv_account: AccountLinkAccountInfo | None = None
+    live_account: AccountLinkAccountInfo | None = None
+    created_at: datetime | None = None
+
+
+class ListAccountLinksResponse(BaseModel):
+    links: list[AccountLinkInfo] = Field(default_factory=list)
+
+
+class ConfirmAccountLinkRequest(BaseModel):
+    primary_side: Literal["csv", "live"] = "live"
+
 
 
 class HoldingInfo(BaseModel):

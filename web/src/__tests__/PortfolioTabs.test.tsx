@@ -103,6 +103,12 @@ vi.mock("@/features/portfolio/hooks/usePortfolio", () => ({
   useAccountTransactionsFiltered: (...args: any[]) => mockUseAccountTransactionsFiltered(...args),
   usePortfolioAllocation: (...args: any[]) => mockUsePortfolioAllocation(...args),
   useBrokerages: () => ({ data: [], isLoading: false }),
+  useAccountLinks: () => ({
+    links: { data: [], isLoading: false, isError: false },
+    confirm: { mutate: vi.fn(), isPending: false },
+    reject: { mutate: vi.fn(), isPending: false },
+    setPrimary: { mutate: vi.fn(), isPending: false },
+  }),
   useImportTransactions: () => ({
     mutateAsync: vi.fn().mockResolvedValue({ success: true, import_batch_id: "test-batch" }),
     isPending: false,

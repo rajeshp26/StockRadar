@@ -103,7 +103,7 @@ export function OverviewTab({ accountIds }: OverviewTabProps) {
     {
       label: "Amount Invested",
       value: formatCurrency(invested, ccy),
-      subValue: `${overview.accounts_count ?? 0} ${(overview.accounts_count ?? 0) === 1 ? "account" : "accounts"}`,
+      subValue: `Cost basis · ${overview.accounts_count ?? 0} ${(overview.accounts_count ?? 0) === 1 ? "account" : "accounts"}`,
       icon: BarChart3,
       valueClass: "text-white",
       subValueClass: "text-white/40",
@@ -125,7 +125,7 @@ export function OverviewTab({ accountIds }: OverviewTabProps) {
     {
       label: "Total Gain/Loss",
       value: formatSignedCurrency(overview.total_gain_loss),
-      subValue: formatSignedPct(overview.total_gain_loss_pct),
+      subValue: `${formatSignedPct(overview.total_gain_loss_pct)} on holdings`,
       icon: gainPositive ? TrendingUp : TrendingDown,
       valueClass:
         overview.total_gain_loss == null
@@ -147,7 +147,7 @@ export function OverviewTab({ accountIds }: OverviewTabProps) {
       <div className="glass-panel rounded-lg p-5">
         <div className="flex items-center justify-between mb-2">
           <p className="text-[10px] font-black uppercase tracking-widest text-white/40">
-            Total Value
+            Portfolio Value
           </p>
           <span className="p-2 rounded-lg bg-white/[0.03]">
             <DollarSign className="h-4 w-4 text-white/40" />
@@ -155,8 +155,8 @@ export function OverviewTab({ accountIds }: OverviewTabProps) {
         </div>
         <p className="text-3xl font-black text-white">{formatCurrency(totalValue, ccy)}</p>
         <p className="mt-1 text-xs font-bold text-white/40">
-          Holdings + cash across {overview.accounts_count ?? 0} account
-          {(overview.accounts_count ?? 0) === 1 ? "" : "s"}
+          Market value of holdings + cash across {overview.accounts_count ?? 0} account
+          {(overview.accounts_count ?? 0) === 1 ? "" : "s"} · {ccy} · includes unrealized gains
         </p>
       </div>
 

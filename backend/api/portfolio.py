@@ -27,14 +27,21 @@ from application.services.portfolio_service import PortfolioService
 from config import settings
 from database import supabase
 from dependencies import get_current_user_dep, limiter
+from infrastructure.repositories.account_link_repository import (
+    AccountLinkError,
+    AccountLinkRepository,
+)
 from infrastructure.repositories.portfolio_repository import PortfolioRepository
 from infrastructure.repositories.supabase_repository import SupabaseUserRepository
 from schemas_portfolio import (
     AccountDividendsResponse,
     AccountHoldingsResponse,
+    AccountLinkAccountInfo,
+    AccountLinkInfo,
     AccountTransactionsResponse,
     BenchmarkCompareResponse,
     BenchmarkListResponse,
+    ConfirmAccountLinkRequest,
     CovarianceResponse,
     DashboardAccount,
     DashboardHolding,
@@ -50,6 +57,7 @@ from schemas_portfolio import (
     ImportStatusResponse,
     ImportTransactionsRequest,
     ImportTransactionsResponse,
+    ListAccountLinksResponse,
     ListAccountsResponse,
     ListBrokeragesResponse,
     ManualTransactionRequest,
@@ -670,6 +678,214 @@ async def get_portfolio_dashboard(
             status_code=500,
             detail="Failed to load portfolio dashboard",
         ) from e
+
+
+def _link_account_info(row: dict[str, Any] | None) -> AccountLinkAccountInfo | None:
+    if not row:
+        return None
+    return AccountLinkAccountInfo(
+        account_id=int(row["account_id"]),
+        account_name=str(row.get("account_name") or ""),
+        account_type=str(row.get("account_type") or ""),
+        currency=str(row.get("currency") or "CAD"),
+        data_source=str(row.get("data_source") or "csv_import"),
+        is_active=bool(row.get("is_active", True)),
+    )
+
+
+def _require_owned_link(link_id: int, db_user_id: int) -> dict[str, Any]:
+    repo = AccountLinkRepository()
+    link = repo.get(link_id)
+    if link is None:
+        raise HTTPException(status_code=404, detail="Account link not found")
+    if int(link["user_id"]) != int(db_user_id):
+        raise HTTPException(status_code=403, detail="You do not own this account link")
+    return link
+
+
+@router.get(
+    "/portfolio/account-links",
+    tags=["Portfolio"],
+    status_code=200,
+    response_model=ListAccountLinksResponse,
+)
+@limiter.limit("30/minute")
+async def list_account_links(
+    request: Request,
+    status: str | None = Query(None, description="suggested | confirmed | rejected"),
+    user: dict = Depends(get_current_user_dep),
+) -> ListAccountLinksResponse:
+    """List CSV <-> live logical-account links for the current user.
+
+    A ``suggested`` link is the matcher's proposal (both accounts remain
+    visible). A ``confirmed`` link is one logical account: only
+    ``primary_side`` is shown. A ``rejected`` link stays recorded so the matcher
+    does not propose it again.
+    """
+    try:
+        db_user_id = _resolve_db_user_id(user["sub"])
+        if status is not None and status not in {"suggested", "confirmed", "rejected"}:
+            raise HTTPException(status_code=400, detail="Invalid link status")
+        rows = AccountLinkRepository().list_for_user(db_user_id, status=status)
+        return ListAccountLinksResponse(
+            links=[
+                AccountLinkInfo(
+                    link_id=int(row["link_id"]),
+                    status=str(row["status"]),
+                    primary_side=str(row.get("primary_side") or "live"),
+                    match_method=str(row.get("match_method") or "content"),
+                    match_score=(
+                        float(row["match_score"])
+                        if row.get("match_score") is not None
+                        else None
+                    ),
+                    evidence=row.get("evidence") or {},
+                    csv_account=_link_account_info(row.get("csv_account")),
+                    live_account=_link_account_info(row.get("live_account")),
+                    created_at=row.get("created_at"),
+                )
+                for row in rows
+            ]
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"List account links failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to list account links") from e
+
+
+@router.post(
+    "/portfolio/account-links/{link_id}/confirm",
+    tags=["Portfolio"],
+    status_code=200,
+    response_model=AccountLinkInfo,
+)
+@limiter.limit("20/minute")
+async def confirm_account_link(
+    request: Request,
+    link_id: int,
+    body: ConfirmAccountLinkRequest,
+    user: dict = Depends(get_current_user_dep),
+) -> AccountLinkInfo:
+    """Confirm a suggested link and choose which side the portfolio presents."""
+    try:
+        db_user_id = _resolve_db_user_id(user["sub"])
+        _require_owned_link(link_id, db_user_id)
+        repo = AccountLinkRepository()
+        repo.confirm(link_id, body.primary_side)
+        rows = repo.list_for_user(db_user_id, status="confirmed")
+        row = next((r for r in rows if int(r["link_id"]) == int(link_id)), None)
+        if row is None:
+            raise HTTPException(status_code=404, detail="Account link not found")
+        return AccountLinkInfo(
+            link_id=int(row["link_id"]),
+            status=str(row["status"]),
+            primary_side=str(row["primary_side"]),
+            match_method=str(row.get("match_method") or "content"),
+            match_score=(
+                float(row["match_score"]) if row.get("match_score") is not None else None
+            ),
+            evidence=row.get("evidence") or {},
+            csv_account=_link_account_info(row.get("csv_account")),
+            live_account=_link_account_info(row.get("live_account")),
+            created_at=row.get("created_at"),
+        )
+    except HTTPException:
+        raise
+    except AccountLinkError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except Exception as e:
+        logger.error(f"Confirm account link {link_id} failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to confirm account link") from e
+
+
+@router.post(
+    "/portfolio/account-links/{link_id}/reject",
+    tags=["Portfolio"],
+    status_code=200,
+    response_model=AccountLinkInfo,
+)
+@limiter.limit("20/minute")
+async def reject_account_link(
+    request: Request,
+    link_id: int,
+    user: dict = Depends(get_current_user_dep),
+) -> AccountLinkInfo:
+    """Reject a suggestion; both accounts stay visible and the matcher stops proposing it."""
+    try:
+        db_user_id = _resolve_db_user_id(user["sub"])
+        _require_owned_link(link_id, db_user_id)
+        repo = AccountLinkRepository()
+        repo.reject(link_id)
+        rows = repo.list_for_user(db_user_id, status="rejected")
+        row = next((r for r in rows if int(r["link_id"]) == int(link_id)), None)
+        if row is None:
+            raise HTTPException(status_code=404, detail="Account link not found")
+        return AccountLinkInfo(
+            link_id=int(row["link_id"]),
+            status=str(row["status"]),
+            primary_side=str(row["primary_side"]),
+            match_method=str(row.get("match_method") or "content"),
+            match_score=(
+                float(row["match_score"]) if row.get("match_score") is not None else None
+            ),
+            evidence=row.get("evidence") or {},
+            csv_account=_link_account_info(row.get("csv_account")),
+            live_account=_link_account_info(row.get("live_account")),
+            created_at=row.get("created_at"),
+        )
+    except HTTPException:
+        raise
+    except AccountLinkError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except Exception as e:
+        logger.error(f"Reject account link {link_id} failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to reject account link") from e
+
+
+@router.post(
+    "/portfolio/account-links/{link_id}/primary",
+    tags=["Portfolio"],
+    status_code=200,
+    response_model=AccountLinkInfo,
+)
+@limiter.limit("20/minute")
+async def set_account_link_primary(
+    request: Request,
+    link_id: int,
+    body: ConfirmAccountLinkRequest,
+    user: dict = Depends(get_current_user_dep),
+) -> AccountLinkInfo:
+    """Switch which side of a confirmed logical account the portfolio presents."""
+    try:
+        db_user_id = _resolve_db_user_id(user["sub"])
+        _require_owned_link(link_id, db_user_id)
+        repo = AccountLinkRepository()
+        repo.set_primary(link_id, body.primary_side)
+        rows = repo.list_for_user(db_user_id, status="confirmed")
+        row = next((r for r in rows if int(r["link_id"]) == int(link_id)), None)
+        if row is None:
+            raise HTTPException(status_code=404, detail="Account link not found")
+        return AccountLinkInfo(
+            link_id=int(row["link_id"]),
+            status=str(row["status"]),
+            primary_side=str(row["primary_side"]),
+            match_method=str(row.get("match_method") or "content"),
+            match_score=(
+                float(row["match_score"]) if row.get("match_score") is not None else None
+            ),
+            evidence=row.get("evidence") or {},
+            csv_account=_link_account_info(row.get("csv_account")),
+            live_account=_link_account_info(row.get("live_account")),
+            created_at=row.get("created_at"),
+        )
+    except HTTPException:
+        raise
+    except AccountLinkError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except Exception as e:
+        logger.error(f"Set primary side for link {link_id} failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to update account link") from e
 
 
 @router.delete("/portfolio/accounts/{account_id}", tags=["Portfolio"], status_code=204)

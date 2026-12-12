@@ -24,6 +24,31 @@ export interface PortfolioAccount {
   total_cost: number;
 }
 
+export type AccountLinkStatus = "suggested" | "confirmed" | "rejected";
+export type AccountLinkSide = "csv" | "live";
+
+export interface AccountLinkAccount {
+  account_id: number;
+  account_name: string;
+  account_type: string;
+  currency: string;
+  data_source: string;
+  is_active: boolean;
+}
+
+export interface AccountLink {
+  link_id: number;
+  status: AccountLinkStatus;
+  primary_side: AccountLinkSide;
+  match_method: string;
+  match_score: number | null;
+  evidence: Record<string, unknown>;
+  csv_account: AccountLinkAccount | null;
+  live_account: AccountLinkAccount | null;
+  created_at: string | null;
+}
+
+
 export interface Holding {
   holding_id: number;
   account_id?: number;

@@ -86,6 +86,32 @@ _PROVIDER_SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,19}$")
 _PROVIDER_SUFFIX_RE = re.compile(r"-(TO|V|NE)$", re.IGNORECASE)
 
 
+def sum_dividends_in_currency(
+    rows: list[dict[str, Any]],
+    target_currency: str | None,
+    fx_service: Any | None,
+    as_of: date,
+) -> Decimal:
+    """Sum dividend rows in one currency.
+
+    ``portfolio_dividends.amount`` is in the payment's own currency (CAD or
+    USD). Summing raw amounts mixes currencies and understates USD payments, so
+    each row is converted to the display currency first. A missing rate leaves
+    the amount unconverted rather than dropping it (same rule as cash rows).
+    """
+    total = Decimal("0.00")
+    target = str(target_currency or "CAD").upper()
+    for row in rows:
+        amount = Decimal(str(row.get("amount") or 0))
+        currency = str(row.get("currency") or "").upper()
+        if fx_service and currency and currency != target:
+            rate = fx_service.get_rate(currency, target, as_of)
+            if rate is not None:
+                amount *= Decimal(str(rate))
+        total += amount
+    return total
+
+
 def _is_provider_ticker(symbol: str | None) -> bool:
     """True only for identifiers a market-data provider can resolve."""
     return bool(symbol) and bool(_PROVIDER_SYMBOL_RE.fullmatch(symbol.strip().upper()))
@@ -1089,29 +1115,44 @@ class PortfolioService:
 
         # Get dividend summary for current year (batched query)
         current_year = now_utc().year
-        ytd_dividends = Decimal("0")
         account_ids_list = [a["account_id"] for a in accounts]
+        today = now_utc().date()
+        # Holdings are valued in their account currency (CAD for the live
+        # accounts). `display_currency` is not applied to them here, so using it
+        # for the KPI label would present CAD amounts as USD. Present the
+        # valuation currency instead; a real display-currency conversion must
+        # convert the holdings too, not just the label.
+        value_currency = (
+            holdings[0].get("value_currency")
+            if holdings
+            else (accounts[0].get("currency") if accounts else "CAD")
+        ) or "CAD"
+
+        _fx_svc = None
+        if settings.ENABLE_FX_CONVERSION:
+            try:
+                from shared.fx_service import FXService
+
+                _fx_svc = FXService(supabase)
+            except Exception as e:
+                logger.warning(f"FX service init failed for overview (user {user_id}): {e}")
+
+        def _sum_dividends(rows: list[dict[str, Any]]) -> Decimal:
+            return sum_dividends_in_currency(rows, value_currency, _fx_svc, today)
 
         all_divs = self.portfolio_repo.get_accounts_dividends_by_year(account_ids_list, current_year)
-        ytd_dividends = sum(
-            Decimal(str(d.get("amount") or 0)) for d in all_divs
-        )
+        ytd_dividends = _sum_dividends(all_divs)
 
         # Lifetime dividends (all records, no fiscal-year filter)
         lifetime_divs = self.portfolio_repo.get_accounts_dividends_by_year(account_ids_list)
-        lifetime_dividends = sum(
-            Decimal(str(d.get("amount") or 0)) for d in lifetime_divs
-        )
+        lifetime_dividends = _sum_dividends(lifetime_divs)
 
         # Current cash per account, FX-converted to account currency.
-        # Mirrors the snapshot path so the overview "Total Value" (holdings +
+        # Mirrors the snapshot path so the overview "Portfolio Value" (holdings +
         # cash) aligns with the performance chart's snapshot total_value.
-        today = now_utc().date()
         cash_by_account: dict[int, Decimal] = {}
         total_cash = Decimal("0.00")
         try:
-            from shared.fx_service import FXService
-            _fx_svc = FXService(supabase) if settings.ENABLE_FX_CONVERSION else None
             for account in accounts:
                 acc_ccy = account.get("currency") or "CAD"
                 cb = self.portfolio_repo.get_cash_balance(
@@ -1128,7 +1169,6 @@ class PortfolioService:
         )[:10]
 
         # Account breakdown
-        value_currency = display_currency or (holdings[0].get("value_currency") if holdings else "USD")
         account_breakdown = []
         for account in accounts:
             acc_holdings = [
@@ -1544,6 +1584,82 @@ class PortfolioService:
     # PORTFOLIO PERFORMANCE
     # ========================================================================
 
+    def _resolve_history_partners(
+        self, user_id: int, account_ids: list[int] | None
+    ) -> dict[int, int]:
+        """Map each presented account to the linked account holding older history.
+
+        A confirmed link presents one side (``primary_side``). The other side is
+        hidden from the account list but its snapshots are still the only source
+        for dates before the presented side existed (e.g. CSV history from 2021,
+        live SnapTrade history from 2023).
+        """
+        if not account_ids:
+            return {}
+        from infrastructure.repositories.account_link_repository import (
+            AccountLinkRepository,
+        )
+
+        wanted = {int(a) for a in account_ids}
+        partners: dict[int, int] = {}
+        for link in AccountLinkRepository().confirmed_for_accounts(user_id, account_ids):
+            csv_id = int(link["csv_account_id"])
+            live_id = int(link["live_account_id"])
+            if str(link.get("primary_side") or "live") == "csv":
+                primary, partner = csv_id, live_id
+            else:
+                primary, partner = live_id, csv_id
+            if primary in wanted:
+                partners[primary] = partner
+        return partners
+
+    @staticmethod
+    def _merge_linked_history(
+        raw_snapshots: list[dict[str, Any]],
+        visible_ids: list[int],
+        partner_map: dict[int, int],
+    ) -> list[dict[str, Any]]:
+        """Stitch the linked account's history around the presented account.
+
+        The partner contributes only dates outside the presented account's own
+        coverage. Rows inside that coverage are dropped so the same day is never
+        counted twice; outside it they are re-keyed to the presented account so
+        the existing per-account merge (and LOCF) treats them as one series.
+        """
+        if not partner_map or not raw_snapshots:
+            return raw_snapshots
+        visible = {int(a) for a in visible_ids}
+        partner_to_primary = {
+            int(partner): int(primary) for primary, partner in partner_map.items()
+        }
+        by_visible: dict[int, list[dict[str, Any]]] = defaultdict(list)
+        by_partner: dict[int, list[dict[str, Any]]] = defaultdict(list)
+        for row in raw_snapshots:
+            aid = int(row["account_id"])
+            if aid in visible:
+                by_visible[aid].append(row)
+            elif aid in partner_to_primary:
+                by_partner[aid].append(row)
+
+        merged: list[dict[str, Any]] = []
+        for rows in by_visible.values():
+            merged.extend(rows)
+        for partner_id, primary_id in partner_to_primary.items():
+            partner_rows = by_partner.get(partner_id, [])
+            if not partner_rows:
+                continue
+            own = sorted(
+                by_visible.get(primary_id, []), key=lambda r: r["snapshot_date"]
+            )
+            first = own[0]["snapshot_date"] if own else None
+            last = own[-1]["snapshot_date"] if own else None
+            for row in partner_rows:
+                day = row["snapshot_date"]
+                if first is None or day < first or (last is not None and day > last):
+                    merged.append({**row, "account_id": primary_id})
+        merged.sort(key=lambda row: (row["snapshot_date"], int(row["account_id"])))
+        return merged
+
     def _period_to_date_range(
         self, period: str, account_ids: list[int] | None = None
     ) -> tuple[date, date]:
@@ -1875,8 +1991,22 @@ class PortfolioService:
             account_ids = [a["account_id"] for a in accounts]
         else:
             user_accounts = self.portfolio_repo.get_user_accounts(user_id)
-            valid_ids = {a["account_id"] for a in user_accounts}
-            account_ids = [aid for aid in account_ids if aid in valid_ids]
+            valid_ids = {int(a["account_id"]) for a in user_accounts}
+            from infrastructure.repositories.account_link_repository import (
+                AccountLinkRepository,
+            )
+
+            link_repo = AccountLinkRepository()
+            resolved: list[int] = []
+            for aid in account_ids:
+                target = int(aid)
+                if target not in valid_ids:
+                    # A deep link or stale selection can name the hidden side of
+                    # a confirmed logical account; serve its primary instead.
+                    target = link_repo.primary_for_account(user_id, target)
+                if target in valid_ids and target not in resolved:
+                    resolved.append(target)
+            account_ids = resolved
 
         if not account_ids:
             returns = self._compute_returns_from_snapshots([], period)
@@ -1888,13 +2018,20 @@ class PortfolioService:
                 **returns,
             }
 
+        # A confirmed logical account presents one side; the linked side is the
+        # history source for dates before the presented side existed. Read both
+        # and stitch, so the chart has one continuous series and no date is
+        # counted twice.
+        partner_map = self._resolve_history_partners(user_id, account_ids)
+        source_ids = sorted(set(account_ids) | set(partner_map.values()))
+
         if not getattr(settings, "ENABLE_PORTFOLIO_SNAPSHOT_READ_PATH", False):
             return await self._get_portfolio_performance_legacy(
                 user_id, period, account_ids
             )
 
-        start_date, end_date = self._period_to_date_range(period, account_ids)
-        account_key = ",".join(str(a) for a in sorted(account_ids))
+        start_date, end_date = self._period_to_date_range(period, source_ids)
+        account_key = ",".join(str(a) for a in source_ids)
         snapshots_repo = PortfolioSnapshotsRepository()
         # Scalar-only read: the chart needs no holdings detail, and shipping
         # holdings_json cost ~3.8 KB/row (~18 MB for a multi-year window) on
@@ -1906,12 +2043,15 @@ class PortfolioService:
         # the same canonical row set. The period then slices the series, so a
         # 1M request and an ALL request agree on every shared date.
         first_dates = [
-            d for d in (snapshots_repo.get_first_snapshot_date(a) for a in account_ids)
+            d for d in (snapshots_repo.get_first_snapshot_date(a) for a in source_ids)
             if d is not None
         ]
         read_from = min(first_dates) if first_dates else start_date
         raw_snapshots = snapshots_repo.get_portfolio_snapshots_series(
-            account_ids, read_from, end_date
+            source_ids, read_from, end_date
+        )
+        raw_snapshots = self._merge_linked_history(
+            raw_snapshots, account_ids, partner_map
         )
 
         # The fallback trigger stays tied to the REQUESTED WINDOW having rows
@@ -1922,6 +2062,10 @@ class PortfolioService:
             if start_date.isoformat() <= s["snapshot_date"] <= end_date.isoformat()
         ]
         if not window_snapshots:
+            # shortcut: the fallback computes from the presented account's
+            # transactions only (no linked-history stitch), upgrade when the
+            # snapshot path is disabled or a linked account has no snapshots in
+            # the requested window.
             result = await self._compute_performance_fallback(
                 user_id, period, account_ids, start_date, end_date
             )
@@ -2059,7 +2203,7 @@ class PortfolioService:
                 try:
                     from infrastructure.repositories.event_store import EventStore
 
-                    legs = EventStore().get_transfer_legs(account_ids)
+                    legs = EventStore().get_transfer_legs(source_ids)
                     transfer_dates = transfer_leg_counts_by_date(legs)
                 except Exception as exc:  # advisory; never block a valuation
                     logger.debug("transfer spike attribution unavailable: %s", exc)
