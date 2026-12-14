@@ -275,7 +275,19 @@ def update_current_prices(companies):
     log("Updated market prices")
 
 def create_price_history(companies):
-    """Create 90 days of price history for each company."""
+    """Create 90 days of weekday price history for companies that have none.
+
+    Two invariants this fixture used to break:
+
+    * ``price_history`` holds ONE row per provider-reported trading day. Seeding
+      calendar days inserted weekends, which then rendered as candles.
+    * A fresh clone has no price history, so the hardcoded base was the only
+      price. Against a symbol that already had provider rows (~340 for AAPL),
+      the synthetic ~175 rows interleaved with the real series and produced a
+      sawtooth of half-price candles.
+
+    Seed only when the company has no prices at all, and only on weekdays.
+    """
     from random import seed as random_seed
     from random import uniform
     random_seed(42)
@@ -287,25 +299,39 @@ def create_price_history(companies):
         "SHOP": 65.00,
     }
     count = 0
+    skipped = 0
     for sym, base in prices.items():
         company_id = companies[sym]
+        existing = (
+            supabase.table("price_history")
+            .select("company_id")
+            .eq("company_id", company_id)
+            .limit(1)
+            .execute()
+        )
+        if existing.data:
+            skipped += 1
+            log(f"{sym}: price history already present - not seeding synthetic rows")
+            continue
         for i in range(90, -1, -1):
             d = TODAY - timedelta(days=i)
-            daily = base + uniform(-3, 3)
-            existing = supabase.table("price_history").select("company_id").eq("company_id", company_id).eq("price_date", d.isoformat()).execute()
-            if existing.data:
+            if d.weekday() >= 5:
+                # Saturday/Sunday: the market is closed and no provider row exists.
                 continue
+            daily = round(base + uniform(-3, 3), 2)
             supabase.table("price_history").insert({
                 "company_id": company_id,
                 "price_date": d.isoformat(),
                 "open_price": round(daily - 0.2, 2),
-                "close_price": round(daily, 2),
+                "close_price": daily,
                 "high_price": round(daily + 0.5, 2),
                 "low_price": round(daily - 0.5, 2),
+                "adj_close": daily,
+                "adjustment_factor": 1,
                 "volume": 2000000,
             }).execute()
             count += 1
-    log(f"Created {count} price history rows")
+    log(f"Created {count} price history rows ({skipped} symbols already had data)")
 
 #: Event types the fixture owns and may delete during a reset.
 #:

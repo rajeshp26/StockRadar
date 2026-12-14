@@ -46,6 +46,15 @@ from shared.finance_math import build_fingerprint
 
 logger = logging.getLogger(__name__)
 
+# Bump when the *derivation* of the served curve changes without any snapshot
+# input changing (for example: stitching linked-history net deposits so the
+# cumulative line is continuous). The fingerprint covers inputs, not code, so
+# without this a deploy could keep serving a curve built by the previous
+# derivation. Both the response cache and the materialised value series include
+# it in their keys through compute_snapshot_fingerprint / the guard's expected
+# fingerprint.
+SERIES_DERIVATION_VERSION = "2026-12-linked-nd-continuity-v2"
+
 # Snapshot scalar columns the performance series is derived from. A change to
 # any of these changes the served values, so all of them are fingerprinted.
 # This list matches the scalar-only read path
@@ -72,7 +81,10 @@ def compute_snapshot_fingerprint(raw_snapshots: list[dict]) -> str:
     """
     rows = [{c: s.get(c) for c in _FINGERPRINT_COLUMNS} for s in raw_snapshots]
     rows.sort(key=lambda r: (r["account_id"], r["snapshot_date"]))
-    return build_fingerprint({"snapshots": rows})
+    return build_fingerprint({
+        "derivation": SERIES_DERIVATION_VERSION,
+        "snapshots": rows,
+    })
 
 
 def compute_cache_key(

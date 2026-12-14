@@ -222,6 +222,9 @@ class MappedActivity:
     exchange_override: str | None
     row_fingerprint: str
     company_id: int | None = field(default=None, compare=False)
+    #: Vendor listing venue (MIC, e.g. ``XTSE``). Kept so a created company row
+    #: can carry the real exchange instead of ``UNKNOWN``.
+    exchange: str | None = None
 
 
 def _base_activity(
@@ -260,6 +263,7 @@ def _base_activity(
         row_fingerprint=csv_row_fingerprint(
             activity_identity(activity, account_external_id)
         ),
+        exchange=instrument.get("exchange"),
     )
 
 
@@ -404,6 +408,8 @@ class MappedPosition:
     skip_reason: str | None
     cost_flag: str | None
     raw: dict[str, Any]
+    #: Vendor listing venue (MIC, e.g. ``XTSE``).
+    exchange: str | None = None
 
     @property
     def is_holding(self) -> bool:
@@ -467,6 +473,7 @@ def map_position(position: dict[str, Any]) -> MappedPosition:
         skip_reason=skip_reason,
         cost_flag=cost_flag,
         raw=position,
+        exchange=instrument.get("exchange"),
     )
 
 

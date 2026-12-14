@@ -1,15 +1,20 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { AccentLine, SectionHeader } from './DividendsSharedUI';
-import type { UpcomingExDate } from '../types/portfolio.types';
 import { useCurrencyFormatter } from '../hooks/use-currency-formatter';
+import type { UpcomingExDate } from '../types/portfolio.types';
 
 interface DividendsUpcomingCardProps {
     data: UpcomingExDate[] | undefined;
     isLoading: boolean;
     error: Error | null;
+    format?: (value: number | null | undefined) => string;
+    mixed?: boolean;
 }
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -38,8 +43,10 @@ function daysUntil(dateStr: string): number {
     return Math.ceil((d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-export function DividendsUpcomingCard({ data, isLoading, error }: DividendsUpcomingCardProps) {
-    const formatCurrency = useCurrencyFormatter();
+export function DividendsUpcomingCard({ data, isLoading, error, format, mixed }: DividendsUpcomingCardProps) {
+    const fallbackFormat = useCurrencyFormatter();
+    const amount = format ?? fallbackFormat;
+    const isMixed = mixed ?? false;
     const todayKey = useMemo(() => fmtKey(new Date()), []);
 
     const [viewMonth, setViewMonth] = useState(() => {
@@ -65,7 +72,7 @@ export function DividendsUpcomingCard({ data, isLoading, error }: DividendsUpcom
         if (!q) return byDate;
         const map = new Map<string, UpcomingExDate[]>();
         for (const [date, items] of byDate) {
-            const matching = items.filter(i => i.symbol.toUpperCase().includes(q));
+            const matching = items.filter((i) => i.symbol.toUpperCase().includes(q));
             if (matching.length) map.set(date, matching);
         }
         return map;
@@ -74,7 +81,7 @@ export function DividendsUpcomingCard({ data, isLoading, error }: DividendsUpcom
     useEffect(() => {
         if (!data || selectedKey) return;
         const keys = Array.from(byDate.keys()).sort();
-        const next = keys.find(k => k >= todayKey);
+        const next = keys.find((k) => k >= todayKey);
         if (next) setSelectedKey(next);
     }, [data, byDate, todayKey, selectedKey]);
 
@@ -93,21 +100,21 @@ export function DividendsUpcomingCard({ data, isLoading, error }: DividendsUpcom
         return days;
     }, [viewMonth]);
 
-    const selectedItems = selectedKey ? (filteredByDate.get(selectedKey) ?? []) : [];
+    const selectedItems = selectedKey ? filteredByDate.get(selectedKey) ?? [] : [];
 
     if (error) {
         return (
-            <div className="glass-panel p-8 relative overflow-hidden">
+            <div className="panel-solid p-8 relative overflow-hidden">
                 <AccentLine />
                 <SectionHeader title="Ex-Dates Calendar" subtitle="Expected dividend payments" />
-                <p className="text-xs text-rose-400">Failed to load upcoming ex-dates</p>
+                <p className="text-sm text-financial-down">Failed to load upcoming ex-dates</p>
             </div>
         );
     }
 
     if (isLoading) {
         return (
-            <div className="glass-panel p-8 relative overflow-hidden">
+            <div className="panel-solid p-8 relative overflow-hidden">
                 <AccentLine />
                 <SectionHeader title="Ex-Dates Calendar" subtitle="Expected dividend payments" />
                 <div className="h-[400px] rounded-xl bg-white/5 glass-shimmer" />
@@ -117,70 +124,71 @@ export function DividendsUpcomingCard({ data, isLoading, error }: DividendsUpcom
 
     if (!data || data.length === 0) {
         return (
-            <div className="glass-panel p-8 relative overflow-hidden">
+            <div className="panel-solid p-8 relative overflow-hidden">
                 <AccentLine />
                 <SectionHeader title="Ex-Dates Calendar" subtitle="Expected dividend payments" />
-                <p className="text-sm text-white/30 italic">No upcoming ex-dates found</p>
+                <p className="text-sm italic text-white/60">No upcoming ex-dates found</p>
             </div>
         );
     }
 
     return (
-        <div className="glass-panel p-6 lg:p-8 relative overflow-hidden">
+        <div className="panel-solid p-3 sm:p-6 lg:p-8 relative overflow-hidden">
             <AccentLine />
             <SectionHeader
                 title="Ex-Dates Calendar"
-                subtitle="Pick a day to see which tickers go ex. Amounts are predicted."
+                subtitle={`Pick a day to see which tickers go ex. Amounts are predicted${isMixed ? ' · mixed currencies' : ''}.`}
             />
 
             <div className="flex flex-wrap items-center gap-3 mb-5">
-                <input
+                <Input
                     type="text"
+                    aria-label="Filter ex-dates by ticker"
                     placeholder="Filter by ticker..."
                     value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    className="flex-1 min-w-[180px] glass-input px-4 py-2.5 text-sm"
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="glass-input min-w-[180px] flex-1 text-sm"
                 />
-                <span className="glass-chip flex items-center gap-1.5">
-                    <span className="inline-block w-2 h-2 rounded-full bg-amber-400" />
-                    Predicted
-                </span>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-5">
                 <div>
                     <div className="flex items-center justify-between gap-3 mb-3">
-                        <button
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="glass-btn h-11 w-11 p-0 text-sm"
                             onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1))}
-                            className="glass-btn px-3 py-1.5 text-sm"
                             aria-label="Previous month"
                         >
                             ←
-                        </button>
+                        </Button>
                         <span className="font-bold text-base capitalize">
                             {viewMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
                         </span>
-                        <button
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="glass-btn h-11 w-11 p-0 text-sm"
                             onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1))}
-                            className="glass-btn px-3 py-1.5 text-sm"
                             aria-label="Next month"
                         >
                             →
-                        </button>
+                        </Button>
                     </div>
 
-                    <div className="grid grid-cols-7 gap-1 mb-1">
-                        {DOW.map(d => (
+                    <div className="grid grid-cols-7 gap-0.5 mb-1 sm:gap-1">
+                        {DOW.map((d) => (
                             <div
                                 key={d}
-                                className="text-center text-[11px] uppercase tracking-widest text-white/30 font-semibold py-2"
+                                className="py-2 text-center text-[11px] font-semibold uppercase tracking-widest text-white/50"
                             >
                                 {d}
                             </div>
                         ))}
                     </div>
 
-                    <div className="grid grid-cols-7 gap-1">
+                    <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
                         {calendarDays.map((d, i) => {
                             const key = fmtKey(d);
                             const inMonth = d.getMonth() === viewMonth.getMonth();
@@ -191,57 +199,67 @@ export function DividendsUpcomingCard({ data, isLoading, error }: DividendsUpcom
                             const soon = count > 0 && daysUntil(key) >= 0 && daysUntil(key) <= 3;
 
                             return (
-                                <button
+                                <Button
                                     key={i}
+                                    type="button"
+                                    variant="ghost"
+                                    disabled={!inMonth}
+                                    aria-pressed={isSelected}
+                                    aria-current={isToday ? 'date' : undefined}
+                                    aria-label={`${fmtLabel(key)}${count > 0 ? `, ${count} ex-date${count === 1 ? '' : 's'}` : ''}${isSelected ? ', selected' : ''}`}
                                     onClick={() => setSelectedKey(key)}
                                     className={cn(
-                                        'relative aspect-square rounded-xl text-sm font-semibold',
-                                        'border border-transparent',
-                                        'flex items-center justify-center',
-                                        'transition-all duration-150',
+                                        'relative aspect-square h-auto min-h-[44px] w-full rounded-xl border border-transparent p-0 text-sm font-semibold transition-all duration-150 disabled:opacity-100',
                                         inMonth ? 'text-white' : 'text-white/20',
                                         isToday && 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent',
                                         isSelected && 'bg-indigo-500/20 border-indigo-500/40',
                                         count > 0 && !isSelected
-                                            && 'border-amber-500/30 bg-gradient-to-b from-amber-500/10 to-amber-500/3',
-                                        'hover:border-indigo-500/50 hover:bg-indigo-500/8',
-                                        !inMonth && 'pointer-events-none'
+                                            && 'border-amber-500/30 bg-gradient-to-b from-amber-500/10 to-amber-500/[0.03]',
+                                        inMonth && 'hover:border-indigo-500/50 hover:bg-indigo-500/[0.08]',
                                     )}
                                 >
                                     {d.getDate()}
                                     {count > 0 && (
                                         <span
                                             className={cn(
-                                                'absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center leading-none',
-                                                soon ? 'bg-rose-500 text-white' : 'bg-amber-400 text-gray-900'
+                                                'absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-extrabold leading-none',
+                                                soon ? 'bg-rose-500 text-gray-900' : 'bg-amber-400 text-gray-900',
                                             )}
                                         >
                                             {count}
                                         </span>
                                     )}
-                                </button>
+                                </Button>
                             );
                         })}
                     </div>
 
-                    <div className="flex flex-wrap gap-4 mt-4 text-white/40 text-xs items-center">
+                    <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-white/60">
                         <span className="inline-flex items-center gap-1.5">
-                            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block" />
+                            <span className="inline-block h-2.5 w-2.5 rounded-full ring-2 ring-indigo-500" />
+                            Today
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-indigo-500/40" />
+                            Selected
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-400" />
                             Has ex-date
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
+                            <span className="inline-block h-2.5 w-2.5 rounded-full bg-rose-500" />
                             ≤3 days away
                         </span>
                     </div>
                 </div>
 
                 <div>
-                    <h3 className="font-bold text-base mb-3">
+                    <h3 className="mb-3 text-base font-bold">
                         {selectedKey ? fmtLabel(selectedKey) : 'Select a day'}
                     </h3>
                     {selectedItems.length === 0 ? (
-                        <p className="text-white/40 text-sm">
+                        <p className="text-sm text-white/60">
                             {selectedKey
                                 ? `No ex-dates on this day${q ? ' for that ticker' : ''}.`
                                 : 'Click any day with a dot to see the tickers going ex.'}
@@ -251,21 +269,26 @@ export function DividendsUpcomingCard({ data, isLoading, error }: DividendsUpcom
                             {selectedItems
                                 .slice()
                                 .sort((a, b) => a.symbol.localeCompare(b.symbol))
-                                .map(item => (
+                                .map((item) => (
                                     <li
                                         key={item.symbol}
-                                        className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5"
+                                        className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-3.5"
                                     >
-                                        <div className="flex items-center justify-between gap-3 mb-2">
-                                            <span className="font-bold text-sm font-mono">{item.symbol}</span>
+                                        <div className="mb-2 flex items-center justify-between gap-3">
+                                            <Link
+                                                href={`/analysis/${item.symbol}`}
+                                                className="font-mono text-sm font-bold text-white hover:text-indigo-300"
+                                            >
+                                                {item.symbol}
+                                            </Link>
                                             <span
                                                 className={cn(
-                                                    'text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider border',
+                                                    'rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
                                                     item.confidence === 'high'
-                                                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
+                                                        ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
                                                         : item.confidence === 'medium'
-                                                        ? 'bg-amber-500/10 border-amber-500/25 text-amber-400'
-                                                        : 'bg-rose-500/10 border-rose-500/25 text-rose-400'
+                                                          ? 'border-amber-500/25 bg-amber-500/10 text-amber-300'
+                                                          : 'border-rose-500/25 bg-rose-500/10 text-rose-300',
                                                 )}
                                             >
                                                 {item.trust_label ?? item.confidence}
@@ -273,15 +296,15 @@ export function DividendsUpcomingCard({ data, isLoading, error }: DividendsUpcom
                                         </div>
                                         <div className="space-y-1 text-sm">
                                             <div className="flex justify-between gap-4">
-                                                <span className="text-white/40">Dividend / share</span>
+                                                <span className="text-white/60">Dividend / share</span>
                                                 <span className="font-semibold tabular-nums">
-                                                    {formatCurrency(item.amount_per_share)}
+                                                    {amount(item.amount_per_share)}
                                                 </span>
                                             </div>
                                             <div className="flex justify-between gap-4 border-t border-dashed border-white/[0.06] pt-1">
-                                                <span className="text-white/40">Est. total (to date)</span>
+                                                <span className="text-white/60">Est. income</span>
                                                 <span className="font-semibold tabular-nums">
-                                                    {formatCurrency(item.estimated_income)}
+                                                    {amount(item.estimated_income)}
                                                 </span>
                                             </div>
                                         </div>

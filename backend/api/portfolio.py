@@ -382,6 +382,7 @@ async def _get_dashboard_from_prices(db_user_id: int) -> dict:
         fx_svc=fx_svc,
         enable_fx=settings.ENABLE_FX_CONVERSION,
         as_of=today,
+        supabase_client=supabase,
     )
 
     any_stale = False
@@ -615,6 +616,7 @@ async def list_accounts(
                 fx_svc=fx_svc,
                 enable_fx=settings.ENABLE_FX_CONVERSION,
                 as_of=today,
+                supabase_client=supabase,
             )
 
             total_value = sum(h.get("current_value") or 0 for h in acc_holdings)
@@ -1133,6 +1135,7 @@ async def get_account_holdings(
             enable_fx=settings.ENABLE_FX_CONVERSION,
             as_of=today,
             include_quality_flags=True,
+            supabase_client=supabase,
         )
         any_cost_fallback = any(
             h.get("data_quality_flag") == "COST_FALLBACK" for h in holdings
@@ -1205,6 +1208,7 @@ async def get_all_holdings(
             fx_svc=fx_svc,
             enable_fx=settings.ENABLE_FX_CONVERSION,
             as_of=today,
+            supabase_client=supabase,
         )
 
         if aggregated:

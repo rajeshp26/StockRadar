@@ -23,7 +23,6 @@ import pytest
 
 from application.services.portfolio_service import PortfolioService
 
-
 BENCHMARK_COMPANY_ID = 999
 
 
@@ -42,14 +41,22 @@ def _price_rows(start: date, end: date, daily_growth: float = 0.0004) -> list[di
 
 
 def _supabase_stub(rows: list[dict]) -> MagicMock:
-    """A supabase client whose price_history read returns ``rows``."""
+    """A supabase client whose price_history read pages like PostgREST."""
     chain = MagicMock()
     chain.select.return_value = chain
     chain.eq.return_value = chain
     chain.gte.return_value = chain
     chain.lte.return_value = chain
     chain.order.return_value = chain
-    chain.execute.return_value = MagicMock(data=rows)
+
+    page = {"rows": rows}
+
+    def _range(start: int, end: int):
+        page["rows"] = rows[start:end + 1]
+        return chain
+
+    chain.range.side_effect = _range
+    chain.execute.side_effect = lambda: MagicMock(data=page["rows"])
 
     client = MagicMock()
     client.table.return_value = chain
@@ -137,46 +144,65 @@ class TestBenchmarkTimelineInvariance:
         benchmark silently omitted real money.
         """
         end = date(2026, 10, 19)
+        inception = date(2022, 1, 3)
+        window_start = date(2025, 10, 19)
         rows = _price_rows(date(2022, 1, 1), end)
 
-        early_deposit = {"date": date(2022, 1, 3), "amount": 50_000.0}
-        cashflows = [early_deposit]
+        # The deposit happens well before the selected window.
+        pre_window_deposit = {"date": date(2023, 6, 1), "amount": 25_000.0}
 
         svc = _service_with_prices(rows)
 
         full_dates: list[str] = []
-        d = date(2022, 1, 3)
+        d = inception
         while d <= end:
             full_dates.append(d.isoformat())
             d += timedelta(days=30)
         if full_dates[-1] != end.isoformat():
             full_dates.append(end.isoformat())
 
+        # A window-scoped simulation starts here and never sees the deposit.
+        window_dates = [x for x in full_dates if x >= window_start.isoformat()]
+
         with patch(
             "application.services.portfolio_service.supabase", _supabase_stub(rows)
         ):
             with_deposit = svc._simulate_benchmark_value(
                 benchmark_company_id=BENCHMARK_COMPANY_ID,
-                start_date=date(2022, 1, 3),
+                start_date=inception,
                 end_date=end,
-                initial_value=0.0,
-                cashflow_deltas=[],
+                initial_value=50_000.0,
+                cashflow_deltas=[pre_window_deposit],
                 snapshot_dates=full_dates,
             )
-            # Seed at a nominal amount the early deposit grows into.
-            incl = svc._simulate_benchmark_value(
+            without_deposit = svc._simulate_benchmark_value(
                 benchmark_company_id=BENCHMARK_COMPANY_ID,
-                start_date=date(2022, 1, 3),
+                start_date=inception,
                 end_date=end,
                 initial_value=50_000.0,
                 cashflow_deltas=[],
                 snapshot_dates=full_dates,
             )
+            window_only = svc._simulate_benchmark_value(
+                benchmark_company_id=BENCHMARK_COMPANY_ID,
+                start_date=window_start,
+                end_date=end,
+                initial_value=50_000.0,
+                cashflow_deltas=[pre_window_deposit],
+                snapshot_dates=window_dates,
+            )
 
-        # The early deposit is replayed from inception, so the final value is
-        # strictly greater than a seed-only simulation would be from the same
-        # starting dollars.
-        assert incl[-1]["value"] >= 50_000.0
+        assert with_deposit is not None
+        assert without_deposit is not None
+        assert window_only is not None
+
+        # The deposit buys shares at its own date, so the inception-seeded
+        # series must end materially above the same seed without it.
+        assert with_deposit[-1]["value"] > without_deposit[-1]["value"] * 1.2
+
+        # The window-scoped series drops the deposit entirely; the fixed
+        # inception-seeded series carries it and ends materially above.
+        assert with_deposit[-1]["value"] > window_only[-1]["value"] * 1.2
 
     @pytest.mark.anyio
     async def test_holdings_compare_uses_inception_not_window(self):

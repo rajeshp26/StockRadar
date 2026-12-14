@@ -451,79 +451,248 @@ async def readiness_check():
         logger.error(f"Readiness failed: {e}")
         raise HTTPException(status_code=503, detail="Service not ready") from e
 
+WORKER_ALIVE_WINDOW_SECONDS = 120
+OLDEST_PENDING_DEGRADED_SECONDS = 4 * 3600
+SCHEDULER_OVERDUE_FACTOR = 2.0
+
+
+def _load_broker_connection_states() -> list[dict]:
+    """connection_id / user_id / status for the brokerage links.
+
+    Lives here rather than in the scheduler repository: the scheduler owns job
+    and scheduler tables, while this is SnapTrade data read for the status
+    payload. Scope is derived at read time (owner mismatch = out of scope).
+    """
+    try:
+        return (
+            supabase.table("portfolio_brokerage_connections")
+            .select("connection_id,user_id,status")
+            .execute()
+        ).data or []
+    except Exception as e:
+        logger.error("Failed to read brokerage connections: %s", e)
+        return []
+
+
+def _market_is_open() -> bool:
+    """True while the price scheduler is expected to be refreshing quotes.
+
+    Outside market hours nothing *can* refresh, so a stale quote is normal and
+    must not degrade health (it did: every weekend the status turned degraded).
+    """
+    try:
+        from application.schedulers.price_ingestion_scheduler import (
+            _now_eastern,
+            is_market_closed,
+        )
+
+        return not is_market_closed(_now_eastern())
+    except Exception:
+        return True
+
+
+def _load_test_user_count() -> int | None:
+    """Users flagged ``is_test``; ``None`` when the column is absent."""
+    try:
+        return (
+            supabase.table("users")
+            .select("*", count="exact").limit(0).eq("is_test", True)
+            .execute().count
+        )
+    except Exception:
+        return None
+
+
+def _summarise_broker_connections(rows: list[dict]) -> dict:
+    """Count brokerage links by state and by scope.
+
+    A connection owned by another user is *out of scope*, not broken: it must be
+    reassigned or removed by an operator, and the scheduler must not keep
+    producing sync jobs for it. Deriving this at read time keeps the stored
+    ``status`` honest (the vendor link really is active).
+    """
+    try:
+        from services.snaptrade.sync import resolve_owner_user_id
+
+        owner: int | None = resolve_owner_user_id()
+    except Exception:
+        owner = None
+
+    out = {"total": len(rows), "active": 0, "revoked": 0, "degraded": 0,
+           "error": 0, "out_of_scope": 0}
+    for row in rows:
+        status = str(row.get("status") or "").lower()
+        if status in out:
+            out[status] += 1
+        user_id = row.get("user_id")
+        if owner is not None and user_id is not None:
+            try:
+                if int(user_id) != owner:
+                    out["out_of_scope"] += 1
+            except (TypeError, ValueError):
+                pass
+    return out
+
+
 @app.get("/scheduler/status", tags=["System"])
 async def schedulers_status(_user: dict = Depends(get_current_user_dep)):
     """
     Scheduler status endpoint — reads runtime state from DB.
-    Returns scheduler state, worker heartbeats, and job queue stats.
+
+    Every scheduler row in ``scheduler_state`` is reported (not a hardcoded
+    subset), so a newly registered planner cannot be invisible here. The
+    endpoint also classifies health so a caller does not have to re-derive it:
+    honest unknown (``status: "error"``) when the store is unreadable, rather
+    than an empty payload that reads as "nothing is running".
     """
     from infrastructure.repositories.scheduler_repository import SchedulerRepository
-    repo = SchedulerRepository()
+    from shared.time_utils import parse_db_timestamp
 
-    from datetime import datetime
+    repo = SchedulerRepository()
+    now = datetime.now(UTC)
+
+    states: dict[str, dict] = {}
+    heartbeats: list[dict] = []
+    job_counts: dict = {}
+    prices: dict = {}
+    broker_connections: dict = {}
+    test_users = None
+    oldest_dead_letter = None
+    stale_leases = 0
+    stale_heartbeats = 0
+    oldest_pending = None
+    alive = False
+    read_error: str | None = None
 
     try:
-        # Scheduler state from DB
-        scheduler_names = ["super_investors", "market_data", "earnings", "aggregation"]
-        states = {}
-        for name in scheduler_names:
-            state = repo.get_scheduler_state(name)
-            if state:
-                states[name] = {
-                    "enabled": state.get("enabled", False),
-                    "last_planned_at": state.get("last_planned_at"),
-                    "last_status": state.get("last_status"),
-                    "last_error": state.get("last_error"),
-                    "next_due_at": state.get("next_due_at"),
-                    "interval_hours": state.get("interval_hours"),
-                }
+        for state in repo.get_all_scheduler_states():
+            name = state.get("scheduler_name")
+            if not name:
+                continue
+            next_due = None
+            try:
+                if state.get("next_due_at"):
+                    next_due = parse_db_timestamp(state["next_due_at"])
+            except (ValueError, TypeError):
+                next_due = None
+            states[name] = {
+                "enabled": state.get("enabled", False),
+                "last_planned_at": state.get("last_planned_at"),
+                "last_status": state.get("last_status"),
+                "last_error": state.get("last_error"),
+                "next_due_at": state.get("next_due_at"),
+                "interval_hours": state.get("interval_hours"),
+                # Positive = due in the future; negative = overdue.
+                "next_due_in_seconds": (
+                    round((next_due - now).total_seconds()) if next_due else None
+                ),
+            }
 
-        # Worker heartbeats
-        now = datetime.now(UTC)
-        heartbeats = repo.get_worker_heartbeats(minutes=5)
-        alive = any(
-            h.get("last_hb_at") and (now - datetime.fromisoformat(h["last_hb_at"].replace("Z", "+00:00")).replace(tzinfo=UTC)).total_seconds() < 120
-            for h in (heartbeats or [])
-        )
+        # Worker heartbeats. The repository signature is
+        # ``stale_threshold_minutes`` — passing ``minutes=`` raised TypeError
+        # and the blanket handler below turned the whole payload into an empty
+        # one that still answered 200.
+        heartbeats = repo.get_worker_heartbeats(stale_threshold_minutes=5)
 
-        # Stale heartbeats count (workers not seen in 2+ minutes)
-        stale_heartbeats = sum(
-            1 for h in (heartbeats or [])
-            if h.get("last_hb_at")
-            and (now - datetime.fromisoformat(h["last_hb_at"].replace("Z", "+00:00")).replace(tzinfo=UTC)).total_seconds() >= 120
-        )
+        def _hb_age(worker: dict) -> float | None:
+            try:
+                return (now - parse_db_timestamp(worker["last_hb_at"])).total_seconds()
+            except (KeyError, ValueError, TypeError):
+                return None
 
-        # Job queue counts
+        ages = [a for a in (_hb_age(w) for w in heartbeats or []) if a is not None]
+        if ages:
+            alive = min(ages) < WORKER_ALIVE_WINDOW_SECONDS
+            stale_heartbeats = sum(1 for a in ages if a >= WORKER_ALIVE_WINDOW_SECONDS)
+
         job_counts = repo.get_queue_depth()
-
-        # Stale leases
         stale_leases = repo.get_stale_lock_count()
-
-        # Oldest pending
         oldest_pending = repo.get_oldest_pending_age_seconds()
+        prices = repo.get_price_freshness()
+        oldest_dead_letter = repo.get_oldest_dead_letter_age_seconds()
+        broker_connections = _summarise_broker_connections(
+            _load_broker_connection_states()
+        )
+        test_users = _load_test_user_count()
 
     except Exception as e:
         logger.error("Failed to read scheduler state from DB: %s", e)
-        states = {}
-        heartbeats = []
-        job_counts = {}
-        stale_leases = 0
-        stale_heartbeats = 0
-        oldest_pending = None
-        alive = False
+        read_error = f"{type(e).__name__}: {e}"
+
+    degraded_reasons: list[str] = []
+    if read_error:
+        degraded_reasons.append(f"scheduler store unreadable ({read_error})")
+    if not alive:
+        degraded_reasons.append("worker heartbeat missing or stale")
+    if stale_leases > 0:
+        degraded_reasons.append(f"{stale_leases} stale job lease(s)")
+    failed = [n for n, s in states.items() if s.get("last_status") == "failed"]
+    if failed:
+        degraded_reasons.append("last plan failed for: " + ", ".join(sorted(failed)))
+    overdue = [
+        n for n, s in states.items()
+        if (s.get("next_due_in_seconds") or 0) < 0
+        and s.get("interval_hours")
+        and (-s["next_due_in_seconds"] > SCHEDULER_OVERDUE_FACTOR * s["interval_hours"] * 3600)
+    ]
+    if overdue:
+        degraded_reasons.append("overdue scheduler(s): " + ", ".join(sorted(overdue)))
+    if (oldest_pending or 0) > OLDEST_PENDING_DEGRADED_SECONDS:
+        degraded_reasons.append(
+            f"oldest pending job is {int(oldest_pending)}s old"
+        )
+    quotes = (prices or {}).get("quotes") or {}
+    if quotes.get("rows"):
+        newest_age = quotes.get("newest_age_seconds")
+        if newest_age is not None and newest_age > 96 * 3600:
+            degraded_reasons.append(
+                "no listing quote has been refreshed in over 4 days"
+            )
+        elif _market_is_open() and not quotes.get("fresh_1h"):
+            degraded_reasons.append(
+                "market is open but no listing quote was updated in the last hour"
+            )
+    if broker_connections.get("degraded") or broker_connections.get("error"):
+        degraded_reasons.append(
+            f"{broker_connections.get('degraded', 0) + broker_connections.get('error', 0)} "
+            "brokerage connection(s) need attention"
+        )
+
+    if read_error:
+        health = "error"
+    elif degraded_reasons:
+        health = "degraded"
+    else:
+        health = "healthy"
+
+    latest = max(
+        (w for w in heartbeats or [] if w.get("last_hb_at")),
+        key=lambda w: str(w.get("last_hb_at")),
+        default=None,
+    )
 
     return {
         "environment": settings.ENVIRONMENT,
+        "health": health,
+        "health_reasons": degraded_reasons,
         "schedulers": states,
         "worker": {
             "alive": alive,
-            "last_heartbeat": heartbeats[0]["last_hb_at"] if heartbeats else None,
-            "active_jobs": heartbeats[0].get("active_jobs") if heartbeats else None,
+            "last_heartbeat": latest.get("last_hb_at") if latest else None,
+            "active_jobs": job_counts.get("running"),
+            "reported_active_jobs": latest.get("active_jobs") if latest else None,
         },
         "queue": {
             **job_counts,
             "oldest_pending_age_seconds": oldest_pending,
         },
+        "dead_letter": {
+            "count": job_counts.get("dead_letter"),
+            "oldest_age_seconds": oldest_dead_letter,
+        },
+        "broker_connections": broker_connections,
+        "test_users": test_users,
+        "prices": prices,
         "stale_leases": stale_leases,
         "stale_heartbeats": stale_heartbeats,
     }

@@ -10,7 +10,17 @@ const AUTH_DIR = path.join(__dirname, '.auth');
 const AUTH_FILE = path.join(AUTH_DIR, 'user.json');
 const FIXTURE_FILE = path.join(AUTH_DIR, 'fixture.json');
 const RUN_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-const EXPECTED_RUN_MS = 90 * 60 * 1000;
+// The full suite keeps the 90-minute bound. A scoped run (a few specs) may
+// declare its own upper bound so the session-lifetime precondition matches the
+// work it guards; the local Supabase JWT TTL is 3600s
+// (backend/supabase/config.toml:168), so the 90-minute default requires a
+// provider that issues >=105 minutes.
+const DEFAULT_EXPECTED_RUN_MS = 90 * 60 * 1000;
+const configuredRunMs = Number(process.env.E2E_EXPECTED_RUN_MS);
+const EXPECTED_RUN_MS =
+  Number.isFinite(configuredRunMs) && configuredRunMs > 0
+    ? configuredRunMs
+    : DEFAULT_EXPECTED_RUN_MS;
 const TTL_MARGIN_MS = 15 * 60 * 1000;
 
 function requireRunId(): string {

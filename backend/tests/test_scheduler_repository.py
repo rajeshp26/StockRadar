@@ -246,25 +246,34 @@ class TestRenewJobLease:
 # ── record_attempt ────────────────────────────────────────────────────────────
 
 class TestRecordAttempt:
-    def test_inserts_attempt_row(self, repo, mock_supabase):
+    def test_running_uses_upsert_with_started_at(self, repo, mock_supabase):
         repo.record_attempt("j1", attempt=1, status="running")
         upsert = mock_supabase.table.return_value.upsert.call_args[0][0]
         assert upsert["job_id"] == "j1"
         assert upsert["attempt"] == 1
         assert upsert["status"] == "running"
+        assert upsert["started_at"] is not None
 
-    def test_records_failed_attempt(self, repo, mock_supabase):
+    def test_terminal_updates_row_and_preserves_started_at(self, repo, mock_supabase):
+        mock_supabase.table.return_value.execute.side_effect = [
+            _make_response([{"job_id": "j1", "attempt": 1}])
+        ]
         repo.record_attempt("j1", attempt=1, status="failed", error="timeout", duration_ms=5000)
-        upsert = mock_supabase.table.return_value.upsert.call_args[0][0]
-        assert upsert["status"] == "failed"
-        assert upsert["error"] == "timeout"
-        assert upsert["duration_ms"] == 5000
+        update_payload = mock_supabase.table.return_value.update.call_args[0][0]
+        assert update_payload["status"] == "failed"
+        assert update_payload["error"] == "timeout"
+        assert update_payload["duration_ms"] == 5000
+        # started_at is deliberately absent so the UPDATE cannot null it.
+        assert "started_at" not in update_payload
+        mock_supabase.table.return_value.upsert.assert_not_called()
 
-    def test_records_succeeded_attempt(self, repo, mock_supabase):
+    def test_terminal_inserts_when_no_start_row_exists(self, repo, mock_supabase):
+        mock_supabase.table.return_value.execute.side_effect = [_make_response([])]
         repo.record_attempt("j1", attempt=1, status="succeeded", duration_ms=1000)
         upsert = mock_supabase.table.return_value.upsert.call_args[0][0]
         assert upsert["status"] == "succeeded"
         assert upsert["duration_ms"] == 1000
+        assert upsert["started_at"] is None
         assert upsert.get("error") is None
 
 

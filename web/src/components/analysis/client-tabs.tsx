@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { prefetchAllValuations } from "@/features/analysis/utils/prefetch-valuations";
 import { useHoldingExists } from "@/features/portfolio/hooks/usePortfolio";
 import { usePredictiveTabPrefetch } from "@/features/analysis/hooks/usePredictiveTabPrefetch";
@@ -66,6 +67,10 @@ const FundamentalsPanel = dynamic(
 );
 const StockPerformancePanel = dynamic(
   () => import("@/features/analysis/components/stock-performance-panel").then((m) => ({ default: m.StockPerformancePanel })),
+  { ssr: false },
+);
+const PriceCandlestickChart = dynamic(
+  () => import("@/features/analysis/components/price-candlestick-chart").then((m) => ({ default: m.PriceCandlestickChart })),
   { ssr: false },
 );
 
@@ -160,15 +165,21 @@ export function ClientTabs({ symbol }: { symbol: string }) {
     <>
       <div className="glass-segmented overflow-x-auto w-full styled-scrollbar">
         {TOP_TABS.map(({ id, label, icon: Icon }) => (
-          <button
+          <Button
             key={id}
+            type="button"
+            variant="ghost"
             onClick={() => setTab(id)}
-            className={cn("glass-segmented-item flex items-center gap-1.5", tab === id && "active")}
+            aria-pressed={tab === id}
+            className={cn(
+              "glass-segmented-item flex h-auto items-center gap-1.5 rounded-[0.875rem] px-5 py-2 text-[0.7rem] font-extrabold uppercase tracking-[0.1em] hover:bg-transparent",
+              tab === id && "active"
+            )}
           >
-            <Icon className="h-3 w-3 flex-shrink-0" />
+            <Icon className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">{label}</span>
             <span className="sm:hidden">{label.split(" ")[0]}</span>
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -216,7 +227,8 @@ export function ClientTabs({ symbol }: { symbol: string }) {
           </div>
         )}
         {tab === "technical" && (
-          <div className="animate-fade-up">
+          <div className="space-y-6 animate-fade-up">
+            <PriceCandlestickChart key={upperSymbol} symbol={upperSymbol} />
             <MurphyPanel symbol={upperSymbol} />
           </div>
         )}
@@ -228,28 +240,50 @@ export function ClientTabs({ symbol }: { symbol: string }) {
         {tab === "others" && (
           <div className="space-y-6 animate-fade-up">
             <div className="glass-segmented overflow-x-auto no-scrollbar w-full">
-              <button
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={() => setOthersMethod("magic_formula")}
-                className={cn("glass-segmented-item flex items-center gap-1.5", othersMethod === "magic_formula" && "active")}
+                aria-pressed={othersMethod === "magic_formula"}
+                className={cn(
+                  "glass-segmented-item flex h-auto items-center gap-1.5 rounded-[0.875rem] px-5 py-2 text-[0.7rem] font-extrabold uppercase tracking-[0.1em] hover:bg-transparent",
+                  othersMethod === "magic_formula" && "active"
+                )}
               >
                 <span className="hidden sm:inline">Magic Formula</span>
                 <span className="sm:hidden">Magic</span>
-              </button>
-              <button
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={() => setOthersMethod("canslim")}
-                className={cn("glass-segmented-item flex items-center gap-1.5", othersMethod === "canslim" && "active")}
+                aria-pressed={othersMethod === "canslim"}
+                className={cn(
+                  "glass-segmented-item flex h-auto items-center gap-1.5 rounded-[0.875rem] px-5 py-2 text-[0.7rem] font-extrabold uppercase tracking-[0.1em] hover:bg-transparent",
+                  othersMethod === "canslim" && "active"
+                )}
               >
                 <span className="hidden sm:inline">CANSlim</span>
                 <span className="sm:hidden">CANS</span>
-              </button>
-              <button disabled className="glass-segmented-item flex items-center gap-1.5 opacity-35 cursor-not-allowed">
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled
+                className="glass-segmented-item flex h-auto items-center gap-1.5 rounded-[0.875rem] px-5 py-2 text-[0.7rem] font-extrabold uppercase tracking-[0.1em] opacity-35 cursor-not-allowed hover:bg-transparent"
+              >
                 <span className="hidden sm:inline">Relative Valuation</span>
                 <span className="sm:hidden">Relative</span>
-              </button>
-              <button disabled className="glass-segmented-item flex items-center gap-1.5 opacity-35 cursor-not-allowed">
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled
+                className="glass-segmented-item flex h-auto items-center gap-1.5 rounded-[0.875rem] px-5 py-2 text-[0.7rem] font-extrabold uppercase tracking-[0.1em] opacity-35 cursor-not-allowed hover:bg-transparent"
+              >
                 <span className="hidden sm:inline">Graham Number</span>
                 <span className="sm:hidden">Graham</span>
-              </button>
+              </Button>
             </div>
             {othersMethod === "magic_formula" && <MagicFormulaPanel symbol={upperSymbol} />}
             {othersMethod === "canslim" && <CANSlimPanel symbol={upperSymbol} />}

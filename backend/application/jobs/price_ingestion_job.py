@@ -6,6 +6,7 @@ from typing import Any
 
 from config import settings
 from infrastructure.repositories.price_repository import PriceRepository
+from infrastructure.repositories.security_repository import SecurityRepository
 from providers.yfinance_provider import YFinanceProvider
 from shared.constants import get_effective_skipped_symbols
 from shared.time_utils import now_utc
@@ -50,52 +51,109 @@ async def refresh_all_prices():
     for s in symbols:
         cid = s.get("company_id")
         exchange = s.get("exchange_override") or "UNKNOWN"
+        provider_symbol = s.get("provider_symbol") or s["symbol"]
         if exchange not in yfinance_items_by_exchange:
             yfinance_items_by_exchange[exchange] = []
-        yfinance_items_by_exchange[exchange].append((cid, s["symbol"], exchange))
+        yfinance_items_by_exchange[exchange].append((cid, provider_symbol, exchange, s))
 
-    prices = {}
+    # provider_symbol -> every entry that names it. The same listing may be
+    # held under two company rows and two listings may share a company.
+    by_provider: dict[str, list[tuple[int, dict]]] = {}
+    for s in symbols:
+        prov = s.get("provider_symbol") or s["symbol"]
+        by_provider.setdefault(prov, []).append((s["company_id"], s))
+    fetched: dict[str, dict] = {}
 
     if yfinance_items_by_exchange:
         for exchange, items in yfinance_items_by_exchange.items():
             syms = list(set(item[1] for item in items))
 
+            # provider_symbol is already fully qualified (AAPL.NE, AQN.TO), so
+            # the provider must not append a venue suffix again. Passing the
+            # exchange here is what turned ENB-TO into ENB-TO.TO.
             yf_results = await _fetch_yfinance_batch(
-                syms, exchange,
+                syms, None,
                 per_symbol_timeout=getattr(settings, "YFINANCE_SINGLE_TIMEOUT_SECONDS", 10),
                 max_concurrent=2,
             )
 
-            symbol_to_cid = {item[1]: item[0] for item in items}
             for sym, result in yf_results.items():
-                cid = symbol_to_cid.get(sym)
                 if result["error"]:
                     logger.warning(
                         "[PRICE-INGEST] symbol=%s exchange=%s error=%s",
                         sym, exchange, result["error"],
                     )
                     continue
-                if cid and result["price"] is not None:
-                    prices[(cid, exchange)] = {
-                        "price": result["price"],
-                        "source": "yfinance",
-                        "currency": "CAD" if exchange in ("TOR", "TSX", "TO", "VAN", "TSXV", "V", "CNQ", "NEO") else "USD",
-                        "ttl_seconds": 300,
-                    }
+                if result.get("price") is None:
+                    continue
+                fetched[sym] = result
 
-    for (cid, exchange), data in prices.items():
-        repo.upsert_price_source(
-            company_id=cid,
-            exchange=exchange,
-            price=data["price"],
-            source=data["source"],
-            currency=data["currency"],
-            ttl_seconds=data["ttl_seconds"],
-        )
+    # 1) Listing-level quotes, keyed by security_id. This is the authoritative
+    #    store: a CDR's quote belongs to the CDR listing, never to its issuer.
+    quotes_written = 0
+    has_security_entries = any(
+        entry.get("security_id")
+        for entries in by_provider.values()
+        for _cid, entry in entries
+    )
+    if fetched and has_security_entries:
+        security_repo = SecurityRepository()
+        for prov, result in fetched.items():
+            for _cid, entry in by_provider.get(prov, []):
+                security_id = entry.get("security_id")
+                if not security_id:
+                    continue
+                try:
+                    security_repo.upsert_quote(int(security_id), {
+                        "current_price": result["price"],
+                        "open_price": result.get("open"),
+                        "high_price": result.get("high"),
+                        "low_price": result.get("low"),
+                        "close_price": result.get("close"),
+                        "volume": result.get("volume"),
+                        "market_state": result.get("market_state"),
+                        "source": "yfinance",
+                        "is_stale": False,
+                    })
+                    quotes_written += 1
+                except Exception as exc:
+                    logger.warning(
+                        "[PRICE-INGEST] quote write failed for security %s (%s): %s",
+                        security_id, prov, exc,
+                    )
+
+    # 2) Legacy company slot = the company's primary (home) listing, so a
+    #    company-level reader never sees a CDR quote overwritten by a US one.
+    primary = _primary_listing_by_company(symbols)
+    company_writes = 0
+    for cid, entry in primary.items():
+        result = fetched.get(entry.get("provider_symbol") or "")
+        if not result:
+            continue
+        try:
+            repo.upsert_price_source(
+                company_id=cid,
+                exchange=entry.get("exchange_override") or "UNKNOWN",
+                price=result["price"],
+                source="yfinance",
+                currency=entry.get("listing_currency") or "USD",
+                ttl_seconds=300,
+                details={
+                    "open_price": result.get("open"),
+                    "high_price": result.get("high"),
+                    "low_price": result.get("low"),
+                    "close_price": result.get("close"),
+                    "volume": result.get("volume"),
+                    "market_state": result.get("market_state"),
+                },
+            )
+            company_writes += 1
+        except Exception as exc:
+            logger.warning("[PRICE-INGEST] company price write failed for %s: %s", cid, exc)
 
     logger.info(
-        "[PRICE-INGEST] refreshed %d/%d prices across %d exchanges",
-        len(prices), len(company_ids), len(yfinance_items_by_exchange),
+        "[PRICE-INGEST] refreshed %d quotes, %d company prices across %d exchanges",
+        quotes_written, company_writes, len(yfinance_items_by_exchange),
     )
 
     # Auto-update CDR ratios after price refresh
@@ -103,6 +161,29 @@ async def refresh_all_prices():
 
     # Emit split events for unprocessed splits
     _emit_split_events()
+
+
+def _primary_listing_by_company(symbols: list[dict]) -> dict[int, dict]:
+    """Pick one entry per company for the legacy company-level slot.
+
+    A company that has a home (non-CDR) listing uses it; only a pure CDR company
+    falls back to its CDR entry. Without this rule two listings for one issuer
+    write the same company row and the last write wins nondeterministically.
+    """
+    primary: dict[int, tuple[tuple[int, int], dict]] = {}
+    for entry in symbols:
+        cid = entry.get("company_id")
+        if not cid:
+            continue
+        is_cdr = (entry.get("listing_kind") or "").upper() == "CDR"
+        is_us = (entry.get("listing_exchange") or "").upper() in (
+            "NMS", "NYQ", "ASE", "PCX", "BTS", "PNK", "OID",
+        )
+        score = (0 if is_cdr else 1, 1 if is_us else 0)
+        current = primary.get(cid)
+        if current is None or score > current[0]:
+            primary[cid] = (score, entry)
+    return {cid: entry for cid, (_score, entry) in primary.items()}
 
 
 async def _update_cdr_ratios():
@@ -116,17 +197,26 @@ async def _update_cdr_ratios():
     written here is a bug.
 
     A company is CDR when EVERY one of its holdings rows carries
-    exchange_override="TOR" (unanimous, company-global rule). Per-account CDR
-    classification is owned by shared.cdr_utils.derive_cdr_companies_by_account;
-    this function only maintains the company-level reference value, which
-    per-account pricing (snapshot_builder) applies via each holding's
-    exchange_override.
+    exchange_override="TOR" (unanimous rule), **scoped to the configured
+    owner's accounts**. Per-account CDR classification is owned by
+    shared.cdr_utils.derive_cdr_companies_by_account; this function only
+    maintains the company-level reference value, which per-account pricing
+    (snapshot_builder) applies via each holding's exchange_override.
+
+    The scope matters: test/e2e users share these tables, and a sandbox holding
+    with an unset override suppressed the CDR flag for the real owner (measured
+    on MSFT). With no owner configured the scan falls back to global.
     """
     from shared.cdr_utils import CDR_RATIO, EXCHANGE_OVERRIDE_TOR
+    from shared.owner_scope import owner_account_ids
 
-    hold_result = repo.client.table("portfolio_holdings").select(
+    scope = owner_account_ids(repo.client)
+    hold_query = repo.client.table("portfolio_holdings").select(
         "company_id, exchange_override"
-    ).execute()
+    )
+    if scope:
+        hold_query = hold_query.in_("account_id", scope)
+    hold_result = hold_query.execute()
     total_by_cid: dict[int, int] = {}
     tor_by_cid: dict[int, int] = {}
     for row in (hold_result.data or []):
@@ -216,6 +306,12 @@ async def _fetch_yfinance_batch(
         delay = 2.5 * (2 ** (attempt - 1))
         return delay * random.uniform(0.75, 1.25)
 
+    def _blank(error: str | None) -> dict:
+        return {
+            "price": None, "open": None, "high": None, "low": None,
+            "close": None, "volume": None, "market_state": None, "error": error,
+        }
+
     async def fetch_one(sym: str) -> tuple:
         for attempt in range(1, max_retries + 2):
             async with sem:
@@ -226,18 +322,29 @@ async def _fetch_yfinance_batch(
                         ),
                         timeout=per_symbol_timeout,
                     )
-                    return sym, {"price": sd.price if sd else None, "error": None}
+                    if not sd:
+                        return sym, _blank("no data")
+                    return sym, {
+                        "price": sd.price,
+                        "open": getattr(sd, "open_price", None),
+                        "high": getattr(sd, "high_price", None),
+                        "low": getattr(sd, "low_price", None),
+                        "close": getattr(sd, "close_price", None),
+                        "volume": getattr(sd, "volume", None),
+                        "market_state": getattr(sd, "market_state", None),
+                        "error": None,
+                    }
                 except TimeoutError:
                     if attempt <= max_retries:
                         await asyncio.sleep(_backoff_delay(attempt))
                     else:
-                        return sym, {"price": None, "error": "timeout"}
+                        return sym, _blank("timeout")
                 except Exception as e:
                     if attempt <= max_retries:
                         await asyncio.sleep(_backoff_delay(attempt))
                     else:
-                        return sym, {"price": None, "error": str(e)}
-        return sym, {"price": None, "error": "max retries exceeded"}
+                        return sym, _blank(str(e))
+        return sym, _blank("max retries exceeded")
 
     results = await asyncio.gather(
         *[fetch_one(s) for s in symbols], return_exceptions=True

@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { PERIOD_OPTIONS, type TimePeriod, type DividendResolutionLevel } from '../types/portfolio.types';
 
 interface TimePeriodSelectorProps {
@@ -37,22 +38,24 @@ export function TimePeriodSelector({ value, onChange, minPeriod: minPeriodProp, 
             {PERIOD_OPTIONS.map((opt) => {
                 const disabled = minPeriod ? !isPeriodAllowed(opt.value, minPeriod) : false;
                 return (
-                    <button
+                    <Button
                         key={opt.value}
+                        type="button"
+                        variant="ghost"
                         onClick={() => {
                             if (disabled) return;
                             onChange(opt.value);
                         }}
                         disabled={disabled}
-                        title={disabled && minPeriod ? `Minimum period is ${minPeriod} due to data resolution` : undefined}
+                        title={disabled && minPeriod ? 'Data is reported monthly; choose 1M or longer.' : undefined}
                         className={cn(
-                            'glass-segmented-item',
+                            'glass-segmented-item h-auto rounded-[0.875rem] px-2.5 py-2 text-[0.7rem] font-extrabold tracking-[0.1em] uppercase hover:bg-transparent sm:px-5',
                             value === opt.value && 'active',
                             disabled && 'opacity-40 cursor-not-allowed'
                         )}
                     >
                         {opt.label}
-                    </button>
+                    </Button>
                 );
             })}
         </div>

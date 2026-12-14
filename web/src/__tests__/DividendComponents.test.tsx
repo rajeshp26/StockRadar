@@ -55,13 +55,13 @@ describe('MetricCard', () => {
     it('renders up trend with label', () => {
         render(<MetricCard label="Growth" value="12%" trend="up" trendLabel="+2.1% vs last month" />);
         const el = screen.getByText((content) => content.includes('+2.1% vs last month'));
-        expect(el.className).toContain('text-emerald-400');
+        expect(el.className).toContain('text-financial-up');
     });
 
     it('renders down trend', () => {
         render(<MetricCard label="Growth" value="5%" trend="down" trendLabel="-1.2%" />);
         const el = screen.getByText((content) => content.includes('-1.2%'));
-        expect(el.className).toContain('text-rose-400');
+        expect(el.className).toContain('text-financial-down');
     });
 
     it('renders neutral trend', () => {
@@ -84,17 +84,9 @@ describe('GoalProgressCard', () => {
         expect(screen.getByText('100.0% of monthly goal')).toBeInTheDocument();
     });
 
-    it('shows income but no goal message when no goal and no onSetGoal', () => {
+    it('shows income but no goal message when no goal is set', () => {
         render(<GoalProgressCard monthlyIncome={250} monthlyGoal={null} />);
-        expect(screen.getByText('Set a monthly income goal to track progress.')).toBeInTheDocument();
-        expect(screen.queryByText('Set goal')).not.toBeInTheDocument();
-    });
-
-    it('fires onSetGoal when button clicked', () => {
-        const onSetGoal = vi.fn();
-        render(<GoalProgressCard monthlyIncome={250} monthlyGoal={null} onSetGoal={onSetGoal} />);
-        fireEvent.click(screen.getByText('Set goal'));
-        expect(onSetGoal).toHaveBeenCalledOnce();
+        expect(screen.getByText(/No monthly income goal set/)).toBeInTheDocument();
     });
 });
 
@@ -130,17 +122,17 @@ describe('DividendTrendChart', () => {
 describe('DividendSectorChart', () => {
     it('renders heading with data', () => {
         render(<DividendSectorChart data={[{ sector: 'Technology', value: 1200 }]} />);
-        expect(screen.getByText('Income by Sector')).toBeInTheDocument();
+        expect(screen.getByText('Income by sector')).toBeInTheDocument();
     });
 
     it('shows empty state', () => {
         render(<DividendSectorChart data={[]} />);
-        expect(screen.getByText('No sector data')).toBeInTheDocument();
+        expect(screen.getByText('No dividend income by sector yet.')).toBeInTheDocument();
     });
 
     it('shows loading state', () => {
         const { container } = render(<DividendSectorChart data={[]} isLoading />);
-        expect(screen.getByText('Income by Sector')).toBeInTheDocument();
+        expect(screen.getByText('Income by sector')).toBeInTheDocument();
         expect(container.querySelector('.glass-shimmer')).toBeInTheDocument();
     });
 });
@@ -179,9 +171,9 @@ describe('DividendsUpcomingCard', () => {
         });
     });
 
-    it('shows predicted badge chip', () => {
+    it('states that amounts are predicted', () => {
         render(<DividendsUpcomingCard data={data} isLoading={false} error={null} />);
-        expect(screen.getByText('Predicted')).toBeInTheDocument();
+        expect(screen.getByText(/Amounts are predicted/)).toBeInTheDocument();
     });
 
     it('shows legend items', () => {
@@ -196,7 +188,7 @@ describe('DividendsUpcomingCard', () => {
         expect(screen.getByText('GOOGL')).toBeInTheDocument();
         const labels = screen.getAllByText('Dividend / share');
         expect(labels.length).toBe(2);
-        const totals = screen.getAllByText('Est. total (to date)');
+        const totals = screen.getAllByText('Est. income');
         expect(totals.length).toBe(2);
     });
 
@@ -204,8 +196,8 @@ describe('DividendsUpcomingCard', () => {
         render(<DividendsUpcomingCard data={data} isLoading={false} error={null} />);
         const high = screen.getByText('high');
         const low = screen.getByText('low');
-        expect(high.className).toContain('text-emerald-400');
-        expect(low.className).toContain('text-rose-400');
+        expect(high.className).toContain('text-emerald-300');
+        expect(low.className).toContain('text-rose-300');
     });
 
     it('filters by ticker search and hides non-matching tickers', () => {
@@ -260,9 +252,9 @@ describe('DividendHoldingsTable', () => {
 
     it('renders all 3 rows', () => {
         render(<DividendHoldingsTable data={data} onSelect={vi.fn()} />);
-        expect(screen.getByText('AAPL')).toBeInTheDocument();
-        expect(screen.getByText('XOM')).toBeInTheDocument();
-        expect(screen.getByText('GOOGL')).toBeInTheDocument();
+        expect(screen.getAllByText('AAPL').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('XOM').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('GOOGL').length).toBeGreaterThan(0);
     });
 
     it('renders column header names', () => {
@@ -284,23 +276,26 @@ describe('DividendHoldingsTable', () => {
     it('filters by symbol search', () => {
         render(<DividendHoldingsTable data={data} onSelect={vi.fn()} />);
         fireEvent.change(screen.getByPlaceholderText('Search symbol or name...'), { target: { value: 'AAPL' } });
-        expect(screen.getByText('AAPL')).toBeInTheDocument();
-        expect(screen.queryByText('GOOGL')).not.toBeInTheDocument();
-        expect(screen.queryByText('XOM')).not.toBeInTheDocument();
+        expect(screen.getAllByText('AAPL').length).toBeGreaterThan(0);
+        expect(screen.queryAllByText('GOOGL')).toHaveLength(0);
+        expect(screen.queryAllByText('XOM')).toHaveLength(0);
     });
 
     it('filters by company name search', () => {
         render(<DividendHoldingsTable data={data} onSelect={vi.fn()} />);
         fireEvent.change(screen.getByPlaceholderText('Search symbol or name...'), { target: { value: 'Exxon' } });
-        expect(screen.getByText('XOM')).toBeInTheDocument();
-        expect(screen.queryByText('AAPL')).not.toBeInTheDocument();
+        expect(screen.getAllByText('XOM').length).toBeGreaterThan(0);
+        expect(screen.queryAllByText('AAPL')).toHaveLength(0);
     });
 
     it('filters by sector dropdown', () => {
         render(<DividendHoldingsTable data={data} onSelect={vi.fn()} />);
-        fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Energy' } });
-        expect(screen.getByText('XOM')).toBeInTheDocument();
-        expect(screen.queryByText('AAPL')).not.toBeInTheDocument();
+        fireEvent.click(
+            screen.getByRole('combobox', { name: /filter dividend holdings by sector/i }),
+        );
+        fireEvent.click(screen.getByRole('option', { name: 'Energy' }));
+        expect(screen.getAllByText('XOM').length).toBeGreaterThan(0);
+        expect(screen.queryAllByText('AAPL')).toHaveLength(0);
     });
 
     it('shows empty message when no match', () => {
@@ -312,7 +307,7 @@ describe('DividendHoldingsTable', () => {
     it('triggers onSelect callback on row click', () => {
         const onSelect = vi.fn();
         render(<DividendHoldingsTable data={data} onSelect={onSelect} />);
-        fireEvent.click(screen.getByText('AAPL'));
+        fireEvent.click(screen.getAllByText('AAPL')[0]);
         expect(onSelect).toHaveBeenCalledWith('AAPL');
     });
 });
@@ -361,7 +356,7 @@ describe('DividendDetailDrawer', () => {
         expect(screen.getByText('Safety')).toBeInTheDocument();
         expect(screen.getByText('Inc. Streak')).toBeInTheDocument();
         expect(screen.getByText('Recent Payments')).toBeInTheDocument();
-        expect(screen.getByText('2026-04-15')).toBeInTheDocument();
+        expect(screen.getByText('Apr 15, 2026')).toBeInTheDocument();
     });
 
     it('calls onClose when backdrop clicked', () => {
@@ -442,7 +437,7 @@ describe('DividendsHoldingsSection', () => {
     it('renders heading and symbol', () => {
         render(<DividendsHoldingsSection data={holdingsData} isLoading={false} error={null} />);
         expect(screen.getByText('Holdings')).toBeInTheDocument();
-        expect(screen.getByText('AAPL')).toBeInTheDocument();
+        expect(screen.getAllByText('AAPL').length).toBeGreaterThan(0);
     });
 
     it('shows 3 shimmer rows when loading', () => {

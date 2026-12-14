@@ -1,32 +1,59 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/currency';
 import type { AllocationSegment, TypeAllocationSegment } from '../types/portfolio.types';
-import { buildAllocationRows, computeAllocationMetrics, computeTypeShares } from '../lib/allocation-breakdown';
+import {
+    buildAllocationRows,
+    computeAllocationMetrics,
+    computeTypeShares,
+    type AllocationRow,
+} from '../lib/allocation-breakdown';
 
 export type { AllocationRow as CombinedRow } from '../lib/allocation-breakdown';
-
-const DONUT_COLORS = [
-    '#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
-    '#06b6d4', '#f97316', '#ec4899', '#14b8a6', '#84cc16',
-    '#a855f7', '#0ea5e9',
-];
 
 const CX = 140;
 const CY = 140;
 const OUTER_R = 120;
 const INNER_R = 73;
-const POP_DISTANCE = 8;
+const LABEL_R = (OUTER_R + INNER_R) / 2;
+const POP_DISTANCE = 5;
+const SWATCH_COUNT = 12;
+
+const UNCLASSIFIED_RE = /^(unknown|unclassified|n\/a)$/i;
+
+function isUnclassified(sector: string): boolean {
+    return UNCLASSIFIED_RE.test(sector.trim());
+}
+
+function sectorLabel(sector: string): string {
+    return isUnclassified(sector) ? 'Unclassified' : sector;
+}
+
+/** Unrealized return for a row: gain/loss divided by its cost basis. */
+function sectorReturn(row: AllocationRow): number | null {
+    const cost = row.value - row.gain_loss;
+    if (!Number.isFinite(cost) || cost <= 0) return null;
+    return (row.gain_loss / cost) * 100;
+}
 
 interface AllocationOverviewCardProps {
     types: TypeAllocationSegment[];
     segments: AllocationSegment[];
     totalValue: number;
     currency?: string | null;
+    /** The same card renders portfolio allocation and dividend income composition. */
+    mode?: 'allocation' | 'income';
+    /** True when amounts mix currencies without FX conversion. */
+    mixedCurrency?: boolean;
 }
+
+type DonutRow = AllocationRow & {
+    colorIndex: number;
+    unclassified: boolean;
+};
 
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
     const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -66,35 +93,93 @@ export function AllocationOverviewCard({
     segments,
     totalValue,
     currency,
+    mode = 'allocation',
+    mixedCurrency = false,
 }: AllocationOverviewCardProps) {
+    const isIncome = mode === 'income';
+    const Heading = isIncome ? 'h3' : 'h2';
     const reduce = useReducedMotion();
     const [hoverKey, setHoverKey] = useState<string | null>(null);
     const [selectKey, setSelectKey] = useState<string | null>(null);
-    const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
     const stageRef = useRef<HTMLDivElement>(null);
-    const [mounted, setMounted] = useState(false);
 
-    useEffect(() => {
-        const t = setTimeout(() => setMounted(true), 800);
-        return () => clearTimeout(t);
-    }, []);
-
-    const { rows, metrics, typeShares } = useMemo(() => {
-        const built = buildAllocationRows(types, segments).map((row, i) => ({
+    const { rows, metrics, typeShares, dominantTypeKey, duplicateSectors } = useMemo(() => {
+        const built: DonutRow[] = buildAllocationRows(types, segments).map((row, i) => ({
             ...row,
-            color: DONUT_COLORS[i % DONUT_COLORS.length],
+            colorIndex: i % SWATCH_COUNT,
+            unclassified: isUnclassified(row.sector),
         }));
-        return { rows: built, metrics: computeAllocationMetrics(built), typeShares: computeTypeShares(built) };
+        const shares = computeTypeShares(built);
+        const counts = new Map<string, number>();
+        for (const row of built) {
+            const label = sectorLabel(row.sector);
+            counts.set(label, (counts.get(label) ?? 0) + 1);
+        }
+        return {
+            rows: built,
+            metrics: computeAllocationMetrics(built),
+            typeShares: shares,
+            dominantTypeKey: shares[0]?.key,
+            duplicateSectors: new Set(
+                [...counts.entries()].filter(([, count]) => count > 1).map(([label]) => label),
+            ),
+        };
     }, [types, segments]);
+
+    // Hover wins while the pointer is over the chart; selection survives pointer leave,
+    // so a tap on a slice keeps the center readout on that slice.
     const activeKey = hoverKey ?? selectKey;
+    const activeRow = rows.find((r) => r.key === activeKey) ?? null;
 
     const visibleSlices = rows.filter((r) => r.pct > 0);
     const totalPct = visibleSlices.reduce((sum, r) => sum + r.pct, 0);
-    const maxPct = Math.max(...rows.map((r) => r.pct), 0);
     const hasTypedRows = typeShares.length > 0;
 
     const total = totalValue > 0 ? totalValue : rows.reduce((sum, r) => sum + r.value, 0);
-    const hoveredRow = rows.find((r) => r.key === hoverKey) ?? null;
+    const mixedTypes = typeShares.length > 1;
+    const showReturn = !isIncome;
+
+    const copy = isIncome
+        ? {
+              eyebrow: 'Income by sector',
+              title: 'Forward Income by Sector',
+              subtitle: `Annualized forward income${mixedCurrency ? ' · mixed currencies' : ''}`,
+              totalLabel: 'Forward income',
+              centerLabel: 'Annual income',
+              valueHeader: 'Income',
+              fallbackCountLabel: 'Income payers',
+              concentrationLabel: 'Top 5 income share',
+              concentrationSuffix: 'of forward income across',
+              caption: 'Sector forward income by share, annualized income, and payer count.',
+          }
+        : {
+              eyebrow: 'Allocation',
+              title: 'Sector & Asset Classes',
+              subtitle: 'Market value of holdings · excludes cash',
+              totalLabel: 'Invested assets',
+              centerLabel: 'Invested',
+              valueHeader: 'Value',
+              fallbackCountLabel: 'Holdings',
+              concentrationLabel: 'Top 5 concentration',
+              concentrationSuffix: 'of invested assets across',
+              caption: 'Sector allocation by weight, market value, and unrealized return.',
+          };
+
+    const formatAmount = (
+        value: number | null | undefined,
+        options?: { minimumFractionDigits?: number; maximumFractionDigits?: number },
+    ) => {
+        if (value == null) return '—';
+        const minimumFractionDigits = options?.minimumFractionDigits ?? 0;
+        const maximumFractionDigits = options?.maximumFractionDigits ?? 0;
+        if (mixedCurrency) {
+            return `≈ ${value.toLocaleString(undefined, {
+                minimumFractionDigits,
+                maximumFractionDigits,
+            })}`;
+        }
+        return formatCurrency(value, currency, { minimumFractionDigits, maximumFractionDigits });
+    };
 
     const toggleSelect = (key: string) => setSelectKey((cur) => (cur === key ? null : key));
     const clearHover = () => setHoverKey(null);
@@ -102,7 +187,6 @@ export function AllocationOverviewCard({
     const onStageMove = (e: React.MouseEvent) => {
         const rect = stageRef.current?.getBoundingClientRect();
         if (!rect) return;
-        setTooltipPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
 
         // Deterministic hit-test: map pointer polar coords (viewBox space) onto the
         // RAW slice angle ranges (before gaps), so the ring band highlights exactly
@@ -129,12 +213,6 @@ export function AllocationOverviewCard({
         setHoverKey(hovered ?? visibleSlices[visibleSlices.length - 1]?.key ?? null);
     };
 
-    const onSpotlightMove = (e: React.MouseEvent<HTMLDivElement>) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-        e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
-    };
-
     let currentAngle = 0;
     const slices = visibleSlices.map((row) => {
         const angleSpan = (row.pct / totalPct) * 360;
@@ -145,41 +223,37 @@ export function AllocationOverviewCard({
         const endAngle = rawEnd - gap;
         const midAngle = rawStart + angleSpan / 2;
         const pop = popVector(midAngle, POP_DISTANCE);
+        const label = polarToCartesian(CX, CY, LABEL_R, midAngle);
         currentAngle = rawEnd;
 
-        return { row, d: createDonutSlicePath(CX, CY, OUTER_R, INNER_R, startAngle, endAngle), pop, midAngle };
+        return {
+            row,
+            d: createDonutSlicePath(CX, CY, OUTER_R, INNER_R, startAngle, endAngle),
+            pop,
+            label,
+        };
     });
 
     const sliceActive = (key: string) => activeKey != null && activeKey === key;
     const anyActive = activeKey != null;
 
     return (
-        <div
-            className="glass-panel overflow-hidden"
-            onPointerMove={onSpotlightMove}
-        >
-            {/* Cursor spotlight */}
-            <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-300 hover:opacity-100"
-                style={{
-                    background:
-                        'radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), rgba(96,165,250,0.10), transparent 42%)',
-                }}
-            />
-
+        <div className="panel-solid overflow-visible">
             <div className="relative z-10 p-6">
                 {/* Header */}
                 <div className="flex items-start justify-between gap-4 mb-5">
                     <div>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">
-                            Animated allocation
+                        <p className="text-[10px] font-black uppercase tracking-widest text-white/60 mb-1">
+                            {copy.eyebrow}
                         </p>
-                        <h3 className="text-base font-black text-white tracking-tight">
-                            Sector &amp; Asset Classes
-                        </h3>
+                        <Heading className="text-lg font-black tracking-tight text-white">
+                            {copy.title}
+                        </Heading>
+                        <p className="mt-1 text-[11px] font-medium text-white/50">
+                            {copy.subtitle}
+                        </p>
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-white/30 whitespace-nowrap">
+                    <span className="hidden text-[10px] font-black uppercase tracking-widest text-white/50 whitespace-nowrap sm:inline">
                         Sorted by weight
                     </span>
                 </div>
@@ -187,19 +261,25 @@ export function AllocationOverviewCard({
                 {/* Metrics strip */}
                 <div data-testid="assets-metrics" className="flex flex-wrap gap-3 mb-5">
                     {[
-                        { label: 'Total value', value: formatCurrency(total, currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 }) },
+                        {
+                            label: copy.totalLabel,
+                            value: formatAmount(total),
+                        },
                         ...(hasTypedRows
-                            ? typeShares.map((t) => ({ label: t.label, value: `${t.pct.toFixed(1)}%` }))
+                            ? typeShares.map((t) => ({
+                                  label: t.label,
+                                  value: `${t.pct.toFixed(1)}%`,
+                              }))
                             : [
-                                { label: 'Sectors', value: `${rows.length}` },
-                                { label: 'Holdings', value: `${metrics.holdingsCount}` },
-                            ]),
+                                  { label: 'Sectors', value: `${rows.length}` },
+                                  { label: copy.fallbackCountLabel, value: `${metrics.holdingsCount}` },
+                              ]),
                     ].map((m) => (
                         <div
                             key={m.label}
                             className="flex-1 min-w-[110px] rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5"
                         >
-                            <p className="text-[9px] font-black uppercase tracking-widest text-white/35 mb-1">
+                            <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-white/60">
                                 {m.label}
                             </p>
                             <p className="text-sm font-black text-white tabular-nums">{m.value}</p>
@@ -209,23 +289,22 @@ export function AllocationOverviewCard({
 
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(300px,0.9fr)_minmax(0,1.1fr)] gap-6">
                     {/* ── Left: donut ── */}
-                    <div className="flex flex-col gap-5 min-w-0">
+                    <div className="flex flex-col gap-5 min-w-0 lg:sticky lg:top-24 lg:self-start">
                         <div
                             ref={stageRef}
                             className="relative mx-auto w-full max-w-[300px] aspect-square select-none"
                             onMouseMove={onStageMove}
-                            onMouseLeave={() => {
-                                clearHover();
-                                setTooltipPos(null);
-                            }}
+                            onMouseLeave={clearHover}
                         >
-                            <svg
-                                viewBox="0 0 280 280"
-                                role="img"
-                                aria-label="Donut chart of sector and asset class allocation"
-                                className="h-full w-full overflow-visible"
-                            >
-                                <circle className="fill-none" cx={CX} cy={CY} r={96} stroke="rgba(148,163,184,0.11)" strokeWidth={46} />
+                            {/* stack-allow: inline-svg — donut geometry is data, not an icon */}<svg role="img" aria-label="Donut chart of sector and asset class allocation" viewBox="0 0 280 280" className="h-full w-full overflow-visible">
+                                <circle
+                                    className="fill-none"
+                                    cx={CX}
+                                    cy={CY}
+                                    r={96}
+                                    stroke="rgba(148,163,184,0.11)"
+                                    strokeWidth={46}
+                                />
                                 {slices.map(({ row, d, pop }, i) => {
                                     const active = sliceActive(row.key);
                                     const dimmed = anyActive && !active;
@@ -233,182 +312,243 @@ export function AllocationOverviewCard({
                                         <motion.path
                                             key={row.key}
                                             d={d}
-                                            fill={row.color}
-                                            tabIndex={0}
-                                            aria-label={`${row.type} ${row.sector}, ${row.pct.toFixed(1)}%, ${formatCurrency(row.value, currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
-                                            className="cursor-pointer outline-none"
-                                            style={{ transformBox: 'view-box', transformOrigin: '140px 140px' }}
-                                            initial={reduce ? false : { opacity: 0, transform: 'translate(0px, 0px) scale(1)' }}
+                                            fill={
+                                                row.unclassified
+                                                    ? 'var(--alloc-unclassified)'
+                                                    : `var(--alloc-swatch-${row.colorIndex})`
+                                            }
+                                            className="alloc-slice"
+                                            initial={reduce ? false : { opacity: 0 }}
                                             animate={{
-                                                opacity: dimmed ? 0.22 : 1,
-                                                transform: active
-                                                    ? `translate(${pop.x}px, ${pop.y}px) scale(1.035)`
-                                                    : 'translate(0px, 0px) scale(1)',
+                                                opacity: dimmed ? 0.28 : 1,
+                                                x: active ? pop.x : 0,
+                                                y: active ? pop.y : 0,
+                                                scale: active ? 1.02 : 1,
                                             }}
                                             transition={
                                                 reduce
                                                     ? { duration: 0 }
                                                     : {
-                                                        opacity: mounted
-                                                            ? { duration: 0.3, ease: [0.16, 1, 0.3, 1] }
-                                                            : { duration: 0.22, delay: i * 0.045 },
-                                                        transform: mounted
-                                                            ? { type: 'spring', stiffness: 280, damping: 30 }
-                                                            : { type: 'spring', stiffness: 380, damping: 26, delay: i * 0.045 },
-                                                    }
+                                                          opacity: { duration: 0.22, delay: i * 0.03 },
+                                                          x: { type: 'spring', stiffness: 320, damping: 30 },
+                                                          y: { type: 'spring', stiffness: 320, damping: 30 },
+                                                          scale: { type: 'spring', stiffness: 320, damping: 30 },
+                                                      }
                                             }
-                                            onFocus={() => setHoverKey(row.key)}
-                                            onBlur={clearHover}
                                             onClick={() => toggleSelect(row.key)}
                                         />
                                     );
                                 })}
-                                <circle className="fill-none" cx={CX} cy={CY} r={70} stroke="rgba(255,255,255,0.10)" strokeWidth={1} />
+                                {slices.map(({ row, label }) =>
+                                    row.pct >= 5 ? (
+                                        <text
+                                            key={`label-${row.key}`}
+                                            x={label.x}
+                                            y={label.y}
+                                            textAnchor="middle"
+                                            dominantBaseline="middle"
+                                            className="pointer-events-none"
+                                            fill="#ffffff"
+                                            fontSize={9.5}
+                                            fontWeight={800}
+                                            paintOrder="stroke"
+                                            stroke="rgba(2,6,23,0.6)"
+                                            strokeWidth={2.5}
+                                        >
+                                            {row.pct.toFixed(0)}%
+                                        </text>
+                                    ) : null
+                                )}
+                                <circle
+                                    className="fill-none"
+                                    cx={CX}
+                                    cy={CY}
+                                    r={70}
+                                    stroke="rgba(255,255,255,0.10)"
+                                    strokeWidth={1}
+                                />
                             </svg>
 
                             {/* Center bubble */}
                             <div className="pointer-events-none absolute inset-[27.5%] grid place-items-center rounded-full border border-white/[0.09] bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.09),transparent_55%),linear-gradient(180deg,rgba(15,23,42,0.98),rgba(9,14,27,0.98))] text-center shadow-[inset_0_0_0_10px_rgba(255,255,255,0.025),0_18px_42px_rgba(0,0,0,0.34)]">
                                 <AnimatePresence mode="wait" initial={false}>
                                     <motion.div
-                                        key={hoveredRow?.key ?? 'total'}
+                                        key={activeRow?.key ?? 'total'}
                                         initial={reduce ? false : { opacity: 0, y: 6 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: -6 }}
-                                        transition={reduce ? { duration: 0 } : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                                        className="px-4"
+                                        transition={
+                                            reduce
+                                                ? { duration: 0 }
+                                                : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
+                                        }
+                                        className="px-1"
                                     >
-                                        <p className="mb-1 text-[9px] font-black uppercase tracking-widest text-white/50">
-                                            {hoveredRow ? hoveredRow.type : 'Total value'}
+                                        <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-white/60">
+                                            {activeRow
+                                                ? isIncome
+                                                    ? 'Income'
+                                                    : activeRow.type
+                                                : copy.centerLabel}
                                         </p>
                                         <p className="text-2xl font-black tracking-tight text-white tabular-nums">
-                                            {hoveredRow
-                                                ? `${hoveredRow.pct.toFixed(1)}%`
-                                                : formatCurrency(total, currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                                            {activeRow
+                                                ? `${activeRow.pct.toFixed(1)}%`
+                                                : formatAmount(total)}
                                         </p>
-                                        <p className="mx-auto mt-1 max-w-[120px] text-[10px] font-bold leading-tight text-indigo-200/90">
-                                            {hoveredRow
-                                                ? `${hoveredRow.sector} • ${formatCurrency(hoveredRow.value, currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
-                                                : 'Hover a slice or row'}
+                                        <p className="mx-auto mt-1 max-w-[104px] text-[10px] font-bold leading-tight text-indigo-200/90">
+                                            {activeRow
+                                                ? `${sectorLabel(activeRow.sector)} • ${formatAmount(
+                                                      activeRow.value,
+                                                  )}`
+                                                : 'Select a slice or row'}
                                         </p>
                                     </motion.div>
                                 </AnimatePresence>
                             </div>
+                        </div>
 
-                            {/* Tooltip */}
-                            {hoveredRow && tooltipPos && (
-                                <motion.div
-                                    aria-hidden
-                                    initial={reduce ? false : { opacity: 0, scale: 0.96 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    className="pointer-events-none absolute z-20 min-w-[180px] rounded-2xl border border-white/20 bg-[rgba(5,10,20,0.94)] p-3 shadow-[0_18px_50px_rgba(0,0,0,0.45)]"
-                                    style={{
-                                        left: tooltipPos.x,
-                                        top: tooltipPos.y,
-                                        transform: 'translate(-50%, -138%)',
-                                    }}
-                                >
-                                    <div className="mb-2 flex items-center gap-2">
-                                        <span
-                                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                                            style={{ background: hoveredRow.color, boxShadow: `0 0 18px ${hoveredRow.color}` }}
-                                        />
-                                        <div className="min-w-0">
-                                            <p className="text-xs font-bold text-white leading-tight">{hoveredRow.sector}</p>
-                                            <p className="text-[10px] font-black uppercase tracking-wider text-white/50">{hoveredRow.type}</p>
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-[11px]">
-                                        <span className="font-bold text-white/60">Weight</span>
-                                        <b className="font-black text-white tabular-nums">{hoveredRow.pct.toFixed(1)}%</b>
-                                        <span className="font-bold text-white/60">Value</span>
-                                        <b className="font-black text-white tabular-nums">
-                                            {formatCurrency(hoveredRow.value, currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                                        </b>
-                                        <span className="font-bold text-white/60">Gain / Loss</span>
-                                        <b className={cn('font-black tabular-nums', hoveredRow.gain_loss >= 0 ? 'text-financial-up' : 'text-financial-down')}>
-                                            {hoveredRow.gain_loss >= 0 ? '+' : ''}
-                                            {formatCurrency(hoveredRow.gain_loss, currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                                        </b>
-                                    </div>
-                                </motion.div>
-                            )}
+                        <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-4 py-3">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-white/60">
+                                {copy.concentrationLabel}
+                            </p>
+                            <p className="mt-1 text-xl font-black tabular-nums text-white">
+                                {metrics.topFivePct.toFixed(1)}%
+                            </p>
+                            <p className="mt-0.5 text-[11px] font-medium text-white/50">
+                                {copy.concentrationSuffix} {rows.length} sectors
+                            </p>
                         </div>
                     </div>
 
-                    {/* ── Right: full table, scrollable ── */}
-                    <div className="overflow-hidden">
-                        <div className="max-h-[440px] overflow-y-auto pr-1 styled-scrollbar">
-                            <table className="-mt-1.5 w-full border-separate border-spacing-y-1.5" aria-label="Combined sector and asset class allocation">
-                                <thead className="sticky top-0 z-10">
-                                    <tr className="text-left text-[9px] font-black uppercase tracking-widest text-au-text-tertiary">
-                                        <th className="bg-au-bg-elevated pb-1.5 pr-3 pt-1 font-black shadow-[0_7px_0_0_var(--au-bg-elevated)]">Sector</th>
-                                        <th className="bg-au-bg-elevated pb-1.5 pr-3 pt-1 font-black text-right shadow-[0_7px_0_0_var(--au-bg-elevated)]">Weight</th>
-                                        <th className="bg-au-bg-elevated pb-1.5 pr-3 pt-1 font-black text-right shadow-[0_7px_0_0_var(--au-bg-elevated)]">Value</th>
-                                        <th className="bg-au-bg-elevated pb-1.5 pt-1 font-black text-right shadow-[0_7px_0_0_var(--au-bg-elevated)]">Exposure</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {rows.map((row, i) => {
-                                        const active = sliceActive(row.key);
-                                        const relativeWidth = row.pct > 0 ? Math.max((row.pct / maxPct) * 100, 3) : 0;
-                                        return (
-                                            <motion.tr
-                                                key={row.key}
-                                                tabIndex={0}
-                                                initial={reduce ? false : { opacity: 0, y: 10 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                transition={{ delay: reduce ? 0 : i * 0.04 + 0.18, duration: 0.32 }}
-                                                className={cn(
-                                                    'cursor-pointer outline-none',
-                                                    active && '[&_td]:bg-white/[0.08]'
-                                                )}
-                                                onMouseEnter={() => setHoverKey(row.key)}
-                                                onMouseLeave={clearHover}
-                                                onFocus={() => setHoverKey(row.key)}
-                                                onBlur={clearHover}
-                                                onClick={() => toggleSelect(row.key)}
-                                            >
-                                                <td className="rounded-l-xl border-y border-l border-white/[0.06] bg-white/[0.03] px-3 py-2.5 transition-colors">
-                                                    <div className="flex items-center gap-2.5">
-                                                        <span
-                                                            className="h-2 w-2 shrink-0 rounded-full"
-                                                            style={{ background: row.color, boxShadow: `0 0 10px ${row.color}` }}
-                                                        />
-                                                        <div className="min-w-0">
-                                                            <p className="truncate text-xs font-bold text-white leading-tight">{row.sector}</p>
-                                                            <span className="mt-0.5 inline-flex rounded-full border border-white/10 bg-white/[0.06] px-1.5 py-px text-[9px] font-black uppercase tracking-wider text-white/50">
+                    {/* ── Right: table is the accessible legend ── */}
+                    <div className="min-w-0">
+                        <table
+                            className="-mt-1.5 w-full table-fixed border-separate border-spacing-y-1.5"
+                            aria-label={isIncome ? 'Forward income by sector' : 'Allocation by sector and asset class'}
+                        >
+                            <caption className="sr-only">{copy.caption}</caption>
+                            <thead>
+                                <tr className="text-left text-[10px] font-bold uppercase tracking-widest text-white/60">
+                                    <th className="pb-2 pr-2 sm:pr-3">Sector</th>
+                                    <th className="hidden w-16 pb-2 pr-2 text-right sm:table-cell sm:pr-3">
+                                        Weight
+                                    </th>
+                                    <th
+                                        className={cn(
+                                            'w-24 pb-2 pr-2 text-right sm:pr-3',
+                                            !isIncome && 'hidden sm:table-cell',
+                                        )}
+                                    >
+                                        {copy.valueHeader}
+                                    </th>
+                                    {showReturn && (
+                                        <th className="w-[72px] pb-2 text-right">Return</th>
+                                    )}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.map((row, i) => {
+                                    const active = sliceActive(row.key);
+                                    const ret = sectorReturn(row);
+                                    const showType =
+                                        mixedTypes &&
+                                        (row.typeKey !== dominantTypeKey ||
+                                            duplicateSectors.has(sectorLabel(row.sector)));
+                                    return (
+                                        <motion.tr
+                                            key={row.key}
+                                            tabIndex={0}
+                                            initial={reduce ? false : { opacity: 0, y: 8 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{
+                                                delay: reduce ? 0 : i * 0.03 + 0.12,
+                                                duration: 0.25,
+                                                ease: [0.16, 1, 0.3, 1],
+                                            }}
+                                            className={cn(
+                                                'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400/60',
+                                                active && '[&_td]:bg-white/[0.08]'
+                                            )}
+                                            onMouseEnter={() => setHoverKey(row.key)}
+                                            onMouseLeave={clearHover}
+                                            onFocus={() => setHoverKey(row.key)}
+                                            onBlur={clearHover}
+                                            onClick={() => toggleSelect(row.key)}
+                                            onKeyDown={(event) => {
+                                                if (event.key === 'Enter' || event.key === ' ') {
+                                                    event.preventDefault();
+                                                    toggleSelect(row.key);
+                                                }
+                                            }}
+                                        >
+                                            <td className="rounded-l-xl border-y border-l border-white/[0.06] bg-white/[0.03] px-2 py-2.5 transition-colors sm:px-3">
+                                                <div className="flex items-center gap-2.5">
+                                                    <span
+                                                        className="allocation-swatch shrink-0"
+                                                        data-swatch={
+                                                            row.unclassified
+                                                                ? 'unclassified'
+                                                                : row.colorIndex
+                                                        }
+                                                        aria-hidden="true"
+                                                    />
+                                                    <div className="flex min-w-0 items-center gap-2">
+                                                        <p className="truncate text-[11px] font-bold leading-tight text-white sm:text-[13px]">
+                                                            {sectorLabel(row.sector)}
+                                                            {showType && (
+                                                                <span className="sm:hidden">
+                                                                    {' '}
+                                                                    ({row.type})
+                                                                </span>
+                                                            )}
+                                                        </p>
+                                                        {showType && (
+                                                            <span className="hidden shrink-0 rounded-full border border-white/10 bg-white/[0.06] px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-white/50 sm:inline-flex">
                                                                 {row.type}
                                                             </span>
-                                                        </div>
+                                                        )}
                                                     </div>
+                                                </div>
+                                            </td>
+                                            <td className="hidden w-16 border-y border-white/[0.06] bg-white/[0.03] px-2 py-2.5 text-right text-xs font-bold text-white tabular-nums transition-colors sm:table-cell sm:px-3">
+                                                {row.pct.toFixed(1)}%
+                                            </td>
+                                            <td
+                                                className={cn(
+                                                    'w-24 border-y border-white/[0.06] bg-white/[0.03] px-2 py-2.5 text-right text-xs font-bold text-white/80 tabular-nums transition-colors sm:px-3',
+                                                    isIncome
+                                                        ? 'rounded-r-xl border-r'
+                                                        : 'hidden sm:table-cell',
+                                                )}
+                                            >
+                                                {formatAmount(row.value)}
+                                            </td>
+                                            {showReturn && (
+                                                <td
+                                                    title={`Unrealized gain/loss ${formatAmount(
+                                                        row.gain_loss,
+                                                        { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+                                                    )}`}
+                                                    className={cn(
+                                                        'w-[72px] rounded-r-xl border-y border-r border-white/[0.06] bg-white/[0.03] px-2 py-2.5 text-right text-xs font-bold tabular-nums transition-colors sm:px-3',
+                                                        ret == null
+                                                            ? 'text-white/50'
+                                                            : ret >= 0
+                                                              ? 'text-financial-up'
+                                                              : 'text-financial-down',
+                                                    )}
+                                                >
+                                                    {ret == null
+                                                        ? '—'
+                                                        : `${ret >= 0 ? '+' : ''}${ret.toFixed(1)}%`}
                                                 </td>
-                                                <td className="border-y border-white/[0.06] bg-white/[0.03] px-3 py-2.5 text-right text-xs font-black text-white tabular-nums transition-colors">
-                                                    {row.pct.toFixed(1)}%
-                                                </td>
-                                                <td className="border-y border-white/[0.06] bg-white/[0.03] px-3 py-2.5 text-right text-xs font-bold text-indigo-100/80 tabular-nums transition-colors">
-                                                    {formatCurrency(row.value, currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                                                </td>
-                                                <td className="rounded-r-xl border-y border-r border-white/[0.06] bg-white/[0.03] px-3 py-2.5 transition-colors">
-                                                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                                                        <motion.span
-                                                            className="block h-full rounded-full"
-                                                            style={{
-                                                                background: `linear-gradient(90deg, rgba(255,255,255,0.18), transparent 30%), ${row.color}`,
-                                                                width: `${relativeWidth}%`,
-                                                                transformOrigin: 'left',
-                                                            }}
-                                                            initial={reduce ? false : { scaleX: 0 }}
-                                                            animate={{ scaleX: 1 }}
-                                                            transition={{ delay: reduce ? 0 : i * 0.04 + 0.26, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                                                        />
-                                                    </div>
-                                                </td>
-                                            </motion.tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
+                                            )}
+                                        </motion.tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>

@@ -1,22 +1,34 @@
 {
   "oneYear": {
     "ticks": [
+      "Dec'25",
       "Jan'26",
+      "Feb'26",
+      "Mar'26",
       "Apr'26",
+      "May'26",
+      "Jun'26",
       "Jul'26",
-      "Nov'26"
+      "Aug'26",
+      "Sep'26",
+      "Oct'26",
+      "Nov'26",
+      "Dec'26"
     ],
-    "height": 464.390625
+    "height": 558.390625
   },
   "allTime": {
     "ticks": [
       "Q4'25",
       "Q1'26",
+      "Q2'26",
+      "Q3'26",
       "Q4'26"
     ],
-    "height": 474.390625
+    "height": 568.390625
   },
   "oneYearYears": [
+    2025,
     2026
   ],
   "allTimeYears": [

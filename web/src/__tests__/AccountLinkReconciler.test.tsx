@@ -82,8 +82,16 @@ describe("AccountLinkReconciler", () => {
         expect(reject.mutate).toHaveBeenCalledWith(2);
     });
 
+    it("keeps confirmed links collapsed until reviewed", () => {
+        harness({ status: "confirmed", primary_side: "live" });
+        expect(screen.queryByTestId("account-link-confirmed")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: /linked to live history/i }));
+        expect(screen.getByTestId("account-link-confirmed")).toBeTruthy();
+    });
+
     it("switches the visible source on a confirmed link", () => {
         const { setPrimary } = harness({ status: "confirmed", primary_side: "live" });
+        fireEvent.click(screen.getByRole("button", { name: /linked to live history/i }));
         fireEvent.click(screen.getByTestId("account-link-switch-source"));
         expect(setPrimary.mutate).toHaveBeenCalledWith({ linkId: 2, primarySide: "csv" });
     });

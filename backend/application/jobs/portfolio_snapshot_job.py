@@ -551,6 +551,29 @@ async def _fill_snapshot_gaps_incremental(
     return written
 
 
+def _test_user_ids(portfolio_repo) -> set[int]:
+    """Ids flagged ``is_test``; empty before the migration is applied."""
+    try:
+        from shared.owner_scope import test_user_ids
+
+        return test_user_ids(portfolio_repo.client)
+    except Exception:
+        return set()
+
+
+def _production_accounts(portfolio_repo) -> list[dict]:
+    """All accounts minus flagged test tenants.
+
+    Filtering happens here rather than in the repository so the repository
+    contract stays unchanged for every other caller.
+    """
+    accounts = portfolio_repo.get_user_accounts_all()
+    excluded = _test_user_ids(portfolio_repo)
+    if not excluded:
+        return accounts
+    return [a for a in accounts if int(a.get("user_id") or 0) not in excluded]
+
+
 @timed()
 async def compute_daily_snapshots(
     target_date: date | None = None, lookback_days: int | None = None
@@ -573,7 +596,7 @@ async def compute_daily_snapshots(
     if lookback_days is None:
         lookback_days = getattr(settings, "SNAPSHOT_GAP_REPAIR_LOOKBACK_DAYS", 0)
 
-    all_accounts = portfolio_repo.get_user_accounts_all()
+    all_accounts = _production_accounts(portfolio_repo)
     if not all_accounts:
         logger.info("No accounts found, skipping")
         return 0

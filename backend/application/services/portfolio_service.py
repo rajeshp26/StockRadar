@@ -23,18 +23,19 @@ from application.parsers.portfolio_parser import (
     canonical_brokerage_code,
     get_parser,
 )
-from application.services.holding_pricing import enrich_holdings_with_prices
 from application.services.benchmark_series_guard import (
     BenchmarkSeriesGuard,
     compute_series_fingerprint,
     price_signature,
 )
+from application.services.holding_pricing import enrich_holdings_with_prices
 from application.services.portfolio_value_series_guard import (
     PortfolioValueSeriesGuard,
     compute_portfolio_series_fingerprint,
 )
 from config import settings
 from database import supabase
+from domain.listing_identity import provider_lookup_symbol
 from infrastructure.repositories.benchmark_series_repository import (
     BenchmarkSeriesRepository,
 )
@@ -67,7 +68,6 @@ from shared.snapshot_builder import (
     _classify_lot_action,
     build_snapshot_row,
     check_snapshot_spike,
-    convert_holding_fx,
     resolve_price_forward_filled,
 )
 from shared.time_utils import now_utc, parse_db_timestamp
@@ -120,16 +120,11 @@ def _is_provider_ticker(symbol: str | None) -> bool:
 def _provider_lookup_symbol(symbol: str, exchange_override: str | None = None) -> str:
     """Return the yfinance form of a stored portfolio ticker.
 
-    ``ENB-TO`` is the stored form (fingerprint-stable); ``ENB.TO`` is what Yahoo
-    understands. The conversion is confined to the provider boundary so stored
-    symbols and event idempotency keys never change.
+    Delegates to the domain rule so the API read path and the price scheduler
+    cannot disagree: ``ENB-TO`` is the stored form (fingerprint-stable),
+    ``ENB.TO`` is what Yahoo understands.
     """
-    provider = _PROVIDER_SUFFIX_RE.sub(lambda m: "." + m.group(1).upper(), symbol.strip().upper())
-    if exchange_override == "TOR" and not provider.endswith(".TO"):
-        provider += ".TO"
-    elif exchange_override == "VAN" and not provider.endswith(".V"):
-        provider += ".V"
-    return provider
+    return provider_lookup_symbol(symbol, exchange_override)
 
 
 # Timing decorator
@@ -475,7 +470,7 @@ class PortfolioService:
             # duplicating history.
             transfer_reconciliation = None
             new_events = []
-            for tx, tx_data, event_key, is_new in zip(
+            for _tx, tx_data, event_key, is_new in zip(
                 parse_result.transactions,
                 db_transactions,
                 event_keys,
@@ -757,6 +752,7 @@ class PortfolioService:
             fx_svc=fx_svc,
             enable_fx=settings.ENABLE_FX_CONVERSION,
             as_of=today,
+            supabase_client=supabase,
         )
         holdings.sort(key=lambda h: h.get("current_value") or 0, reverse=True)
         return holdings
@@ -1625,6 +1621,18 @@ class PortfolioService:
         coverage. Rows inside that coverage are dropped so the same day is never
         counted twice; outside it they are re-keyed to the presented account so
         the existing per-account merge (and LOCF) treats them as one series.
+
+        ``net_deposits`` is cumulative, so the stitch must also make it
+        continuous. The CSV and live ingest paths keep separate ledgers for the
+        same real-world account; their totals differ because each covers a
+        different span (and each may omit the other's transfer legs). Splitting
+        one logical account's curve at the live account's first snapshot
+        therefore produced a step like +61,828 -> +26,939 on a single day - a
+        "withdrawal" that never happened. The live segment is offset by the
+        difference between the partner's last cumulative value and the live
+        ledger's first one, preserving every subsequent real movement while
+        removing the seam. The partner's tail after live coverage is shifted
+        the same way so the seam cannot reappear at the far end.
         """
         if not partner_map or not raw_snapshots:
             return raw_snapshots
@@ -1641,11 +1649,20 @@ class PortfolioService:
             elif aid in partner_to_primary:
                 by_partner[aid].append(row)
 
+        def _nd(row: dict[str, Any]) -> float:
+            return float(row.get("net_deposits") or 0)
+
+        def _shift(row: dict[str, Any], offset: float) -> dict[str, Any]:
+            if not offset:
+                return row
+            return {**row, "net_deposits": round(_nd(row) + offset, 2)}
+
         merged: list[dict[str, Any]] = []
-        for rows in by_visible.values():
-            merged.extend(rows)
+        stitched_primaries: set[int] = set()
         for partner_id, primary_id in partner_to_primary.items():
-            partner_rows = by_partner.get(partner_id, [])
+            partner_rows = sorted(
+                by_partner.get(partner_id, []), key=lambda r: r["snapshot_date"]
+            )
             if not partner_rows:
                 continue
             own = sorted(
@@ -1653,10 +1670,31 @@ class PortfolioService:
             )
             first = own[0]["snapshot_date"] if own else None
             last = own[-1]["snapshot_date"] if own else None
-            for row in partner_rows:
-                day = row["snapshot_date"]
-                if first is None or day < first or (last is not None and day > last):
-                    merged.append({**row, "account_id": primary_id})
+            before = [
+                row for row in partner_rows
+                if first is None or row["snapshot_date"] < first
+            ]
+            after = [
+                row for row in partner_rows
+                if last is not None and row["snapshot_date"] > last
+            ]
+
+            # Continue the live ledger from the partner's last cumulative
+            # value instead of restarting at the live ledger's own total.
+            offset = _nd(before[-1]) - _nd(own[0]) if own and before else 0.0
+            merged.extend(_shift(row, offset) for row in own)
+            merged.extend({**row, "account_id": primary_id} for row in before)
+            if own and after:
+                tail_offset = (_nd(own[-1]) + offset) - _nd(after[0])
+                merged.extend(
+                    {**_shift(row, tail_offset), "account_id": primary_id}
+                    for row in after
+                )
+            stitched_primaries.add(primary_id)
+
+        for account_id, rows in by_visible.items():
+            if account_id not in stitched_primaries:
+                merged.extend(rows)
         merged.sort(key=lambda row: (row["snapshot_date"], int(row["account_id"])))
         return merged
 
@@ -1896,29 +1934,65 @@ class PortfolioService:
 
         return snapshots
 
-    def _get_cashflow_deltas(self, account_ids: list[int]) -> list[dict]:
-        """Fetch MoneyMovement & BonusPayment transactions as sorted cash flow deltas.
+    def _get_cashflow_deltas(
+        self,
+        user_id: int,
+        account_ids: list[int],
+        snapshots: list[dict[str, Any]] | None = None,
+        anchor_date: date | None = None,
+    ) -> list[dict]:
+        """Return the portfolio's net cash-flow deltas from its deposit series.
+
+        The benchmark contract is "what the same deposits would be worth". The
+        only source that is guaranteed to contain those deposits for every
+        ingest path is the ``net_deposits`` series the performance endpoint
+        serves: CSV accounts carry deposits in ``portfolio_transactions`` while
+        live SnapTrade accounts carry them only in ``portfolio_events``. Reading
+        the transactions table alone therefore returned an empty cash-flow set
+        for accounts 25-29 and simulated a benchmark that never received a
+        deposit - the reason a dollar comparison was discarded in favour of
+        normalising to percentages.
+
+        Daily points are read from the materialised value series (the same
+        curve the chart is built from) and fall back to the caller's snapshot
+        list when the store is unavailable. ``anchor_date`` excludes the seed
+        already embedded in the benchmark's initial value.
 
         Returns list of {date: date, amount: float} sorted chronologically.
         Positive amount = deposit (money in), negative = withdrawal (money out).
         """
-        raw: list[dict] = []
-        cft_batch = self.portfolio_repo.get_accounts_transactions(
-            account_ids, activity_types=["MoneyMovement", "BonusPayment"]
-        )
-        for t in cft_batch:
-            d = t.get("transaction_date")
-            if isinstance(d, str):
-                t["transaction_date"] = date.fromisoformat(d)
-            elif isinstance(d, datetime):
-                t["transaction_date"] = d.date()
-        raw.extend(cft_batch)
-        raw.sort(key=lambda x: x["transaction_date"])
+        points: list[dict[str, Any]] = []
+        try:
+            from infrastructure.repositories.portfolio_value_series_repository import (
+                PortfolioValueSeriesRepository,
+            )
 
-        return [
-            {"date": t["transaction_date"], "amount": float(t.get("net_cash_amount") or 0)}
-            for t in raw
-        ]
+            partner_map = self._resolve_history_partners(user_id, account_ids)
+            source_ids = sorted({int(a) for a in account_ids} | set(partner_map.values()))
+            account_key = ",".join(str(a) for a in source_ids)
+            stored = PortfolioValueSeriesRepository().get_series(account_key)
+            if stored is not None and not stored.is_empty:
+                points = stored.points
+        except Exception as exc:  # advisory; snapshots remain a valid input
+            logger.debug("cash-flow series read unavailable: %s", exc)
+        if not points:
+            points = snapshots or []
+
+        deltas: list[dict] = []
+        previous: float | None = None
+        for point in sorted(points, key=lambda p: str(p.get("date"))):
+            day = str(point.get("date") or "")[:10]
+            if not day:
+                continue
+            nd = float(point.get("net_deposits") or 0)
+            if previous is not None:
+                amount = round(nd - previous, 2)
+                if abs(amount) >= 0.01:
+                    flow_date = date.fromisoformat(day)
+                    if anchor_date is None or flow_date > anchor_date:
+                        deltas.append({"date": flow_date, "amount": amount})
+            previous = nd
+        return deltas
 
     def _compute_returns_from_snapshots(
         self, snapshots: list[dict], period: str
@@ -3313,9 +3387,15 @@ class PortfolioService:
         ]
 
         accounts = self.portfolio_repo.get_user_accounts(user_id)
+        # Namespace the store key: a holding's "same cash flows in SPY" series
+        # has a different inception, initial value and cash flows than the
+        # portfolio-level series, yet both are keyed by the account set. Sharing
+        # one key let each caller's build interleave with the other's rows on
+        # dates the other grid did not cover, so the chart mixed two series.
+        # The symbol is already a key column, so one suffix is enough.
         account_key = ",".join(
             str(a) for a in sorted(acc["account_id"] for acc in accounts)
-        )
+        ) + "|holding"
 
         benchmark_series_list = []
         if benchmark_symbols:
@@ -3399,20 +3479,15 @@ class PortfolioService:
         or None if no price data is available for the benchmark.
         """
         if price_rows is None:
-            try:
-                resp = (
-                    supabase.table("price_history")
-                    .select("price_date, adj_close, close_price")
-                    .eq("company_id", benchmark_company_id)
-                    .gte("price_date", (start_date - timedelta(days=7)).isoformat())
-                    .lte("price_date", end_date.isoformat())
-                    .order("price_date", desc=False)
-                    .execute()
-                )
-            except Exception as e:
-                logger.warning("Failed to fetch benchmark price data for company_id=%s: %s", benchmark_company_id, e)
+            # Same paged read as the materialised path. An unpaged query returns
+            # only the oldest PostgREST page (1000 rows), so every snapshot after
+            # that page reuses a years-old mark instead of the real price.
+            rows = self._fetch_benchmark_price_rows(
+                benchmark_company_id, start_date, end_date,
+            )
+            if not rows:
+                logger.info("No price history for benchmark company_id=%s", benchmark_company_id)
                 return None
-            rows = resp.data or []
         else:
             rows = price_rows
 
@@ -3434,6 +3509,32 @@ class PortfolioService:
             price_map[pd_str] = px
 
         if not price_map:
+            return None
+
+        # Staleness: a price path that stops long before the last snapshot
+        # cannot value that snapshot. ``_nearest_price`` would silently repeat
+        # the last available mark, which is how a years-old price becomes a
+        # flat benchmark curve. Refuse rather than extrapolate.
+        required_end = max(snapshot_dates) if snapshot_dates else end_date
+        required_end_iso = (
+            required_end.isoformat()
+            if isinstance(required_end, date)
+            else str(required_end)[:10]
+        )
+        stale_after = (
+            date.fromisoformat(required_end_iso)
+            - timedelta(days=self._BENCHMARK_MAX_STALE_DAYS)
+        ).isoformat()
+        latest_price_date = max(price_map)
+        if latest_price_date < stale_after:
+            logger.warning(
+                "Benchmark company_id=%s price history ends %s, more than %d days "
+                "before the required %s; refusing to extrapolate",
+                benchmark_company_id,
+                latest_price_date,
+                self._BENCHMARK_MAX_STALE_DAYS,
+                required_end_iso,
+            )
             return None
 
         start_str = start_date.isoformat()
@@ -3490,7 +3591,51 @@ class PortfolioService:
             else:
                 series.append({"date": sd, "value": 0.0})
 
+        # A benchmark invested in a real market cannot hold one repeated mark
+        # across three or more snapshots. If it does, the price source is
+        # stale/sparse: refuse to serve a fake flat curve. One- and two-point
+        # series are exempt because a genuinely short window can be flat.
+        positive_values = {
+            round(float(point["value"]), 4)
+            for point in series
+            if float(point["value"]) > 0
+        }
+        if len(series) >= 3 and len(positive_values) <= 1:
+            logger.warning(
+                "Benchmark company_id=%s produced a flat series across %d dates; "
+                "refusing to serve it",
+                benchmark_company_id,
+                len(series),
+            )
+            return None
+
         return series
+
+    @staticmethod
+    def _benchmark_rows_are_sparse(rows: list[dict]) -> bool:
+        """A benchmark needs a real price path, not one repeated mark.
+
+        ``price_history`` can be missing for benchmark-only symbols (SPY/QQQ are
+        not held companies), and ``_nearest_price`` would then repeat a single
+        row across every snapshot date. Treat that as insufficient input.
+        """
+        if len(rows) < 2:
+            return True
+        prices = set()
+        for row in rows:
+            value = row.get("adj_close")
+            if value is None:
+                value = row.get("close_price")
+            try:
+                prices.add(round(float(value), 4))
+            except (TypeError, ValueError):
+                continue
+        return len(prices) <= 1
+
+    _BENCHMARK_PRICE_PAGE = 1000
+    # A benchmark may lag the requested end by a weekend/holiday or a slightly
+    # stale feed; beyond this the tail would be an extrapolated mark, not a price.
+    _BENCHMARK_MAX_STALE_DAYS = 10
 
     def _fetch_benchmark_price_rows(
         self, benchmark_company_id: int, inception_date: date, end_date: date,
@@ -3502,25 +3647,52 @@ class PortfolioService:
         backfill or split restatement between two requests changes the
         fingerprint before a stored dollar can be served. Returns [] on any
         failure - the simulator then has no prices and the compare path skips
-        the benchmark, exactly as before materialisation existed.
+        the benchmark.
+
+        Paged, because PostgREST caps a response at db-max-rows (1000) and a
+        client-side limit cannot raise it. Unpaged, this query returned the
+        OLDEST 1000 rows: SPY has 2,563 daily rows, so everything after
+        2020-09-22 vanished and ``_nearest_price`` then reused the 2020 mark for
+        every 2025-2026 snapshot - a flat benchmark equal to the portfolio's
+        initial value. Same defect and same fix as
+        ``PortfolioRepository.get_all_prices_historical``.
         """
+        rows: list[dict] = []
+        offset = 0
+        page_size = self._BENCHMARK_PRICE_PAGE
         try:
-            res = (
-                supabase.table("price_history")
-                .select("price_date, adj_close, close_price")
-                .eq("company_id", benchmark_company_id)
-                .gte("price_date", (inception_date - timedelta(days=7)).isoformat())
-                .lte("price_date", end_date.isoformat())
-                .order("price_date", desc=False)
-                .execute()
-            )
-            return list(res.data or [])
+            while True:
+                res = (
+                    supabase.table("price_history")
+                    .select("price_date, adj_close, close_price")
+                    .eq("company_id", benchmark_company_id)
+                    .gte("price_date", (inception_date - timedelta(days=7)).isoformat())
+                    .lte("price_date", end_date.isoformat())
+                    .order("price_date", desc=False)
+                    .range(offset, offset + page_size - 1)
+                    .execute()
+                )
+                page = list(res.data or [])
+                rows.extend(page)
+                if len(page) < page_size:
+                    break
+                offset += page_size
         except Exception as e:
             logger.warning(
                 "Failed to fetch benchmark price rows for company_id=%s: %s",
                 benchmark_company_id, e,
             )
+            # A partial page set is a truncated price path - never serve it.
             return []
+
+        if self._benchmark_rows_are_sparse(rows):
+            logger.warning(
+                "Benchmark price_history sparse for company_id=%s (%d rows); "
+                "the benchmark will be skipped until prices are backfilled",
+                benchmark_company_id,
+                len(rows),
+            )
+        return rows
 
     def _benchmark_grid(
         self, period: str, inception: date, window_start: date, end: date,
@@ -3601,7 +3773,8 @@ class PortfolioService:
             required_inception=inception_date,
             required_end=end_date,
         )
-        if decision.can_reuse and stored_map:
+        reused = decision.can_reuse and bool(stored_map)
+        if reused:
             to_compute = [d for d in window_dates if d not in stored_map]
         else:
             # Rebuild replaces: a stored date from an invalid build must
@@ -3628,7 +3801,13 @@ class PortfolioService:
                 # than an empty store.
                 if price_rows:
                     try:
-                        BenchmarkSeriesRepository().upsert_points(
+                        repo = BenchmarkSeriesRepository()
+                        # A rebuild owns the whole (account_key, symbol) series:
+                        # replace it, so dates from the previous build's grid
+                        # cannot survive and interleave. An append only adds
+                        # dates the store does not have yet.
+                        write = repo.upsert_points if reused else repo.replace_series
+                        write(
                             account_key,
                             symbol,
                             points=[
@@ -3909,26 +4088,32 @@ class PortfolioService:
         grid = self._benchmark_grid(
             period, inception_date, start_date, end_date, window_dates,
         )
-        cashflow_deltas = self._get_cashflow_deltas(account_ids)
-
-        # Prevent double-counting: a cash flow on the inception date that
-        # equals initial_value (within tolerance) is already reflected in the
-        # initial portfolio value.
-        cashflow_deltas = [
-            cf for cf in cashflow_deltas
-            if not (cf["date"] == inception_date and abs(cf["amount"] - initial_value) < 1e-6)
-        ]
 
         account_key = ",".join(str(a) for a in sorted(account_ids))
 
         benchmark_series_list = []
         if benchmark_symbols:
+            companies: list[tuple[str, dict]] = []
             for sym in benchmark_symbols:
                 company = await self.financial_repo.get_company_by_symbol(sym)
                 if not company:
                     logger.info("Benchmark symbol %s not found in companies table — skipping", sym)
                     continue
+                companies.append((sym, company))
 
+            # Cash flows come from the portfolio's own deposit series, not a
+            # single transaction table: CSV accounts and live SnapTrade
+            # accounts keep their deposit ledgers in different stores. The
+            # benchmark must receive exactly the deposits the portfolio did.
+            cashflow_deltas = (
+                self._get_cashflow_deltas(
+                    user_id, account_ids, all_snaps, inception_date,
+                )
+                if companies
+                else []
+            )
+
+            for sym, company in companies:
                 series = await self._benchmark_series_with_reuse(
                     account_key=account_key,
                     symbol=sym,

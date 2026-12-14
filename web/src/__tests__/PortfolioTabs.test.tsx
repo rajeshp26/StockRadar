@@ -9,6 +9,7 @@ const mockReplace = vi.fn();
 vi.mock("next/navigation", () => ({
   useSearchParams: (...args: any[]) => mockUseSearchParams(...args),
   useRouter: (...args: any[]) => mockUseRouter(...args),
+  usePathname: () => "/portfolio",
 }));
 
 // ── Mock ServiceContext ─────────────────────────────────────────────────
@@ -51,6 +52,7 @@ vi.mock("@tanstack/react-query", async () => {
     useQueryClient: () => ({
       invalidateQueries: vi.fn(),
     }),
+    useQueries: () => [],
   };
 });
 
@@ -561,7 +563,7 @@ describe("PortfolioTabShell — FT-SHELL-01 to FT-SHELL-04", () => {
       isLoading: false,
     });
     render(<PortfolioTabShell />);
-    expect(screen.getByText(/No allocation data available/)).toBeInTheDocument();
+    expect(screen.getByText(/No sector allocation yet/)).toBeInTheDocument();
   });
 
   it("FT-SHELL-09: clicking a tab in shell updates URL", () => {
@@ -581,7 +583,7 @@ describe("PortfolioTabShell — FT-SHELL-01 to FT-SHELL-04", () => {
   it("FT-SHELL-11: overview tab shows summary cards with correct values", () => {
     mockUseSearchParams.mockReturnValue(makeMockSearchParams({ tab: "overview" }));
     render(<PortfolioTabShell />);
-    expect(screen.getByText("Total Value")).toBeInTheDocument();
+    expect(screen.getByText("Portfolio Value")).toBeInTheDocument();
     expect(screen.getByText("Total Gain/Loss")).toBeInTheDocument();
     expect(screen.getByText("Total Dividends")).toBeInTheDocument();
     expect(screen.getByText("$84,500.00")).toBeInTheDocument();

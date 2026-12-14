@@ -106,11 +106,12 @@ async def refresh_benchmark_series(
             initial_value = first_nonzero["value"]
             anchor_dt = date.fromisoformat(first_nonzero["date"])
 
-            cashflows = [
-                cf for cf in service._get_cashflow_deltas(account_ids)
-                if not (cf["date"] == anchor_dt
-                        and abs(cf["amount"] - initial_value) < 1e-6)
-            ]
+            cashflows = service._get_cashflow_deltas(
+                user_id,
+                account_ids,
+                perf.get("snapshots") or [],
+                anchor_dt,
+            )
 
             window_dates = _monthly_grid(inception_date, target_end)
             result.account_sets += 1
@@ -189,8 +190,20 @@ def _days_in_month(year: int, month: int) -> int:
 
 
 def _active_user_ids(portfolio_repo: PortfolioRepository) -> list[int]:
-    """Distinct user ids that own at least one account."""
+    """Distinct production user ids that own at least one account.
+
+    Test/e2e tenants are excluded so the batch does not compute and store
+    benchmark series for them.
+    """
+    try:
+        from shared.owner_scope import test_user_ids
+
+        excluded = test_user_ids(portfolio_repo.client)
+    except Exception:
+        excluded = set()
     accounts = portfolio_repo.get_user_accounts_all()
+    if excluded:
+        accounts = [a for a in accounts if int(a.get("user_id") or 0) not in excluded]
     return sorted({a["user_id"] for a in accounts if a.get("user_id") is not None})
 
 

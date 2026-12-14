@@ -14,8 +14,9 @@ append. Correctness is enforced by the fingerprint columns, never by trust:
 * ``get_series`` returns the stored rows AND the build's own fingerprint so the
   caller can decide whether the rows are still valid. It never returns rows
   whose fingerprint the caller has not compared.
-* ``upsert_points`` writes the full series for one build (a rebuild replaces,
-  it does not merge into stale rows).
+* ``upsert_points`` writes one build's dates; ``replace_series`` writes a whole
+  build and first drops the previous one (a rebuild replaces, it does not merge
+  into stale rows from a different grid).
 * ``delete_account_key`` drops an account set whose identity no longer exists.
 
 Degradation: when the table is absent or unreachable (a fresh clone before
@@ -28,10 +29,12 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from database import supabase
-from supabase import Client
+
+if TYPE_CHECKING:
+    from supabase import Client
 
 logger = logging.getLogger(__name__)
 
@@ -217,6 +220,54 @@ class BenchmarkSeriesRepository:
                     account_key, symbol, i, e,
                 )
         return written
+
+    def replace_series(
+        self,
+        account_key: str,
+        symbol: str,
+        points: list[dict[str, Any]],
+        inception_date: date,
+        initial_value: float,
+        fingerprint: str,
+        last_mark_date: date,
+    ) -> int:
+        """Replace the whole stored series for (account_key, symbol).
+
+        ``upsert_points`` only replaces the dates it carries, so a rebuild whose
+        grid starts elsewhere (a different inception) leaves the previous
+        build's dates in place. The two builds then interleave: measured on the
+        live store, SPY held rows from a 2021-01-07 build and a 2025-03-10 build
+        at the same time, and a 1Y read returned both. A rebuild is
+        authoritative for the series, so the old rows go first. If the delete
+        fails the existing series is kept rather than merged; if the write fails
+        afterwards the series is empty and the next read rebuilds it.
+        """
+        if not points:
+            return 0
+        try:
+            (
+                self.client.table("benchmark_series")
+                .delete()
+                .eq("account_key", account_key)
+                .eq("symbol", symbol)
+                .execute()
+            )
+        except Exception as e:
+            logger.warning(
+                "benchmark_series replace: delete failed for %s/%s (%s) - "
+                "keeping the existing series rather than merging a new build",
+                account_key, symbol, e,
+            )
+            return 0
+        return self.upsert_points(
+            account_key,
+            symbol,
+            points=points,
+            inception_date=inception_date,
+            initial_value=initial_value,
+            fingerprint=fingerprint,
+            last_mark_date=last_mark_date,
+        )
 
     def delete_account_key(self, account_key: str) -> int:
         """Drop every stored point for an account set (identity removed/renamed)."""

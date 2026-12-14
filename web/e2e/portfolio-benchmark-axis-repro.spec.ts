@@ -20,7 +20,7 @@ const BENCHMARKS = ['SPY', 'QQQ'];
 const EVIDENCE_DIR = path.join(__dirname, 'evidence');
 
 function perfPanel(page: Page): Locator {
-  return page.locator('.glass-panel', { hasText: 'Portfolio Performance' });
+  return page.locator('div.panel-solid', { hasText: 'Portfolio Performance' }).first();
 }
 
 function xTickLabels(page: Page): Locator {
@@ -42,7 +42,7 @@ async function enableBenchmarks(page: Page) {
   const opener = panel.getByRole('button', { name: /Compare|^SPY|^QQQ/ }).first();
   await opener.click();
   for (const sym of BENCHMARKS) {
-    await panel.getByRole('button', { name: new RegExp(`^${sym}`) }).first().click();
+    await panel.getByRole('option', { name: new RegExp(`^${sym}`) }).first().click();
   }
   // Scope to this selector's wrapper: a pointer-events-none watchlist overlay
   // elsewhere in the app shares these utility classes and is not clickable.

@@ -76,7 +76,7 @@ export function PortfolioTabShell({ initialTab }: PortfolioTabShellProps) {
             {/* Header with global account selector and action buttons */}
             <div className="flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-3">
-                    <h2 className="text-xl font-bold text-white">Portfolio</h2>
+                    <h1 className="text-xl font-bold text-white">Portfolio</h1>
                     {isLoading ? (
                         <Skeleton className="h-10 w-56 rounded-xl" />
                     ) : accounts && accounts.length > 0 ? (
@@ -87,22 +87,22 @@ export function PortfolioTabShell({ initialTab }: PortfolioTabShellProps) {
                         />
                     ) : null}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <ConnectBrokerageButton />
                     <Button
                         variant="outline"
                         className="glass-button-secondary"
-                        onClick={() => setShowManualForm(true)}
-                    >
-                        <Plus className="mr-2 h-4 w-4" />
-                        Add Trade
-                    </Button>
-                    <Button
-                        className="glass-button"
                         onClick={() => setShowImportModal(true)}
                     >
                         <Upload className="mr-2 h-4 w-4" />
                         Import CSV
+                    </Button>
+                    <Button
+                        className="glass-button"
+                        onClick={() => setShowManualForm(true)}
+                    >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Add Trade
                     </Button>
                 </div>
             </div>
@@ -111,7 +111,13 @@ export function PortfolioTabShell({ initialTab }: PortfolioTabShellProps) {
 
             <TabBar activeTab={resolvedTab} onTabChange={setActiveTab} />
 
-            {renderTab()}
+            <div
+                role="tabpanel"
+                id={`portfolio-panel-${resolvedTab}`}
+                aria-labelledby={`portfolio-tab-${resolvedTab}`}
+            >
+                {renderTab()}
+            </div>
 
             <ImportTransactionsModal
                 open={showImportModal}
