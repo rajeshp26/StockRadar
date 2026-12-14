@@ -88,6 +88,9 @@ class Relay:
             except OSError:
                 host, port = self.target(force=True)
                 upstream = socket.create_connection((host, port), timeout=5)
+            # Bound connection setup, not the lifetime of the relayed stream.
+            # SSE keep-alives can arrive at the five-second boundary.
+            upstream.settimeout(None)
             upstream.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         except Exception:
             try:
