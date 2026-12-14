@@ -16,6 +16,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from config import settings
 from infrastructure.repositories.scheduler_repository import SchedulerRepository
 from shared import debug_trace
 
@@ -23,6 +24,16 @@ logger = logging.getLogger(__name__)
 
 # Type alias for a job handler — receives job dict, returns result dict
 JobHandler = Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]
+
+# A handler with no deadline can hold a worker forever (a stalled provider call
+# keeps renewing its own lease, so the janitor never reclaims it). Every job
+# gets a ceiling; a per-type override can be registered with the handler.
+DEFAULT_JOB_TIMEOUT_SECONDS = int(getattr(settings, "JOB_TIMEOUT_SECONDS", 1800))
+
+# Stop claiming, let in-flight jobs finish, then abort. systemd TimeoutStopSec
+# is 300s (BACKGROUND_SCHEDULER_DESIGN.md §5.3), so the drain budget must fit
+# inside it.
+WORKER_DRAIN_SECONDS = int(getattr(settings, "WORKER_DRAIN_SECONDS", 240))
 
 
 # ── Backoff classification ────────────────────────────────────────────────────
@@ -57,6 +68,10 @@ def classify_failure(error: str, status_code: int | None = None) -> str:
         return "network_timeout"
     if "429" in error_lower or "rate limit" in error_lower:
         return "rate_limited"
+    # Ownership/authorisation scope errors are never transient: retrying cannot
+    # change who owns a connection. Treat them as terminal (one attempt).
+    if "outside the configured personal owner" in error_lower or "ownership" in error_lower:
+        return "data_validation"
     # Match standalone 5xx status codes (e.g. "503 Service Unavailable") but NOT
     # Postgres error codes like "23502" which contain "50" as a substring.
     if re.search(r'\b5\d{2}\b', error_lower) or "server error" in error_lower or "unavailable" in error_lower:
@@ -90,12 +105,27 @@ class JobEngine:
         self._repo = scheduler_repo or SchedulerRepository()
         self._worker_id = worker_id or f"worker:{uuid.uuid4().hex[:8]}"
         self._handlers: dict[str, JobHandler] = {}
+        self._job_timeouts: dict[str, int] = {}
+        self._default_timeout = DEFAULT_JOB_TIMEOUT_SECONDS
         self._lease_renewal_interval = 60  # seconds
         self._claim_poll_interval = 5  # seconds between poll cycles when queue empty
+        self._stopping = asyncio.Event()
+        self._worker_tasks: list[asyncio.Task] = []
 
-    def register_handler(self, job_type: str, handler: JobHandler) -> None:
-        """Register a handler function for a job type."""
+    def register_handler(
+        self,
+        job_type: str,
+        handler: JobHandler,
+        timeout_seconds: int | None = None,
+    ) -> None:
+        """Register a handler function for a job type.
+
+        ``timeout_seconds`` bounds one execution; omit it to use the process
+        default (``JOB_TIMEOUT_SECONDS``).
+        """
         self._handlers[job_type] = handler
+        if timeout_seconds is not None:
+            self._job_timeouts[job_type] = int(timeout_seconds)
 
     def get_worker_id(self) -> str:
         return self._worker_id
@@ -138,8 +168,10 @@ class JobEngine:
             )
             return
 
-        # Record attempt start
-        attempt = (job.get("attempts") or 0) + 1
+        # Record attempt start. ``attempts`` was already incremented by the
+        # claim, so it IS this attempt's number; adding one here made the
+        # history start at 2 and disagree with jobs.attempts.
+        attempt = int(job.get("attempts") or 1)
         self._repo.record_attempt(job_id, attempt, "running")
         start_time = time.monotonic()
 
@@ -159,7 +191,13 @@ class JobEngine:
                 if "market_data" in scopes and (not payload.get("company_id") or not payload.get("ticker_symbol")):
                     raise ValueError(f"company_refresh with market_data scope missing company_id or ticker_symbol: {payload}")
 
-            await handler(job)
+            timeout = self._job_timeouts.get(job_type, self._default_timeout)
+            try:
+                await asyncio.wait_for(handler(job), timeout=timeout)
+            except TimeoutError as exc:
+                # Re-raise with a message so classify_failure can see it; the
+                # bare asyncio timeout carries no text.
+                raise TimeoutError(f"job timed out after {timeout}s") from exc
             duration_ms = int((time.monotonic() - start_time) * 1000)
 
             self._repo.complete_job(job_id, self._worker_id, lease_token)
@@ -222,6 +260,10 @@ class JobEngine:
                 lease_token=lease_token,
                 error=f"[{category}] {error_str}",
                 backoff_minutes=backoff,
+                # The class cap is part of the retry policy; it used to be
+                # declared in BACKOFF_RULES and never read, so a
+                # "dead letter immediately" class still retried.
+                max_attempts_override=rules["max_attempts"],
             )
             self._repo.record_attempt(
                 job_id=job_id,
@@ -265,14 +307,50 @@ class JobEngine:
                 "[WORKER_POOL] Starting with concurrency=%d, worker_id=%s",
                 concurrency, self._worker_id,
             )
-            workers = [asyncio.create_task(self._worker_loop(i)) for i in range(concurrency)]
+            self._worker_tasks = [
+                asyncio.create_task(self._worker_loop(i)) for i in range(concurrency)
+            ]
             try:
-                await asyncio.gather(*workers)
+                await asyncio.gather(*self._worker_tasks)
             except asyncio.CancelledError:
                 logger.info("[WORKER_POOL] Shutting down %d workers", concurrency)
-                for w in workers:
+                for w in self._worker_tasks:
                     w.cancel()
-                await asyncio.gather(*workers, return_exceptions=True)
+                await asyncio.gather(*self._worker_tasks, return_exceptions=True)
+            finally:
+                self._worker_tasks = []
+
+    def request_stop(self) -> None:
+        """Stop claiming new jobs. In-flight jobs keep running."""
+        self._stopping.set()
+
+    async def stop(self, drain_timeout_seconds: int | None = None) -> int:
+        """Stop claiming, drain in-flight jobs, then cancel stragglers.
+
+        Returns the number of workers still running when the deadline expired.
+        The previous shutdown path cancelled the pool immediately, so a handler
+        was interrupted mid-write and its job stayed ``running`` with a full
+        30-minute lease and no attempt recorded.
+        """
+        budget = WORKER_DRAIN_SECONDS if drain_timeout_seconds is None else drain_timeout_seconds
+        self.request_stop()
+        tasks = [t for t in self._worker_tasks if not t.done()]
+        if not tasks:
+            return 0
+        logger.info(
+            "[WORKER_POOL] Draining %d in-flight worker(s), budget=%ds",
+            len(tasks), budget,
+        )
+        _done, pending = await asyncio.wait(tasks, timeout=budget)
+        for t in pending:
+            t.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+            logger.warning(
+                "[WORKER_POOL] Drain deadline reached; %d worker(s) aborted",
+                len(pending),
+            )
+        return len(pending)
 
     async def _worker_loop(self, worker_index: int) -> None:
         """Individual worker: repeatedly claim and execute jobs."""
@@ -280,7 +358,7 @@ class JobEngine:
         # The index is the only per-worker discriminator (self._worker_id is
         # shared by all five loops of one engine), so it is the correlation id.
         with debug_trace.bind_trace_id(f"worker-{worker_index}", prefix="worker"):
-            while True:
+            while not self._stopping.is_set():
                 try:
                     job = self._repo.claim_job(
                         worker_id=self._worker_id,
@@ -293,7 +371,15 @@ class JobEngine:
                         )
                         await self.execute_job(job)
                     else:
-                        await asyncio.sleep(self._claim_poll_interval)
+                        # Interruptible idle: a shutdown must not wait out a
+                        # 5-second poll sleep.
+                        try:
+                            await asyncio.wait_for(
+                                self._stopping.wait(),
+                                timeout=self._claim_poll_interval,
+                            )
+                        except TimeoutError:
+                            pass
                 except asyncio.CancelledError:
                     break
                 except Exception as e:
@@ -301,7 +387,14 @@ class JobEngine:
                         "[WORKER:%d] Error in worker loop: %s",
                         worker_index, e, exc_info=True,
                     )
-                    await asyncio.sleep(self._claim_poll_interval)
+                    try:
+                        await asyncio.wait_for(
+                            self._stopping.wait(),
+                            timeout=self._claim_poll_interval,
+                        )
+                    except TimeoutError:
+                        pass
+            logger.info("[WORKER:%d] Stopped claiming (shutdown requested)", worker_index)
 
     # ========================================================================
     # Lease Renewal

@@ -486,6 +486,7 @@ export function useDividendSummary(accountIds?: number[]) {
     return useQuery<PortfolioDividendSummary, Error>({
         queryKey: QK.dividendDashboardSummary(ids ?? ""),
         queryFn: () => portfolioService.getDividendDashboardSummary(ids),
+        enabled: Boolean(ids),
         staleTime: DASHBOARD_STALE,
         gcTime: GC.PORTFOLIO,
         retry: 1,
@@ -499,6 +500,7 @@ export function useDividendUpcoming(accountIds?: number[]) {
     return useQuery<UpcomingExDate[], Error>({
         queryKey: QK.dividendDashboardUpcoming(ids ?? ""),
         queryFn: () => portfolioService.getDividendDashboardUpcoming(ids),
+        enabled: Boolean(ids),
         staleTime: UPCOMING_STALE,
         gcTime: GC.PORTFOLIO,
         retry: 1,
@@ -512,6 +514,7 @@ export function useDividendHoldings(accountIds?: number[]) {
     return useQuery<PortfolioDividendHolding[], Error>({
         queryKey: QK.dividendDashboardHoldings(ids ?? ""),
         queryFn: () => portfolioService.getDividendDashboardHoldings(ids),
+        enabled: Boolean(ids),
         staleTime: DASHBOARD_STALE,
         gcTime: GC.PORTFOLIO,
         retry: 1,

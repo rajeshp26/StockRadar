@@ -214,6 +214,22 @@ class PortfolioValueSeriesRepository:
         if not rows:
             return StoredPortfolioSeries()
 
+        # A stored curve must be ONE build. Mixed fingerprints mean rows from
+        # different builds survived under the same key (a partial replace, a
+        # narrowed date set, or a manual write). Serving them interleaves two
+        # ledgers - the failure produces a sawtooth in cumulative series. Treat
+        # the store as unusable and let the caller rebuild.
+        stored_fingerprints = {r.get("fingerprint") for r in rows}
+        if len(stored_fingerprints) > 1:
+            logger.warning(
+                "portfolio_value_series for %s mixes %d builds (fingerprints %s); "
+                "discarding the stored curve and rebuilding",
+                account_key,
+                len(stored_fingerprints),
+                sorted(str(f)[:12] for f in stored_fingerprints),
+            )
+            return StoredPortfolioSeries()
+
         def _as_date(v: Any) -> date | None:
             if v is None:
                 return None
@@ -260,13 +276,36 @@ class PortfolioValueSeriesRepository:
         fingerprint: str,
         last_mark_date: date,
     ) -> int:
-        """Write a full build for ``account_key``.
+        """Replace the full build for ``account_key``.
 
-        The build is authoritative for the dates it covers; rows for those dates
-        are replaced. Dates the build does not cover are left alone, so a
-        partial rebuild cannot silently truncate stored history.
+        A build owns the whole account set, not just the dates it happens to
+        cover. The previous implementation upserted only the incoming dates and
+        left every other stored date untouched, so a build whose date set had
+        narrowed (for example, live snapshots exist only on weekdays while an
+        older build also had weekend rows) produced a series mixing two builds:
+        weekdays from the new ledger, weekends from the old one. The chart read
+        that alternation as a sawtooth in cumulative net deposits.
+
+        The delete is done first on purpose: if it fails, no rows are written,
+        the stored series stays untouched, and the caller falls back to live
+        computation. A stale series that cannot be trusted is better than a
+        merged one.
         """
         if not points:
+            return 0
+        try:
+            self.client.table("portfolio_value_series").delete().eq(
+                "account_key", account_key
+            ).execute()
+        except Exception as e:
+            if _is_schema_error(e):
+                _report_schema_error("delete", account_key, e)
+            else:
+                logger.warning(
+                    "portfolio_value_series replace failed to clear %s (%s); "
+                    "keeping the previous build and serving live data",
+                    account_key, e,
+                )
             return 0
         rows = [
             {

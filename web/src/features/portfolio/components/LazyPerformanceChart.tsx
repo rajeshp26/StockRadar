@@ -3,7 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { PortfolioPerformanceChart } from './PortfolioPerformanceChart';
 
-export function LazyPerformanceChart({ accountIds }: { accountIds?: number[] }) {
+export function LazyPerformanceChart({
+    accountIds,
+    currency,
+}: {
+    accountIds?: number[];
+    currency?: string | null;
+}) {
     const ref = useRef<HTMLDivElement>(null);
     const [inView, setInView] = useState(false);
 
@@ -28,7 +34,7 @@ export function LazyPerformanceChart({ accountIds }: { accountIds?: number[] }) 
     return (
         <div ref={ref} className="lg:col-span-2 min-h-[200px]">
             {inView ? (
-                <PortfolioPerformanceChart accountIds={accountIds} />
+                <PortfolioPerformanceChart accountIds={accountIds} currency={currency} />
             ) : (
                 <div className="glass-panel p-6">
                     <div className="h-[300px] rounded-xl bg-white/[0.02]" />

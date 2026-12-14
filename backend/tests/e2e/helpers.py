@@ -74,6 +74,15 @@ def _try_generate_supabase_token(uid: str | None = None, email: str | None = Non
             "email": resolve_email,
             "password": resolve_password,
         })
+        # Flag the tenant so batch jobs (snapshots, benchmarks) skip it. The
+        # column may not exist yet in an older environment; that must not break
+        # token generation.
+        try:
+            admin.table("users").update({"is_test": True}).eq(
+                "email", resolve_email
+            ).execute()
+        except Exception:
+            logger.debug("Could not flag %s as a test user", resolve_email)
         return result.session.access_token
     except Exception:
         logger.exception("Failed to generate Supabase access token")

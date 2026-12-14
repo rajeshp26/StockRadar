@@ -13,7 +13,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from application.services.dividend_dashboard_service import DividendDashboardService
+from application.services.dividend_dashboard_service import DividendDashboardService, _payout_pct
 
 # ============================================================================
 # FIXTURES
@@ -50,6 +50,14 @@ SAMPLE_TRAILING = [
     {"symbol": "JNJ", "amount": 200.0, "currency": "USD", "payment_date": "2026-01-20"},
     {"symbol": "JNJ", "amount": 200.0, "currency": "USD", "payment_date": "2025-10-20"},
 ]
+
+def test_payout_ratio_is_normalised_to_percent():
+    """A stored fraction (0.56) and a stored percent (56.0) both mean 56%."""
+    assert _payout_pct(0.56) == 56.0
+    assert _payout_pct(56.0) == 56.0
+    assert _payout_pct(0.25) == 25.0
+    assert _payout_pct(None) is None
+
 
 SAMPLE_DPS = [
     {"company_id": 1, "dividend_amount": 1.25, "ex_dividend_date": "2026-05-15", "currency": "USD"},

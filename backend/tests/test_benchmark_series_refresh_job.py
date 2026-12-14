@@ -128,8 +128,13 @@ class TestRefreshJob:
         assert result.symbols_ok == 1
 
     @pytest.mark.anyio
-    async def test_anchor_cashflow_is_excluded_before_handoff(self):
-        """The job must apply the same anchor rule the read path applies."""
+    async def test_anchor_date_is_passed_to_cashflow_helper(self):
+        """The job must tell the helper which date is the benchmark seed.
+
+        The helper owns the rule (it excludes flows on or before the anchor)
+        because the same rule protects the read path. The job's contract is to
+        pass the anchor it resolved, not to re-filter the returned list.
+        """
         from datetime import date as _date
 
         anchor = _date(2022, 1, 3)
@@ -148,8 +153,7 @@ class TestRefreshJob:
             return_value={"snapshots": [{"date": "2022-01-03", "value": 1000.0}]}
         )
         svc._get_cashflow_deltas.return_value = [
-            {"date": anchor, "amount": 1000.0},          # anchor seed - drop
-            {"date": _date(2023, 6, 1), "amount": 500.0},  # real deposit - keep
+            {"date": _date(2023, 6, 1), "amount": 500.0},
         ]
         svc._benchmark_series_with_reuse = AsyncMock(
             return_value=[{"date": "2022-01-03", "value": 1000.0}]
@@ -159,6 +163,12 @@ class TestRefreshJob:
              patch.object(job_mod, "PortfolioService", return_value=svc), \
              patch.object(job_mod, "_snapshots_repo", return_value=snaps):
             await refresh_benchmark_series(symbols=("SPY",))
+
+        call = svc._get_cashflow_deltas.call_args
+        assert call.args[0] == 1
+        assert call.args[1] == [7]
+        assert call.args[2] == [{"date": "2022-01-03", "value": 1000.0}]
+        assert call.args[3] == anchor
 
         passed = svc._benchmark_series_with_reuse.await_args.kwargs["cashflows"]
         assert [cf["date"] for cf in passed] == [_date(2023, 6, 1)]

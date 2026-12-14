@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   first_name TEXT NULL,
   last_name TEXT NULL,
   avatar_url TEXT NULL,
+  is_test boolean NOT NULL DEFAULT false,
   CONSTRAINT users_pkey PRIMARY KEY (user_id),
   CONSTRAINT users_email_key UNIQUE (email),
   CONSTRAINT users_firebase_uid_key UNIQUE (auth_id),

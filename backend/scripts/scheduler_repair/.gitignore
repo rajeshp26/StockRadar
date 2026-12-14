@@ -1,0 +1,2 @@
+# Data backups contain personal portfolio rows and must never be committed.
+backups/

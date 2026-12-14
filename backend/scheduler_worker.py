@@ -116,16 +116,46 @@ class GracefulShutdown:
 async def handle_company_refresh(job: dict[str, Any]) -> dict[str, Any]:
     """
     Handler for 'company_refresh' jobs.
-    Runs all scopes in the payload's scopes list.
+
+    Holds the per-company distributed lock for the whole job. The v2 loop used
+    to acquire it around ``_process_company``; the v3 rewrite called
+    ``_process_company`` directly from this handler, so the market-data job ran
+    with no lock at all and two scopes for one company could both hit the
+    provider. Re-acquiring while another owner holds it is deferred (raised as a
+    retryable failure) rather than silently skipped, so the work is not lost.
     """
     payload = job.get("payload", {})
     scopes = payload.get("scopes", ["market_data"])
-    results = {}
-    if "financials" in scopes:
-        results["financials"] = await _handle_company_refresh_financials(job)
-    if "market_data" in scopes:
-        results["market_data"] = await _handle_company_refresh_market_data(job)
-    return results
+    company_id = payload.get("company_id")
+    if not company_id:
+        raise ValueError(f"Missing company_id in company_refresh payload: {payload}")
+
+    from infrastructure.repositories.financial_repository import SupabaseFinancialRepository
+
+    lock_repo = SupabaseFinancialRepository()
+    owner_id = f"job:{job.get('id', 'unknown')}"
+    acquired = await lock_repo.acquire_company_lock(
+        company_id=int(company_id),
+        owner_id=owner_id,
+        # Longer than the 30-minute job lease so a live job cannot lose its
+        # lock to a takeover while it is still running.
+        ttl_seconds=3600,
+        lock_type="company_refresh",
+    )
+    if not acquired:
+        raise RuntimeError(
+            f"company_refresh deferred: company_id={company_id} is locked by another worker"
+        )
+
+    try:
+        results = {}
+        if "financials" in scopes:
+            results["financials"] = await _handle_company_refresh_financials(job)
+        if "market_data" in scopes:
+            results["market_data"] = await _handle_company_refresh_market_data(job)
+        return results
+    finally:
+        await lock_repo.release_company_lock(int(company_id), owner_id)
 
 
 async def _handle_company_refresh_market_data(job: dict[str, Any]) -> dict[str, Any]:
@@ -284,12 +314,12 @@ async def main():
 
     # 1. Job Engine
     engine = JobEngine()
-    engine.register_handler("company_refresh", handle_company_refresh)
-    engine.register_handler("investor_refresh", handle_investor_refresh)
-    engine.register_handler("aggregation_refresh", handle_aggregation_refresh)
-    engine.register_handler("portfolio_snapshot", handle_portfolio_snapshot)
-    engine.register_handler("benchmark_series_refresh", handle_benchmark_series_refresh)
-    engine.register_handler("price_ingestion", handle_price_ingestion)
+    engine.register_handler("company_refresh", handle_company_refresh, timeout_seconds=1800)
+    engine.register_handler("investor_refresh", handle_investor_refresh, timeout_seconds=900)
+    engine.register_handler("aggregation_refresh", handle_aggregation_refresh, timeout_seconds=1200)
+    engine.register_handler("portfolio_snapshot", handle_portfolio_snapshot, timeout_seconds=1200)
+    engine.register_handler("benchmark_series_refresh", handle_benchmark_series_refresh, timeout_seconds=900)
+    engine.register_handler("price_ingestion", handle_price_ingestion, timeout_seconds=600)
     engine.register_handler("valuation_computation", handle_valuation_computation)
     engine.register_handler("freshness_snapshot", handle_freshness_snapshot)
     engine.register_handler("snaptrade_sync", handle_snaptrade_sync)
@@ -492,8 +522,16 @@ async def main():
     # 2. Stop heartbeat
     heartbeat_task.cancel()
 
-    # 3. Stop worker pool (no new claims)
-    worker_pool_task.cancel()
+    # 3. Stop worker pool: stop claiming, drain in-flight jobs, then abort.
+    #    The old path cancelled the pool immediately, interrupting a handler
+    #    mid-write and leaving its job 'running' on a 30-minute lease.
+    still_running = await engine.stop()
+    if still_running:
+        logger.warning(
+            "Drain deadline reached with %d job(s) still running; aborting",
+            still_running,
+        )
+        worker_pool_task.cancel()
 
     await asyncio.gather(
         planner_task,

@@ -290,6 +290,7 @@ class SchedulerRepository:
         lease_token: str,
         error: str,
         backoff_minutes: int = 5,
+        max_attempts_override: int | None = None,
     ) -> str:
         now = now_utc()
         try:
@@ -303,8 +304,14 @@ class SchedulerRepository:
             if not job.data:
                 return "unknown"
 
-            attempts = (job.data.get("attempts") or 0) + 1
-            max_attempts = job.data.get("max_attempts") or 3
+            # ``attempts`` is incremented once, at claim time, so it already
+            # counts the execution that just failed. The old ``+ 1`` here made
+            # max_attempts=3 dead-letter after two executions (verified: 1000
+            # of 1000 production dead letters had attempts=2, max=3).
+            attempts = int(job.data.get("attempts") or 0)
+            max_attempts = int(job.data.get("max_attempts") or 3)
+            if max_attempts_override is not None:
+                max_attempts = min(max_attempts, int(max_attempts_override))
 
             if attempts >= max_attempts or "DEFEAT_BETA_NO_DATA" in (error or ""):
                 new_status = "dead_letter"
@@ -466,15 +473,43 @@ class SchedulerRepository:
         error: str | None = None,
         duration_ms: int | None = None,
     ) -> None:
+        """Upsert one attempt row, preserving ``started_at`` when it finishes.
+
+        A plain upsert sends every column, so the terminal ``succeeded`` /
+        ``failed`` write set ``started_at`` back to NULL — every production
+        attempt row had lost its start time (991/991 verified). Terminal writes
+        are an UPDATE; the INSERT fallback covers a missing start row.
+        """
+        now = now_iso()
+        fields = {
+            "status": status,
+            "error": error,
+            "duration_ms": duration_ms,
+            "finished_at": now if status in ("succeeded", "failed") else None,
+        }
+        if status == "running":
+            fields["started_at"] = now
+        else:
+            try:
+                result = (
+                    supabase.table(self.JOB_ATTEMPTS_TABLE)
+                    .update(fields)
+                    .eq("job_id", job_id)
+                    .eq("attempt", attempt)
+                    .execute()
+                )
+                if result.data:
+                    return
+            except Exception as e:
+                logger.error(f"[ATTEMPT] Failed to update attempt for job {job_id}: {e}")
+                return
+            # No start row (e.g. retried after a process crash): insert it.
+            fields.setdefault("started_at", None)
         try:
             supabase.table(self.JOB_ATTEMPTS_TABLE).upsert({
                 "job_id": job_id,
                 "attempt": attempt,
-                "status": status,
-                "started_at": now_iso() if status == "running" else None,
-                "finished_at": now_iso() if status in ("succeeded", "failed") else None,
-                "error": error,
-                "duration_ms": duration_ms,
+                **fields,
             }, on_conflict="job_id,attempt").execute()
         except Exception as e:
             logger.error(f"[ATTEMPT] Failed to record attempt for job {job_id}: {e}")
@@ -572,6 +607,109 @@ class SchedulerRepository:
             )
         except Exception as e:
             logger.error(f"[RUN_HISTORY] Failed to record run: {e}")
+
+    def count_consecutive_failures(self, scheduler_name: str, lookback: int = 20) -> int:
+        """Trailing failed planner runs for this scheduler.
+
+        Used to size the retry backoff. Reads only the failure path, so the
+        healthy path stays at one query per tick.
+        """
+        try:
+            result = (
+                supabase.table(self.SCHEDULER_RUN_HISTORY_TABLE)
+                .select("status")
+                .eq("scheduler_name", scheduler_name)
+                .order("planned_at", desc=True)
+                .limit(lookback)
+                .execute()
+            )
+        except Exception:
+            return 0
+        failures = 0
+        for row in result.data or []:
+            if row.get("status") == "failed":
+                failures += 1
+            else:
+                break
+        return failures
+
+    def get_price_freshness(self) -> dict[str, Any]:
+        """Age buckets for the two price stores, without scanning rows.
+
+        ``quotes`` is per listing and is the authoritative store; 
+        ``current_market_data`` is the legacy company slot. Both are reported so
+        a stale pipeline is visible even when every scheduler reports success.
+        """
+        now = now_utc()
+        thresholds = {
+            "fresh_1h": now - timedelta(hours=1),
+            "stale_24h": now - timedelta(hours=24),
+            "stale_7d": now - timedelta(days=7),
+            "stale_30d": now - timedelta(days=30),
+        }
+        out: dict[str, Any] = {}
+        for table in ("quotes", "current_market_data"):
+            info: dict[str, Any] = {}
+            try:
+                info["rows"] = (
+                    supabase.table(table).select("*", count="exact").limit(0).execute().count
+                )
+                info["fresh_1h"] = (
+                    supabase.table(table).select("*", count="exact").limit(0)
+                    .gte("last_updated", thresholds["fresh_1h"].isoformat()).execute().count
+                )
+                info["stale_24h"] = (
+                    supabase.table(table).select("*", count="exact").limit(0)
+                    .lt("last_updated", thresholds["stale_24h"].isoformat()).execute().count
+                )
+                info["stale_7d"] = (
+                    supabase.table(table).select("*", count="exact").limit(0)
+                    .lt("last_updated", thresholds["stale_7d"].isoformat()).execute().count
+                )
+                info["stale_30d"] = (
+                    supabase.table(table).select("*", count="exact").limit(0)
+                    .lt("last_updated", thresholds["stale_30d"].isoformat()).execute().count
+                )
+                oldest = (
+                    supabase.table(table).select("last_updated")
+                    .order("last_updated").limit(1).execute()
+                )
+                if oldest.data:
+                    info["oldest"] = oldest.data[0].get("last_updated")
+                    info["oldest_age_seconds"] = round(
+                        (now - parse_db_timestamp(info["oldest"])).total_seconds()
+                    )
+                newest = (
+                    supabase.table(table).select("last_updated")
+                    .order("last_updated", desc=True).limit(1).execute()
+                )
+                if newest.data:
+                    info["newest"] = newest.data[0].get("last_updated")
+                    info["newest_age_seconds"] = round(
+                        (now - parse_db_timestamp(info["newest"])).total_seconds()
+                    )
+            except Exception as e:
+                info["error"] = f"{type(e).__name__}: {e}"
+            out[table] = info
+        return out
+
+    def get_oldest_dead_letter_age_seconds(self) -> float | None:
+        try:
+            result = (
+                supabase.table(self.JOBS_TABLE)
+                .select("updated_at")
+                .eq("status", "dead_letter")
+                .order("updated_at")
+                .limit(1)
+                .execute()
+            )
+            if result.data:
+                return (
+                    now_utc() - parse_db_timestamp(result.data[0]["updated_at"])
+                ).total_seconds()
+        except Exception:
+            return None
+        return None
 
     def get_recent_runs(self, scheduler_name: str, limit: int = 10) -> list[dict[str, Any]]:
         try:
@@ -863,7 +1001,7 @@ class SchedulerRepository:
         try:
             expired = (
                 supabase.table(self.JOBS_TABLE)
-                .select("id, lease_owner, lease_token, leased_until")
+                .select("id, lease_owner, lease_token, leased_until, attempts, max_attempts")
                 .eq("status", "running")
                 .lt("leased_until", now_iso_str)
                 .execute()
@@ -871,16 +1009,30 @@ class SchedulerRepository:
             for job in (expired.data or []):
                 job_id = job.get("id")
                 old_owner = job.get("lease_owner", "unknown")
+                # The claim already counted this execution. A lease expiry is
+                # evidence that execution never terminated, so it must not add
+                # another attempt - but it MUST respect the cap, otherwise a
+                # payload that kills the process is reclaimed and retried
+                # forever with the counter never advancing.
+                attempts = int(job.get("attempts") or 0)
+                max_attempts = int(job.get("max_attempts") or 3)
+                exhausted = attempts >= max_attempts
                 try:
-                    supabase.table(self.JOBS_TABLE).update({
-                        "status": "pending",
+                    update = {
+                        "status": "dead_letter" if exhausted else "pending",
                         "lease_owner": None,
                         "lease_token": None,
                         "leased_until": None,
-                        "last_error": f"lease expired: owner={old_owner}",
+                        "last_error": (
+                            f"lease expired after {attempts}/{max_attempts} attempt(s): "
+                            f"owner={old_owner}"
+                        ),
                         "last_error_at": now_iso_str,
                         "updated_at": now_iso_str,
-                    }).eq("id", job_id).eq("status", "running").execute()
+                    }
+                    supabase.table(self.JOBS_TABLE).update(update).eq(
+                        "id", job_id
+                    ).eq("status", "running").execute()
                     reclaimed += 1
                 except Exception:
                     pass

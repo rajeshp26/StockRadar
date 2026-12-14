@@ -425,7 +425,12 @@ async def broadcast_valuation_ready(symbol: str, method: str, company_id: int) -
 
 
 async def _push_initial_prices(rows: list, queue: asyncio.Queue) -> None:
-    """Push one-time price snapshot from current_market_data into SSE queue."""
+    """Push one-time price snapshot into the SSE queue.
+
+    Prefers the listing's own quote: a company snapshot cannot distinguish
+    META/NMS from META/NEO, and after the price-grain change the company slot
+    is the issuer's home listing, not necessarily the watchlist's listing.
+    """
     from shared.price_utils import build_price_snapshot
 
     try:
@@ -442,13 +447,43 @@ async def _push_initial_prices(rows: list, queue: asyncio.Queue) -> None:
 
         snapshots = build_price_snapshot(supabase, company_ids, source="db_cached")
 
+        from infrastructure.repositories.security_repository import SecurityRepository
+
+        security_ids = [row.get("security_id") for row in rows if row.get("security_id")]
+        listing_quotes = SecurityRepository().get_quotes(security_ids) if security_ids else {}
+        security_meta: dict[int, dict] = {}
+        if security_ids:
+            sec_rows = (
+                supabase.table("securities").select("*")
+                .in_("security_id", security_ids).execute()
+            ).data or []
+            security_meta = {int(r["security_id"]): r for r in sec_rows}
+
         for row in rows:
             company = row.get("companies") or {}
             cid = company.get("company_id")
             symbol = company.get("ticker_symbol")
             if cid is None or not symbol:
                 continue
-            snap = snapshots.get(cid)
+            sid = row.get("security_id")
+            quote = listing_quotes.get(sid) if sid else None
+            security = security_meta.get(sid) if sid else None
+            if quote and quote.get("current_price") is not None:
+                price = float(quote["current_price"])
+                prev = quote.get("close_price")
+                prev = float(prev) if prev is not None else None
+                snap = {
+                    "price": price,
+                    "prevClose": prev,
+                    "change": (price - prev) if prev is not None else None,
+                    "changePercent": ((price - prev) / prev * 100) if prev else None,
+                    "lastUpdated": quote.get("last_updated"),
+                    "isStale": quote.get("is_stale"),
+                }
+                if security:
+                    symbol = security.get("symbol") or symbol
+            else:
+                snap = snapshots.get(cid)
             if not snap:
                 continue
 

@@ -1,12 +1,17 @@
 'use client';
 
+import { Progress } from '@/components/ui/progress';
+import { useCurrencyFormatter } from '../hooks/use-currency-formatter';
+
 interface GoalProgressCardProps {
     monthlyIncome: number;
     monthlyGoal: number | null;
-    onSetGoal?: () => void;
+    format?: (value: number | null | undefined) => string;
 }
 
-export function GoalProgressCard({ monthlyIncome, monthlyGoal, onSetGoal }: GoalProgressCardProps) {
+export function GoalProgressCard({ monthlyIncome, monthlyGoal, format }: GoalProgressCardProps) {
+    const fallbackFormat = useCurrencyFormatter();
+    const amount = format ?? fallbackFormat;
     const pct = monthlyGoal && monthlyGoal > 0 ? Math.min(100, (monthlyIncome / monthlyGoal) * 100) : 0;
 
     return (
@@ -14,30 +19,19 @@ export function GoalProgressCard({ monthlyIncome, monthlyGoal, onSetGoal }: Goal
             <p className="glass-overline">Goal Progress</p>
             {monthlyGoal ? (
                 <>
-                    <div className="flex items-center justify-between text-sm mb-1.5">
-                        <span className="text-white font-black text-lg">${monthlyIncome.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
-                        <span className="text-white/40">/ ${monthlyGoal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                    <div className="flex flex-wrap items-baseline justify-between gap-1 text-sm mb-1.5">
+                        <span className="text-lg font-black text-white tabular-nums">{amount(monthlyIncome)}</span>
+                        <span className="text-white/50 tabular-nums">/ {amount(monthlyGoal)}</span>
                     </div>
-                    <div className="w-full h-1.5 bg-white/8 rounded-full overflow-hidden mt-2">
-                        <div
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{
-                                width: `${pct}%`,
-                                background: "linear-gradient(90deg, #34d399, #6366f1)",
-                            }}
-                        />
-                    </div>
-                    <p className="text-[10px] text-white/30 mt-1.5">{pct.toFixed(1)}% of monthly goal</p>
+                    <Progress value={pct} className="mt-2 h-1.5 bg-white/10" />
+                    <p className="text-[10px] text-white/60 mt-1.5">{pct.toFixed(1)}% of monthly goal</p>
                 </>
             ) : (
                 <>
-                    <p className="text-2xl font-black tracking-tighter text-white">${monthlyIncome.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
-                    <p className="text-[10px] text-white/30 mt-1">Set a monthly income goal to track progress.</p>
-                    {onSetGoal && (
-                        <button onClick={onSetGoal} className="text-[10px] text-indigo-400 font-black uppercase tracking-widest hover:text-indigo-300 mt-1">
-                            Set goal
-                        </button>
-                    )}
+                    <p className="text-xl font-black tracking-tight text-white tabular-nums sm:text-2xl">{amount(monthlyIncome)}</p>
+                    <p className="text-[10px] text-white/60 mt-1">
+                        No monthly income goal set.
+                    </p>
                 </>
             )}
         </div>

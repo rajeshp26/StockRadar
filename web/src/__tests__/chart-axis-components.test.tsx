@@ -21,6 +21,7 @@ vi.mock("recharts", () => {
         Area: () => null,
         Line: () => null,
         Bar: () => null,
+        Cell: () => null,
         XAxis: (props: any) => {
             xAxisCaptures.push({
                 dataKey: props.dataKey,
@@ -396,5 +397,29 @@ describe("chart x-axis wiring (getDateAxis → XAxis ticks/tickFormatter)", () =
         expect(yAxis.tickFormatter!(20_000)).toBe("20k");
         expect(yAxis.tickFormatter!(197_667)).toBe("197.7k");
         expect(yAxis.tickFormatter!(1_500_000)).toBe("1.5M");
+    });
+
+    it("PortfolioPerformanceChart: a benchmark keeps the currency axis and net deposits", () => {
+        mockUseBenchmarks.mockReturnValue({
+            data: [{ symbol: "SPY", name: "S&P 500", market: "US" }],
+            isLoading: false,
+        });
+        mockUseBenchmarkCompare.mockReturnValue({
+            data: makeBenchmarkCompare() as any,
+            isLoading: false,
+            isError: false,
+        });
+
+        render(<PortfolioPerformanceChart currency="CAD" />);
+        fireEvent.click(screen.getByRole("button", { name: /\+ Compare/ }));
+        fireEvent.click(screen.getByRole("option", { name: /S&P 500/ }));
+
+        const yAxis = yAxisCaptures[yAxisCaptures.length - 1];
+        expect(yAxis.tickFormatter!(20_000)).toBe("20k");
+        expect(yAxis.tickFormatter!(20_000)).not.toContain("%");
+        expect(screen.queryByText("Indexed to 0%")).not.toBeInTheDocument();
+        expect(screen.getByText("CAD")).toBeInTheDocument();
+        // Net deposits stay visible in comparison mode (sr-only data table).
+        expect(screen.getByRole("columnheader", { name: "Net deposits" })).toBeInTheDocument();
     });
 });

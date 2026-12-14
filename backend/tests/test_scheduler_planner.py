@@ -8,8 +8,11 @@ import pytest
 @pytest.fixture
 def mock_repo():
     repo = MagicMock()
+    repo.get_all_scheduler_states = MagicMock(return_value=[])
     repo.get_scheduler_state = MagicMock()
     repo.upsert_scheduler_state = MagicMock()
+    repo.update_scheduler_state = MagicMock()
+    repo.count_consecutive_failures = MagicMock(return_value=0)
     repo.enqueue_job = MagicMock(return_value=True)
     repo.record_planner_run = MagicMock()
     repo.reclaim_expired_leases = MagicMock(return_value=0)
@@ -97,10 +100,9 @@ class TestSchedulerPlannerCheckAndPlan:
                 {"job_type": "test", "dedupe_key": "test:2", "priority": 50},
             ]
 
-        mock_repo.get_scheduler_state.return_value = {
-            "next_due_at": past,
-            "enabled": True,
-        }
+        mock_repo.get_all_scheduler_states.return_value = [
+            {"scheduler_name": "test_sched", "next_due_at": past, "enabled": True},
+        ]
 
         planner.register("test_sched", plan_fn, interval_hours=12, enabled=True)
         await planner._check_and_plan()
@@ -118,9 +120,9 @@ class TestSchedulerPlannerCheckAndPlan:
         async def plan_fn():
             return [{"job_type": "test", "dedupe_key": "test:1"}]
 
-        mock_repo.get_scheduler_state.return_value = {
-            "next_due_at": future,
-        }
+        mock_repo.get_all_scheduler_states.return_value = [
+            {"scheduler_name": "test_sched", "next_due_at": future},
+        ]
 
         planner.register("test_sched", plan_fn, interval_hours=12, enabled=True)
         await planner._check_and_plan()
@@ -136,13 +138,12 @@ class TestSchedulerPlannerCheckAndPlan:
         planner.register("disabled_sched", plan_fn, interval_hours=12, enabled=False)
         await planner._check_and_plan()
         mock_repo.enqueue_job.assert_not_called()
-        mock_repo.get_scheduler_state.assert_not_called()
 
     async def test_no_state_runs_immediately_and_writes_state(self, planner, mock_repo):
         async def plan_fn():
             return [{"job_type": "test", "dedupe_key": "test:first_run"}]
 
-        mock_repo.get_scheduler_state.return_value = None
+        mock_repo.get_all_scheduler_states.return_value = []
         planner.register("new_sched", plan_fn, interval_hours=6, enabled=True)
 
         assert not mock_repo.upsert_scheduler_state.called
@@ -161,18 +162,20 @@ class TestSchedulerPlannerCheckAndPlan:
         async def plan_fn():
             return [{"job_type": "test", "dedupe_key": "test:no_next"}]
 
-        mock_repo.get_scheduler_state.return_value = {
-            "scheduler_name": "partial_sched",
-            "enabled": True,
-        }
+        mock_repo.get_all_scheduler_states.return_value = [
+            {"scheduler_name": "partial_sched", "enabled": True},
+        ]
         planner.register("partial_sched", plan_fn, interval_hours=6, enabled=True)
         await planner._check_and_plan()
         mock_repo.enqueue_job.assert_called_once()
 
     async def test_failure_records_error_and_retries(self, planner, mock_repo):
-        mock_repo.get_scheduler_state.return_value = {
-            "next_due_at": (datetime.now(UTC) - timedelta(hours=1)).isoformat(),
-        }
+        mock_repo.get_all_scheduler_states.return_value = [
+            {
+                "scheduler_name": "failing_sched",
+                "next_due_at": (datetime.now(UTC) - timedelta(hours=1)).isoformat(),
+            },
+        ]
 
         async def failing_plan():
             raise ValueError("provider unavailable")
@@ -180,10 +183,14 @@ class TestSchedulerPlannerCheckAndPlan:
         planner.register("failing_sched", failing_plan, interval_hours=12, enabled=True)
         await planner._check_and_plan()
 
-        mock_repo.update_scheduler_state.assert_called_with(
-            "failing_sched",
-            {"last_status": "failed", "last_error": "provider unavailable"},
-        )
+        args = mock_repo.update_scheduler_state.call_args[0]
+        assert args[0] == "failing_sched"
+        assert args[1]["last_status"] == "failed"
+        assert args[1]["last_error"] == "provider unavailable"
+        # The retry is scheduled, not left to the next 60s tick.
+        assert "next_due_at" in args[1]
+        retry_at = datetime.fromisoformat(args[1]["next_due_at"])
+        assert retry_at > datetime.now(UTC)
         mock_repo.record_planner_run.assert_called_once_with(
             scheduler_name="failing_sched", jobs_enqueued=0,
             status="failed", error="provider unavailable"
@@ -195,10 +202,9 @@ class TestSchedulerPlannerCheckAndPlan:
         async def plan_fn():
             return [{"job_type": "test", "dedupe_key": "test:1"}]
 
-        mock_repo.get_scheduler_state.return_value = {
-            "next_due_at": old_next,
-            "enabled": True,
-        }
+        mock_repo.get_all_scheduler_states.return_value = [
+            {"scheduler_name": "missed_sched", "next_due_at": old_next, "enabled": True},
+        ]
 
         planner.register("missed_sched", plan_fn, interval_hours=6, enabled=True)
         await planner._check_and_plan()
@@ -206,16 +212,16 @@ class TestSchedulerPlannerCheckAndPlan:
         state_update = mock_repo.upsert_scheduler_state.call_args[0][0]
         next_due = datetime.fromisoformat(state_update["next_due_at"])
         expected = datetime.now(UTC) + timedelta(hours=6)
-        assert abs((next_due - expected).total_seconds()) < 10
+        # Interval plus at most the jitter window (never a catch-up burst).
+        assert -1 < (next_due - expected).total_seconds() < 65
 
     async def test_invalid_timestamp_treated_as_due(self, planner, mock_repo):
         async def plan_fn():
             return [{"job_type": "test", "dedupe_key": "test:bad_ts"}]
 
-        mock_repo.get_scheduler_state.return_value = {
-            "next_due_at": "not-a-timestamp",
-            "enabled": True,
-        }
+        mock_repo.get_all_scheduler_states.return_value = [
+            {"scheduler_name": "bad_ts_sched", "next_due_at": "not-a-timestamp", "enabled": True},
+        ]
 
         planner.register("bad_ts_sched", plan_fn, interval_hours=24, enabled=True)
         await planner._check_and_plan()
@@ -232,7 +238,10 @@ class TestSchedulerPlannerCheckAndPlan:
         async def plan_fn_b():
             return [{"job_type": "test", "dedupe_key": "test:b"}]
 
-        mock_repo.get_scheduler_state.return_value = {"next_due_at": past}
+        mock_repo.get_all_scheduler_states.return_value = [
+            {"scheduler_name": "sched_a", "next_due_at": past},
+            {"scheduler_name": "sched_b", "next_due_at": past},
+        ]
 
         planner.register("sched_a", plan_fn_a, interval_hours=24, enabled=True)
         planner.register("sched_b", plan_fn_b, interval_hours=12, enabled=True)
@@ -248,12 +257,10 @@ class TestSchedulerPlannerCheckAndPlan:
         async def plan_fn():
             return [{"job_type": "test", "dedupe_key": "test:due"}]
 
-        def get_state_side_effect(name):
-            if name == "due_sched":
-                return {"next_due_at": past}
-            return {"next_due_at": future}
-
-        mock_repo.get_scheduler_state.side_effect = get_state_side_effect
+        mock_repo.get_all_scheduler_states.return_value = [
+            {"scheduler_name": "due_sched", "next_due_at": past},
+            {"scheduler_name": "not_due_sched", "next_due_at": future},
+        ]
 
         planner.register("due_sched", plan_fn, interval_hours=6, enabled=True)
         planner.register("not_due_sched", plan_fn, interval_hours=12, enabled=True)
@@ -271,7 +278,9 @@ class TestSchedulerPlannerCheckAndPlan:
                 {"job_type": "test", "dedupe_key": "test:second"},
             ]
 
-        mock_repo.get_scheduler_state.return_value = {"next_due_at": past}
+        mock_repo.get_all_scheduler_states.return_value = [
+            {"scheduler_name": "partial_sched", "next_due_at": past},
+        ]
         mock_repo.enqueue_job.side_effect = [True, False]
 
         planner.register("partial_sched", plan_fn, interval_hours=12, enabled=True)
@@ -288,7 +297,9 @@ class TestSchedulerPlannerCheckAndPlan:
         async def plan_fn():
             return [{"job_type": "test", "dedupe_key": "test:state_fail"}]
 
-        mock_repo.get_scheduler_state.return_value = {"next_due_at": past}
+        mock_repo.get_all_scheduler_states.return_value = [
+            {"scheduler_name": "state_fail_sched", "next_due_at": past},
+        ]
         mock_repo.upsert_scheduler_state.side_effect = Exception("db error")
 
         planner.register("state_fail_sched", plan_fn, interval_hours=12, enabled=True)
@@ -307,7 +318,10 @@ class TestSchedulerPlannerCheckAndPlan:
         async def bad_plan():
             raise RuntimeError("planning failed")
 
-        mock_repo.get_scheduler_state.return_value = {"next_due_at": past}
+        mock_repo.get_all_scheduler_states.return_value = [
+            {"scheduler_name": "good_sched", "next_due_at": past},
+            {"scheduler_name": "bad_sched", "next_due_at": past},
+        ]
 
         planner.register("good_sched", good_plan, interval_hours=6, enabled=True)
         planner.register("bad_sched", bad_plan, interval_hours=12, enabled=True)
@@ -322,7 +336,9 @@ class TestSchedulerPlannerCheckAndPlan:
         async def plan_fn():
             return []
 
-        mock_repo.get_scheduler_state.return_value = {"next_due_at": past}
+        mock_repo.get_all_scheduler_states.return_value = [
+            {"scheduler_name": "empty_sched", "next_due_at": past},
+        ]
         planner.register("empty_sched", plan_fn, interval_hours=24, enabled=True)
         await planner._check_and_plan()
 
@@ -336,7 +352,9 @@ class TestSchedulerPlannerCheckAndPlan:
         async def plan_fn():
             return None
 
-        mock_repo.get_scheduler_state.return_value = {"next_due_at": past}
+        mock_repo.get_all_scheduler_states.return_value = [
+            {"scheduler_name": "none_sched", "next_due_at": past},
+        ]
         planner.register("none_sched", plan_fn, interval_hours=24, enabled=True)
         await planner._check_and_plan()
 
@@ -353,7 +371,7 @@ class TestPlannerLoopLifecycle:
         async def plan_fn():
             return []
 
-        mock_repo.get_scheduler_state.return_value = None
+        mock_repo.get_all_scheduler_states.return_value = []
         planner.register("test", plan_fn, interval_hours=24, enabled=True)
 
         loop_task = asyncio.create_task(planner.run_planner_loop())
@@ -376,11 +394,10 @@ class TestPlannerLoopLifecycle:
             return [{"job_type": "test", "dedupe_key": f"test:{call_count[0]}"}]
 
         planner._planner_interval = 0.01
+        planner._failure_backoff_base_seconds = 0.01
+        planner._failure_backoff_max_seconds = 0.01
         planner.register("erratic_sched", plan_fn, interval_hours=0, enabled=True)
-        mock_repo.get_scheduler_state.side_effect = [
-            None,
-            {"next_due_at": (datetime.now(UTC) - timedelta(hours=1)).isoformat()},
-        ]
+        mock_repo.get_all_scheduler_states.return_value = []
 
         loop_task = asyncio.create_task(planner.run_planner_loop())
         await asyncio.sleep(0.15)

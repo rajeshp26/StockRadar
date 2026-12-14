@@ -144,10 +144,13 @@ def test_per_point_metadata_columns_are_required():
 def test_upsert_payload_carries_every_required_column_except_db_defaulted_ones():
     repo = _repo(lambda q: FakeResult(q.upserted))
     repo.upsert_points("7,8,9", _points(1), fingerprint="fp", last_mark_date=date(2026, 1, 1))
-    row = repo.client.queries[0].upserted[0]
+    upsert = next(q for q in repo.client.queries if q.upserted is not None)
+    row = upsert.upserted[0]
     # computed_at is set by the database (DEFAULT NOW()); writing it would claim
     # the row was computed at the API's clock. Everything else must be supplied.
     assert set(row) == set(REQUIRED_COLUMNS) - {"computed_at"}
+    # A full build replaces the account key before writing.
+    assert repo.client.queries[0].deleted is True
 
 
 # ── Happy paths ──────────────────────────────────────────────────────────────
@@ -163,8 +166,9 @@ def test_upsert_returns_rows_written_and_batches_large_builds():
         last_mark_date=date(2026, 1, 1),
     )
     assert written == repo_mod._BATCH + 5
-    assert len(repo.client.queries) == 2  # chunked, not one giant request
-    assert repo.client.queries[0].conflict == "account_key,series_date"
+    assert len(repo.client.queries) == 3  # one delete, then two chunked upserts
+    upserts = [q for q in repo.client.queries if q.upserted is not None]
+    assert upserts[0].conflict == "account_key,series_date"
 
 
 def test_upsert_with_no_points_writes_nothing():
@@ -196,6 +200,35 @@ def test_read_maps_stored_metadata_through():
     assert stored.fingerprint == "fp"
     assert stored.last_mark_date == date(2026, 1, 1)
     assert stored.points[0]["locf_filled"] == 1
+
+
+def test_read_discards_a_curve_that_mixes_two_builds(caplog):
+    """Rows from two builds under one key must never be served interleaved."""
+    base = {
+        "total_value": 1000.0,
+        "holdings_market_value": 900.0,
+        "cost_basis": 800.0,
+        "cash_balance": 100.0,
+        "net_deposits": 700.0,
+        "fx_unconverted_count": 0,
+        "points_used": 2,
+        "locf_filled": 0,
+        "spike_suppressed": 0,
+        "fingerprint": "fp-a",
+        "computed_at": "2026-01-01T00:00:00Z",
+        "last_mark_date": "2026-01-02",
+    }
+    rows = [
+        {**base, "series_date": "2026-01-01"},
+        {**base, "series_date": "2026-01-02", "fingerprint": "fp-b"},
+    ]
+    repo = _repo(lambda q: FakeResult(rows))
+
+    with caplog.at_level(logging.WARNING):
+        stored = repo.get_series("7,8,9")
+
+    assert stored.is_empty, "a mixed build is not reusable"
+    assert any("mixes" in r.getMessage() for r in caplog.records)
 
 
 # ── Failure modes: loud once, never fatal ────────────────────────────────────

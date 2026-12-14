@@ -96,3 +96,77 @@ class TestGetPerformanceCompareAccountFiltering:
     async def test_compare_invalid_ids_empty(self, service, mock_portfolio_repo):
         result = await service.get_performance_compare(1, "1Y", ["SPY"], account_ids=[999])
         assert len(result.get("portfolio", [])) == 0
+
+
+class _StoredSeries:
+    def __init__(self, points):
+        self.points = points
+
+    @property
+    def is_empty(self):
+        return not self.points
+
+
+class TestBenchmarkCashFlowSource:
+    """Benchmark cash flows must come from the portfolio's deposit series.
+
+    CSV accounts keep deposits in ``portfolio_transactions`` and live
+    SnapTrade accounts keep them in ``portfolio_events``. A single-table read
+    returned zero flows for the visible live account set, so the simulated
+    benchmark never received the portfolio's deposits.
+    """
+
+    def test_flows_are_deltas_of_the_net_deposit_series(self, service):
+        stored = _StoredSeries([
+            {"date": "2026-01-01", "net_deposits": 100.0},
+            {"date": "2026-01-02", "net_deposits": 150.0},
+            {"date": "2026-01-03", "net_deposits": 100.0},
+        ])
+        with patch.object(service, "_resolve_history_partners", return_value={}), \
+             patch(
+                 "infrastructure.repositories.portfolio_value_series_repository."
+                 "PortfolioValueSeriesRepository",
+                 return_value=type("R", (), {"get_series": lambda self, key: stored})(),
+             ):
+            deltas = service._get_cashflow_deltas(1, [7], [], date(2026, 1, 1))
+
+        assert deltas == [
+            {"date": date(2026, 1, 2), "amount": 50.0},
+            {"date": date(2026, 1, 3), "amount": -50.0},
+        ]
+
+    def test_anchor_flow_is_excluded(self, service):
+        stored = _StoredSeries([
+            {"date": "2026-01-01", "net_deposits": 0.0},
+            {"date": "2026-01-02", "net_deposits": 1000.0},
+            {"date": "2026-02-01", "net_deposits": 1500.0},
+        ])
+        with patch.object(service, "_resolve_history_partners", return_value={}), \
+             patch(
+                 "infrastructure.repositories.portfolio_value_series_repository."
+                 "PortfolioValueSeriesRepository",
+                 return_value=type("R", (), {"get_series": lambda self, key: stored})(),
+             ):
+            deltas = service._get_cashflow_deltas(
+                1, [7], [], date(2026, 1, 2),
+            )
+
+        assert deltas == [{"date": date(2026, 2, 1), "amount": 500.0}]
+
+    def test_snapshot_fallback_when_store_is_empty(self, service):
+        stored = _StoredSeries([])
+        with patch.object(service, "_resolve_history_partners", return_value={}), \
+             patch(
+                 "infrastructure.repositories.portfolio_value_series_repository."
+                 "PortfolioValueSeriesRepository",
+                 return_value=type("R", (), {"get_series": lambda self, key: stored})(),
+             ):
+            deltas = service._get_cashflow_deltas(
+                1, [7],
+                [
+                    {"date": "2026-01-01", "net_deposits": 0.0},
+                    {"date": "2026-01-02", "net_deposits": 250.0},
+                ],
+            )
+
+        assert deltas == [{"date": date(2026, 1, 2), "amount": 250.0}]

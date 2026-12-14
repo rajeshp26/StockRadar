@@ -103,9 +103,9 @@ describe("OverviewTab", () => {
     expect(container.querySelectorAll("[data-testid='skeleton']").length).toBeGreaterThanOrEqual(1);
   });
 
-  it("renders all 5 summary cards with values", () => {
+  it("renders the portfolio value and 4 KPI cards with values", () => {
     render(<OverviewTab />);
-    expect(screen.getByText("Total Value")).toBeInTheDocument();
+    expect(screen.getByText("Portfolio Value")).toBeInTheDocument();
     expect(screen.getByText("Amount Invested")).toBeInTheDocument();
     expect(screen.getByText("Amount in Cash")).toBeInTheDocument();
     expect(screen.getByText("Total Dividends")).toBeInTheDocument();
@@ -115,7 +115,17 @@ describe("OverviewTab", () => {
     expect(screen.getByText("$5,432.00")).toBeInTheDocument();
     expect(screen.getByText("$3,920.55")).toBeInTheDocument();
     expect(screen.getByText("+$19,232.50")).toBeInTheDocument();
-    expect(screen.getByText("+31.42%")).toBeInTheDocument();
+    expect(screen.getByText("+31.42% on holdings")).toBeInTheDocument();
+  });
+
+  it("renders gain/loss in the portfolio currency", () => {
+    mockUsePortfolioOverview.mockReturnValue({
+      data: makeOverview({ value_currency: "CAD" }),
+      isLoading: false,
+    });
+    render(<OverviewTab />);
+    expect(screen.getByText("C$85,864.50")).toBeInTheDocument();
+    expect(screen.getByText("+C$19,232.50")).toBeInTheDocument();
   });
 
   it("shows positive gain/loss in green and negative in red", () => {
@@ -127,7 +137,7 @@ describe("OverviewTab", () => {
     const gainLossText = screen.getByText(
       ($) => $.includes("$") && $.includes("5,000") && $.startsWith("-")
     );
-    expect(gainLossText.className).toContain("text-red-400");
+    expect(gainLossText.className).toContain("text-financial-down");
   });
 
   it("renders performance chart when data is available", () => {
@@ -137,7 +147,7 @@ describe("OverviewTab", () => {
 
   it("renders with account filter", () => {
     render(<OverviewTab accountIds={[1]} />);
-    expect(screen.getByText("Total Value")).toBeInTheDocument();
+    expect(screen.getByText("Portfolio Value")).toBeInTheDocument();
   });
 
   it("handles null gain_loss values gracefully", () => {

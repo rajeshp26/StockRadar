@@ -140,14 +140,14 @@ def test_best_overlap_ranks_first(monkeypatch):
 # ------------------------------------------------------------ history stitching
 
 
-def _snap(account_id: int, day: str, value: float) -> dict:
+def _snap(account_id: int, day: str, value: float, net_deposits: float = 0.0) -> dict:
     return {
         "account_id": account_id,
         "snapshot_date": day,
         "total_value": value,
         "cost_basis": value,
         "cash_balance": 0.0,
-        "net_deposits": 0.0,
+        "net_deposits": net_deposits,
     }
 
 
@@ -193,6 +193,47 @@ def test_merge_keeps_partner_after_presented_coverage_when_csv_is_primary():
         (9, "2026-11-01"),
         (9, "2026-12-12"),
     ]
+
+
+def test_merge_offsets_live_net_deposits_to_partner_close():
+    """The stitch must not invent a withdrawal at the CSV/live seam.
+
+    Measured on the live account set: the CSV TFSA ledger closed at 34,982.02
+    while the live TFSA ledger's first snapshot started at 17,902.92, so the
+    served cumulative line dropped 17,079.10 on 2026-04-30. A deposit ledger
+    can only be continuous across the seam.
+    """
+    rows = [
+        _snap(9, "2026-04-29", 50000.0, net_deposits=34982.02),
+        _snap(26, "2026-04-30", 51000.0, net_deposits=17902.92),
+        _snap(26, "2026-05-01", 51000.0, net_deposits=20902.92),
+    ]
+
+    merged = PortfolioService._merge_linked_history(rows, [26], {26: 9})
+
+    by_date = {r["snapshot_date"]: r for r in merged}
+    assert by_date["2026-04-29"]["net_deposits"] == 34982.02
+    assert by_date["2026-04-30"]["net_deposits"] == 34982.02, "no seam step"
+    assert by_date["2026-05-01"]["net_deposits"] == 37982.02, "real +3,000 kept"
+    # Inputs are not mutated: the live snapshot row is still the ledger total.
+    assert rows[1]["net_deposits"] == 17902.92
+
+
+def test_merge_offsets_partner_tail_to_live_close():
+    """A partner row after live coverage continues the live level too."""
+    rows = [
+        _snap(9, "2021-01-01", 100.0, net_deposits=100.0),
+        _snap(26, "2026-12-10", 300.0, net_deposits=150.0),
+        _snap(9, "2026-12-20", 320.0, net_deposits=400.0),
+        _snap(9, "2026-12-21", 320.0, net_deposits=450.0),
+    ]
+
+    merged = PortfolioService._merge_linked_history(rows, [26], {26: 9})
+
+    by_date = {r["snapshot_date"]: r for r in merged}
+    assert by_date["2026-12-10"]["net_deposits"] == 100.0
+    assert by_date["2026-12-20"]["net_deposits"] == 100.0, "tail starts at live close"
+    assert by_date["2026-12-21"]["net_deposits"] == 150.0, "later +50 delta kept"
 
 
 # ---------------------------------------------------------------- read model

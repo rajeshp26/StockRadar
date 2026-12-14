@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from config import settings
 from database import supabase
+from domain.listing_identity import normalize_exchange, provider_lookup_symbol
 from infrastructure.repositories.event_store import EventStore
 from infrastructure.repositories.portfolio_repository import PortfolioRepository
 from services.snaptrade.cash import build_cash_rows
@@ -61,6 +62,15 @@ _SECURITY_ACTIVITY_TYPES = {"Trade", "InternalSecurityTransfer"}
 
 class SnapTradeConfigError(Exception):
     pass
+
+
+class SnapTradeOwnershipError(SnapTradeConfigError):
+    """The connection belongs to a user other than the configured owner.
+
+    Not transient: retrying cannot change ownership. Callers must resolve it as
+    a connection-scope decision (reassign, or mark the connection out of scope),
+    never as a retryable failure.
+    """
 
 
 @dataclass
@@ -601,23 +611,95 @@ def _finish_sync_run(
 # ------------------------------------------------------------------ companies
 
 
+def _canonical_exchange(exchange: str | None) -> str | None:
+    if not exchange:
+        return None
+    try:
+        return normalize_exchange(exchange)
+    except Exception:
+        return None
+
+
+def _canadian_hint(symbol: str, exchange: str | None) -> bool:
+    if str(symbol or "").upper().endswith(("-TO", "-V", "-NE")):
+        return True
+    return _canonical_exchange(exchange) in {"TSX", "TSXV", "NEO"}
+
+
+def _resolve_existing_company(symbol: str, exchange: str | None) -> int | None:
+    """Resolve a stored symbol to an existing company through the security master.
+
+    A broker feed that names the TSX-listed Apple CDR ``AAPL-TO`` must resolve to
+    the *existing* CDR listing, not mint a second company beside ``AAPL``. Order:
+
+    1. exact listing by provider symbol (``ENB.TO``);
+    2. a CDR of the same base symbol (``AAPL`` -> the CDR security);
+    3. a Canadian listing of the same base symbol (``BEP-UN``);
+    4. no match.
+    """
+    provider = provider_lookup_symbol(symbol, exchange)
+    base = provider
+    for suffix in (".TO", ".V", ".NE"):
+        if base.endswith(suffix):
+            base = base[: -len(suffix)]
+            break
+
+    try:
+        exact = (
+            supabase.table("securities")
+            .select("company_id")
+            .eq("provider_symbol", provider)
+            .limit(1)
+            .execute()
+        )
+        if exact.data:
+            return int(exact.data[0]["company_id"])
+
+        if not _canadian_hint(symbol, exchange) or not base:
+            return None
+
+        cdr = (
+            supabase.table("securities")
+            .select("company_id")
+            .eq("symbol", base)
+            .eq("kind", "CDR")
+            .limit(1)
+            .execute()
+        )
+        if cdr.data:
+            return int(cdr.data[0]["company_id"])
+
+        local = (
+            supabase.table("securities")
+            .select("company_id, exchange")
+            .eq("symbol", base)
+            .in_("exchange", ["TSX", "TSXV", "NEO"])
+            .limit(1)
+            .execute()
+        )
+        if local.data:
+            return int(local.data[0]["company_id"])
+    except Exception as exc:
+        logger.warning("Security-master lookup for %s failed (%s); falling back", symbol, exc)
+    return None
+
+
 def _resolve_companies(rows: list[MappedActivity], positions: list[MappedPosition]) -> dict[str, int]:
     """Resolve every symbol that must point at a ``companies`` row.
 
-    A missing company is created minimally from provider content (no market-data
-    call): the event/holding row is the fact being recorded, and inventing a
-    provider lookup here would make the sync fail for a symbol the vendor just
-    returned. Exchange/currency come from the upstream instrument.
+    Resolution order is: security master (existing listing), existing company
+    ticker, then a minimal create. Exchange/currency come from the upstream
+    instrument, so a created row carries the real venue instead of ``UNKNOWN``.
     """
     wanted: dict[str, dict[str, str | None]] = {}
     for row in rows:
         if row.symbol and row.activity_type in _SECURITY_ACTIVITY_TYPES | {"Dividend", "WithdrawalTax"}:
-            wanted.setdefault(row.symbol, {"currency": row.currency, "exchange": None})
+            wanted.setdefault(row.symbol, {"currency": row.currency, "exchange": row.exchange})
     for position in positions:
         if position.symbol and position.skip_reason is None:
             wanted.setdefault(
                 position.symbol,
-                {"currency": position.currency, "exchange": None},
+                {"currency": position.currency, "exchange": position.exchange},
             )
     if not wanted:
         return {}
@@ -628,13 +710,25 @@ def _resolve_companies(rows: list[MappedActivity], positions: list[MappedPositio
         .in_("ticker_symbol", sorted(wanted))
         .execute()
     )
-    mapping = {row["ticker_symbol"]: int(row["company_id"]) for row in existing.data or []}
+    ticker_map = {row["ticker_symbol"]: int(row["company_id"]) for row in existing.data or []}
 
-    for symbol in sorted(set(wanted) - set(mapping)):
+    mapping: dict[str, int] = {}
+    for symbol in sorted(wanted):
+        # The security master takes precedence over a raw ticker match: a stale
+        # duplicate company row must not win over the real listing identity.
+        resolved = _resolve_existing_company(symbol, wanted[symbol].get("exchange"))
+        if resolved is not None:
+            mapping[symbol] = resolved
+            continue
+        if symbol in ticker_map:
+            mapping[symbol] = ticker_map[symbol]
+            continue
+
+        exchange = _canonical_exchange(wanted[symbol].get("exchange")) or "UNKNOWN"
         payload = {
             "ticker_symbol": symbol,
             "company_name": symbol,
-            "exchange": wanted[symbol].get("exchange") or "UNKNOWN",
+            "exchange": exchange,
             "currency": wanted[symbol].get("currency") or "USD",
         }
         try:
@@ -1352,7 +1446,7 @@ def execute_sync_run(sync_run_id: int, *, client: SnapTradeClient | None = None)
             f"connection {broker_account['connection_id']} not found"
         )
     if int(connection.data[0]["user_id"]) != resolved_owner:
-        raise SnapTradeConfigError(
+        raise SnapTradeOwnershipError(
             "sync run belongs to a connection outside the configured Personal owner"
         )
 
@@ -1400,13 +1494,24 @@ def sync_all(
         if connection_id is not None:
             scoped = (
                 supabase.table("portfolio_brokerage_connections")
-                .select("snaptrade_authorization_id")
+                .select("snaptrade_authorization_id, user_id")
                 .eq("connection_id", connection_id)
                 .limit(1)
                 .execute()
             )
             if not scoped.data:
                 raise SnapTradeConfigError(f"connection {connection_id} not found")
+            if int(scoped.data[0]["user_id"]) != owner:
+                # Out of scope, not a failure: never map another user's
+                # authorization into the configured owner's portfolio.
+                logger.warning(
+                    "Skipping sync for connection %s: owned by user %s, not the "
+                    "configured owner %s",
+                    connection_id, scoped.data[0]["user_id"], owner,
+                )
+                summary.warnings.append("connection_out_of_scope")
+                summary.status = "partial"
+                return summary.as_dict()
             authorization_id = scoped.data[0]["snaptrade_authorization_id"]
 
         mapping = map_snaptrade_accounts(

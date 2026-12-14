@@ -18,6 +18,22 @@ from shared.time_utils import now_iso, now_utc
 logger = logging.getLogger(__name__)
 
 
+def _payout_pct(value: Any) -> float | None:
+    """Normalise a stored payout ratio to a percentage.
+
+    ``cash_dividend_payout_ratio`` is a fraction in some rows (0.56) and already
+    a percentage in others (56.0); both must produce 56.0% before it is displayed
+    or converted to a safety score.
+    """
+    if value is None:
+        return None
+    try:
+        ratio = float(value)
+    except (TypeError, ValueError):
+        return None
+    return round(ratio * 100 if abs(ratio) <= 1 else ratio, 4)
+
+
 class DividendDashboardService:
     """Portfolio-level dividend dashboard aggregation.
 
@@ -107,9 +123,9 @@ class DividendDashboardService:
             # Weighted-average safety (read from composite_score in dividend_metrics,
             # which maps to DividendAnalysisService._compute_safety().composite_score)
             if cid and metrics:
-                payout = metrics.get("cash_dividend_payout_ratio")
+                payout = _payout_pct(metrics.get("cash_dividend_payout_ratio"))
                 if payout is not None and fwd_income > 0:
-                    safety_values.append((fwd_income, max(0, 100 - float(payout))))
+                    safety_values.append((fwd_income, max(0, 100 - payout)))
 
         # ── Compute summary aggregates ──────────────────────────────────────
         portfolio_growth_5yr = self._weighted_avg(growth_values)
@@ -312,17 +328,17 @@ class DividendDashboardService:
             trailing = trailing_by_symbol.get(symbol, 0.0)
             metrics = metrics_by_cid.get(cid) if cid else None
 
-            current_yield = None
-            if dps and h.get("market_value") and float(h["market_value"]) > 0:
-                current_yield = round(dps * 4 / float(h["market_value"]) * 100, 2)
+            market_value = float(h.get("market_value") or 0)
+            current_yield = (
+                round(fwd_income / market_value * 100, 2)
+                if fwd_income > 0 and market_value > 0
+                else None
+            )
 
             forward_yoc = round(fwd_income / cost * 100, 2) if dps > 0 and cost > 0 else None
 
-            payout_ratio = None
-            if metrics:
-                pr = metrics.get("cash_dividend_payout_ratio")
-                if pr is not None:
-                    payout_ratio = round(float(pr), 2)
+            payout_pct = _payout_pct(metrics.get("cash_dividend_payout_ratio")) if metrics else None
+            payout_ratio = round(payout_pct, 2) if payout_pct is not None else None
 
             increase_streak = None
             if metrics:
@@ -330,11 +346,7 @@ class DividendDashboardService:
                 if streak is not None:
                     increase_streak = int(streak)
 
-            safety_score = None
-            if metrics:
-                pr = metrics.get("cash_dividend_payout_ratio")
-                if pr is not None:
-                    safety_score = round(max(0, 100 - float(pr)), 1)
+            safety_score = round(max(0, 100 - payout_pct), 1) if payout_pct is not None else None
 
             next_event = None
             event = upcoming_by_cid.get(cid) if cid else None
@@ -478,13 +490,17 @@ class DividendDashboardService:
         quality_metrics = None
         if metrics_rows and company_ids:
             m = metrics_rows[0]
-            payout = m.get("cash_dividend_payout_ratio")
+            payout_pct = _payout_pct(m.get("cash_dividend_payout_ratio"))
             growth = m.get("dividend_growth_rate_5yr")
             streak = m.get("consecutive_years_paid")
-            current_yield_val = round(float(dps) * 4 / total_market_value * 100, 2) if dps > 0 and total_market_value > 0 else None
+            current_yield_val = (
+                round(fwd_income / total_market_value * 100, 2)
+                if fwd_income > 0 and total_market_value > 0
+                else None
+            )
             quality_metrics = {
-                "safety_score": round(max(0, 100 - float(payout)), 1) if payout is not None else None,
-                "payout_ratio": round(float(payout), 2) if payout is not None else None,
+                "safety_score": round(max(0, 100 - payout_pct), 1) if payout_pct is not None else None,
+                "payout_ratio": round(payout_pct, 2) if payout_pct is not None else None,
                 "growth_5yr": round(float(growth), 2) if growth is not None else None,
                 "increase_streak": int(streak) if streak is not None else None,
                 "current_yield": current_yield_val,

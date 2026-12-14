@@ -9,9 +9,11 @@
 
 'use client';
 
-import { ArrowLeftRight, GitMerge, Loader2, X } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeftRight, ChevronDown, GitMerge, Link2, Loader2, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { useAccountLinks } from '../hooks/usePortfolio';
 import type { AccountLink, AccountLinkSide } from '../types/portfolio.types';
 
@@ -157,13 +159,13 @@ function ConfirmedLink({
             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2"
             data-testid="account-link-confirmed"
         >
-            <div className="min-w-0 text-xs text-white/50">
-                <span className="text-white/75">{sideLabel(showing, link)}</span>
-                <span className="text-white/30"> is shown · </span>
-                <span className="line-through decoration-white/20">
+            <div className="min-w-0 text-xs text-white/70">
+                <span className="text-white/90">{sideLabel(showing, link)}</span>
+                <span className="text-white/50"> is shown · </span>
+                <span className="line-through decoration-white/30">
                     {sideLabel(other, link)}
                 </span>
-                <span className="text-white/30"> is kept for history</span>
+                <span className="text-white/50"> is kept for history</span>
             </div>
             <div className="flex items-center gap-2">
                 <Badge
@@ -176,7 +178,7 @@ function ConfirmedLink({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="h-7 px-2 text-[11px] text-white/40 hover:text-white/80"
+                    className="h-7 px-2 text-[11px] text-white/60 hover:text-white/90"
                     disabled={busy}
                     onClick={() => onSwitch(other)}
                     data-testid="account-link-switch-source"
@@ -191,6 +193,7 @@ function ConfirmedLink({
 
 export function AccountLinkReconciler() {
     const { links, confirm, reject, setPrimary } = useAccountLinks();
+    const [showConfirmed, setShowConfirmed] = useState(false);
 
     if (links.isLoading || links.isError) return null;
 
@@ -213,20 +216,57 @@ export function AccountLinkReconciler() {
                 />
             ))}
             {confirmed.length > 0 && (
-                <div className="space-y-2">
-                    {confirmed.map((link) => (
-                        <ConfirmedLink
-                            key={link.link_id}
-                            link={link}
-                            busy={setPrimary.isPending}
-                            onSwitch={(side) =>
-                                setPrimary.mutate({
-                                    linkId: link.link_id,
-                                    primarySide: side,
-                                })
-                            }
-                        />
-                    ))}
+                <div className="rounded-lg border border-white/5 bg-white/[0.02]">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        className="flex h-auto w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-white/[0.04]"
+                        aria-expanded={showConfirmed}
+                        aria-controls="confirmed-account-links"
+                        aria-label={`${confirmed.length} CSV account${
+                            confirmed.length === 1 ? '' : 's'
+                        } linked to live history. Review`}
+                        onClick={() => setShowConfirmed((open) => !open)}
+                    >
+                        <span className="flex min-w-0 flex-1 items-center gap-2 text-xs text-white/70">
+                            <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span className="truncate">
+                                {confirmed.length} CSV account
+                                {confirmed.length === 1 ? '' : 's'} linked
+                                <span className="hidden sm:inline"> to live history</span>
+                            </span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-white/60">
+                            Review
+                            <ChevronDown
+                                className={cn(
+                                    'h-3.5 w-3.5 transition-transform',
+                                    showConfirmed && 'rotate-180'
+                                )}
+                                aria-hidden="true"
+                            />
+                        </span>
+                    </Button>
+                    {showConfirmed && (
+                        <div
+                            id="confirmed-account-links"
+                            className="space-y-2 border-t border-white/5 p-2"
+                        >
+                            {confirmed.map((link) => (
+                                <ConfirmedLink
+                                    key={link.link_id}
+                                    link={link}
+                                    busy={setPrimary.isPending}
+                                    onSwitch={(side) =>
+                                        setPrimary.mutate({
+                                            linkId: link.link_id,
+                                            primarySide: side,
+                                        })
+                                    }
+                                />
+                            ))}
+                        </div>
+                    )}
                 </div>
             )}
         </div>

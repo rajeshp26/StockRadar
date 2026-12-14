@@ -181,10 +181,10 @@ test.describe('Portfolio Page — Summary Cards', () => {
     const gainLossCard = getKpiCard(page, 'Total Gain/Loss');
     await expect(gainLossCard).toBeVisible();
 
-    // The value should be either green (positive) or red (negative) colored
+    // The value must use the semantic financial tokens, not a literal green/red class
     const valueElement = getKpiCardValue(gainLossCard);
     const classAttr = await valueElement.getAttribute('class');
-    expect(classAttr).toMatch(/text-(green|red)-/);
+    expect(classAttr).toMatch(/text-financial-(up|down)/);
   });
 
   test('PD-E2E-12: Total Dividends shows formatted value or — when null', async ({ page }) => {

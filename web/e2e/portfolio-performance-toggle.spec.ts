@@ -90,7 +90,7 @@ async function mockPortfolioApis(page: Page) {
 }
 
 function perfPanel(page: Page) {
-  return page.locator('.glass-panel', { hasText: 'Portfolio Performance' });
+  return page.locator('div.panel-solid', { hasText: 'Portfolio Performance' }).first();
 }
 
 async function capturePanelEvidence(page: Page, name: string) {
@@ -110,10 +110,11 @@ test.describe('Portfolio performance chart — Trend | Bar view toggle', () => {
     const panel = perfPanel(page);
     await ensurePerformanceChartMounted(page);
 
-    // ── Default variant is Trend: recharts Area series render ──────────────
+    // ── Default variant is Trend: portfolio Area + net-deposit Line ─────────
     await expect(panel.locator('.recharts-area-curve').first()).toBeVisible({ timeout: 10000 });
-    const trendCurves = await panel.locator('.recharts-area-curve').count();
-    expect(trendCurves).toBe(2); // portfolio + netDeposits
+    const trendAreas = await panel.locator('.recharts-area-curve').count();
+    expect(trendAreas).toBe(1); // portfolio
+    expect(await panel.locator('.recharts-line-curve').count()).toBeGreaterThanOrEqual(1); // net deposits
     const trendBars = await panel.locator('.recharts-bar-rectangle').count();
     expect(trendBars).toBe(0);
     await capturePanelEvidence(page, 'trend-default');

@@ -19,9 +19,17 @@ _EXCHANGE_ALIASES: Final[dict[str, str]] = {
     "TSX": "TSX",
     "TO": "TSX",
     "XTSE": "TSX",
+    "TORONTO": "TSX",
     "T": "TSX",
     "NEO": "NEO",
     "NE": "NEO",
+    "XNEO": "NEO",
+    "TSXV": "TSXV",
+    "V": "TSXV",
+    "VAN": "TSXV",
+    "XTSX": "TSXV",
+    "TSX-V": "TSXV",
+    "VENTURE": "TSXV",
     "NMS": "NMS",
     "NAS": "NMS",
     "NASDAQ": "NMS",  # yfinance exchDisp display name -> canonical catalog code
@@ -179,6 +187,27 @@ def provider_symbol_for(symbol: str, exchange: str) -> str:
     if "." in symbol:
         return symbol
     return f"{symbol}{_PROVIDER_SUFFIX.get(exchange, '')}"
+
+
+_HYPHENATED_VENUE_RE: Final = re.compile(r"-(TO|V|NE)$", re.IGNORECASE)
+
+
+def provider_lookup_symbol(symbol: str, exchange: str | None = None) -> str:
+    """Return the yfinance form of a stored ticker.
+
+    ``ENB-TO`` is the stored form (fingerprint-stable); ``ENB.TO`` is what the
+    provider understands. This is the inverse of ``stored_symbol`` and must be
+    applied at the provider boundary, never to the stored value.
+    """
+    provider = _HYPHENATED_VENUE_RE.sub(
+        lambda m: "." + m.group(1).upper(), str(symbol or "").strip().upper()
+    )
+    canonical = _EXCHANGE_ALIASES.get(str(exchange or "").upper(), str(exchange or "").upper())
+    if canonical and canonical in _PROVIDER_SUFFIX:
+        suffix = _PROVIDER_SUFFIX[canonical]
+        if not provider.endswith(suffix):
+            provider += suffix
+    return provider
 
 
 def currency_for(exchange: str) -> str:

@@ -208,6 +208,18 @@ class TestWorkerMain:
 
 
 class TestHandlerFunctions:
+    @pytest.fixture(autouse=True)
+    def fake_company_lock(self):
+        """The handler holds a distributed lock; tests must not touch the DB."""
+        fake = MagicMock()
+        fake.acquire_company_lock = AsyncMock(return_value=True)
+        fake.release_company_lock = AsyncMock(return_value=None)
+        with patch(
+            "infrastructure.repositories.financial_repository.SupabaseFinancialRepository",
+            return_value=fake,
+        ):
+            yield fake
+
     async def test_handle_company_refresh_market_data(self, mock_db_env):
         from scheduler_worker import handle_company_refresh
 

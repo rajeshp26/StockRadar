@@ -16,7 +16,8 @@ Two layers are covered separately:
   miss and a fingerprint mismatch all produce identical dollars.
 """
 from datetime import date, timedelta
-from unittest.mock import AsyncMock, MagicMock, patch
+from typing import ClassVar
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -31,7 +32,6 @@ from application.services.benchmark_series_guard import (
     price_signature,
 )
 from application.services.portfolio_service import PortfolioService
-
 
 BENCHMARK_COMPANY_ID = 999
 
@@ -80,6 +80,14 @@ class FakeSeriesStore:
             computed_at=None,
             points=pts,
             is_empty=not pts,
+        )
+
+    def replace_series(self, account_key, symbol, points, inception_date,
+                       initial_value, fingerprint, last_mark_date):
+        self.points = []
+        return self.upsert_points(
+            account_key, symbol, points, inception_date, initial_value,
+            fingerprint, last_mark_date,
         )
 
     def upsert_points(self, account_key, symbol, points, inception_date,
@@ -158,7 +166,7 @@ class TestGuardDecisions:
 # ── Fingerprint: sensitivity to the changes that move a dollar ───────────────
 
 class TestFingerprint:
-    BASE = dict(
+    BASE: ClassVar[dict] = dict(
         account_key="7,8,9", symbol="SPY", inception_date=date(2022, 1, 3),
         initial_value=50_000.0,
         cashflows=[{"date": date(2022, 1, 3), "amount": 1_000.0}],
@@ -469,6 +477,7 @@ class TestMaterialisedPathEquivalence:
 
         broken = MagicMock()
         broken.get_series.side_effect = Exception("relation does not exist")
+        broken.replace_series.side_effect = Exception("relation does not exist")
         broken.upsert_points.side_effect = Exception("relation does not exist")
 
         with (

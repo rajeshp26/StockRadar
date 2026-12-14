@@ -46,6 +46,22 @@
     --chart-4: 280 65% 65%;   /* violet  */
     --chart-5: 355 80% 65%;   /* rose    */
 
+    /* ── Allocation categorical palette ─────────────────────── */
+    /* 400-level hues keep contrast on the near-black canvas.   */
+    --alloc-swatch-0:  #818cf8;  /* indigo  */
+    --alloc-swatch-1:  #34d399;  /* emerald */
+    --alloc-swatch-2:  #fbbf24;  /* amber   */
+    --alloc-swatch-3:  #fb7185;  /* rose    */
+    --alloc-swatch-4:  #22d3ee;  /* cyan    */
+    --alloc-swatch-5:  #a78bfa;  /* violet  */
+    --alloc-swatch-6:  #a3e635;  /* lime    */
+    --alloc-swatch-7:  #fb923c;  /* orange  */
+    --alloc-swatch-8:  #f472b6;  /* pink    */
+    --alloc-swatch-9:  #2dd4bf;  /* teal    */
+    --alloc-swatch-10: #60a5fa;  /* blue    */
+    --alloc-swatch-11: #94a3b8;  /* slate   */
+    --alloc-unclassified: #94a3b8;
+
     /* ── Glass surface raw values (for use in CSS only) ─────── */
     --glass-0:        rgba(255,255,255,0.02);
     --glass-1:        rgba(255,255,255,0.05);
@@ -141,6 +157,16 @@
     overflow: hidden;
   }
 
+  /* Solid content surface — the default for card grids and data panels.
+     Glass is budgeted: header + one content surface. */
+  .panel-solid {
+    background: var(--au-bg-elevated);
+    border: 1px solid var(--au-border);
+    border-radius: 1rem;
+    position: relative;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
   /* Top-edge highlight — simulates light hitting glass from above */
   .glass-panel::before {
     content: '';
@@ -181,6 +207,15 @@
     box-shadow:    0 1px 0 rgba(255,255,255,0.04);
     backdrop-filter: blur(24px) saturate(180%);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
+  }
+
+  /* Inactive header links need AA contrast; the active link keeps its white state. */
+  .glass-nav nav a:not([aria-current="page"]) {
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .glass-nav nav a:not([aria-current="page"]):hover {
+    color: rgba(255, 255, 255, 0.9);
   }
 
   /* ── Glass input ───────────────────────────────────────── */
@@ -279,6 +314,14 @@
     box-shadow:    0 2px 8px rgba(0,0,0,0.3);
   }
 
+  /* Five period chips must fit a 390px viewport without clipping. */
+  @media (max-width: 640px) {
+    .glass-segmented-item {
+      padding-left: 0.6rem;
+      padding-right: 0.6rem;
+    }
+  }
+
   /* ── Glow accents ──────────────────────────────────────── */
   .glow-indigo {
     box-shadow:
@@ -305,7 +348,7 @@
     font-weight:   800;
     letter-spacing:0.18em;
     text-transform:uppercase;
-    color:         rgba(255,255,255,0.30);
+    color:         rgba(255,255,255,0.55);
   }
 
   /* ── Stat block ────────────────────────────────────────── */
@@ -323,6 +366,36 @@
   .glass-stat:hover {
     border-color: var(--glass-border-hi);
   }
+
+  /* ── Allocation donut + swatches ────────────────────────── */
+  .alloc-slice {
+    transform-box: view-box;
+    transform-origin: 140px 140px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .allocation-swatch {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: var(--alloc-swatch-11);
+  }
+
+  .allocation-swatch[data-swatch="0"] { background: var(--alloc-swatch-0); }
+  .allocation-swatch[data-swatch="1"] { background: var(--alloc-swatch-1); }
+  .allocation-swatch[data-swatch="2"] { background: var(--alloc-swatch-2); }
+  .allocation-swatch[data-swatch="3"] { background: var(--alloc-swatch-3); }
+  .allocation-swatch[data-swatch="4"] { background: var(--alloc-swatch-4); }
+  .allocation-swatch[data-swatch="5"] { background: var(--alloc-swatch-5); }
+  .allocation-swatch[data-swatch="6"] { background: var(--alloc-swatch-6); }
+  .allocation-swatch[data-swatch="7"] { background: var(--alloc-swatch-7); }
+  .allocation-swatch[data-swatch="8"] { background: var(--alloc-swatch-8); }
+  .allocation-swatch[data-swatch="9"] { background: var(--alloc-swatch-9); }
+  .allocation-swatch[data-swatch="10"] { background: var(--alloc-swatch-10); }
+  .allocation-swatch[data-swatch="11"] { background: var(--alloc-swatch-11); }
+  .allocation-swatch[data-swatch="unclassified"] { background: var(--alloc-unclassified); }
 
   /* ── Divider ───────────────────────────────────────────── */
   .glass-divider {
@@ -417,13 +490,20 @@
 
   /* Popover, Dropdown */
   [role="menu"],
-  [role="listbox"],
+  [role="listbox"]:not(.benchmark-popover),
   [data-radix-select-content] {
     background:    rgba(12,15,28,0.95) !important;
     border:        1px solid var(--glass-border) !important;
     backdrop-filter: blur(20px) !important;
     border-radius: 1rem !important;
     box-shadow:    var(--glass-shadow-lg) !important;
+  }
+
+  /* Benchmark dropdown is a menu, not a glass surface. */
+  .benchmark-popover {
+    background: #0f1117 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 
   /* Input overrides */

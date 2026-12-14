@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useReducedMotion } from "motion/react";
 import {
   Area,
   Bar,
+  Cell,
   XAxis,
   YAxis,
   Tooltip,
@@ -13,20 +15,47 @@ import {
   ComposedChart,
   Legend,
 } from "recharts";
+import { Button } from "@/components/ui/button";
+import { formatCurrency } from "@/lib/currency";
 import { usePortfolioPerformance, useBenchmarks, useBenchmarkCompare } from "../hooks/usePortfolio";
 import { TimePeriodSelector } from "./TimePeriodSelector";
 import { ChartVariantToggle, type ChartVariant } from "./ChartVariantToggle";
 import { BenchmarkSelector } from "@/components/ui/benchmark-selector";
 import type { TimePeriod, BenchmarkCompareResponse } from "../types/portfolio.types";
-import { BENCHMARK_COLORS, FALLBACK_COLORS } from "@/lib/colors";
 import { getDateAxis, formatAxisTick } from "@/lib/chart-time-axis";
 import { formatAxisNumber } from "@/lib/compact-number";
 import { useChartWidth } from "@/lib/use-chart-width";
 
-export function PortfolioPerformanceChart({ accountIds }: { accountIds?: number[] }) {
+const BENCHMARK_LINE_COLORS = ["#22d3ee", "#a78bfa", "#f472b6", "#60a5fa", "#e879f9"];
+const NET_DEPOSITS_COLOR = "#94a3b8";
+
+function formatTooltipDate(value: string): string {
+  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+// Benchmark values are simulated in the same currency as the portfolio ("what
+// the same deposits would be worth"), so both series stay on one dollar axis.
+// No normalisation: switching the axis to percent would hide the deposits and
+// break the backend's direct-comparison contract.
+
+export function PortfolioPerformanceChart({
+  accountIds,
+  currency,
+}: {
+  accountIds?: number[];
+  currency?: string | null;
+}) {
+  const reduceMotion = useReducedMotion();
   const [period, setPeriod] = useState<TimePeriod>("1Y");
   const [chartVariant, setChartVariant] = useState<ChartVariant>("trend");
   const [selectedBenchmarks, setSelectedBenchmarks] = useState<string[]>([]);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const { ref: widthRef, width: chartWidth } = useChartWidth();
 
   const {
@@ -48,12 +77,24 @@ export function PortfolioPerformanceChart({ accountIds }: { accountIds?: number[
   const portfolioDates = (perf?.snapshots || []).map((s) => s.date).sort();
   const windowStart = portfolioDates[0];
   const windowEnd = portfolioDates[portfolioDates.length - 1];
-  const chartData = windowStart && windowEnd
+  const windowedData = windowStart && windowEnd
     ? chartDataRaw.filter((d) => {
         const ds = String(d.date);
         return ds >= windowStart && ds <= windowEnd;
       })
     : chartDataRaw;
+  // A benchmark whose series is flat or single-point has no usable history; plotting
+  // it would read as a real zero return. Hide it and say so instead.
+  const usableBenchmarks = selectedBenchmarks.filter((symbol) => {
+    const series = compareData?.benchmarks?.find((b) => b.symbol === symbol)?.data ?? [];
+    const values = series.map((point) => Number(point.value)).filter(Number.isFinite);
+    return values.length > 1 && new Set(values).size > 1;
+  });
+  const unusableBenchmarks = selectedBenchmarks.filter(
+    (symbol) => !usableBenchmarks.includes(symbol),
+  );
+  const showBenchmarks = usableBenchmarks.length > 0;
+  const chartData = windowedData;
   const dateAxis = getDateAxis(
     period,
     chartData.map((d) => String(d.date)),
@@ -61,24 +102,36 @@ export function PortfolioPerformanceChart({ accountIds }: { accountIds?: number[
   );
   const hasData =
     chartData.length > 1 &&
-    chartData.some((d) => (d.portfolio as number) > 0 || (d.netDeposits as number) > 0);
-  const showBenchmarks = selectedBenchmarks.length > 0;
+    chartData.some((d) => {
+      const portfolio = d.portfolio;
+      return typeof portfolio === "number" && portfolio > 0;
+    });
+  const selectedRow = selectedIndex != null ? chartData[selectedIndex] : null;
+
+  useEffect(() => {
+    setSelectedIndex(null);
+  }, [period, chartVariant, selectedBenchmarks]);
 
   if (perfError) {
     return (
-      <div className="glass-panel p-6">
+      <div className="panel-solid p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-baseline gap-2">
-            <h3 className="text-sm font-black text-white/60 uppercase tracking-widest">
+            <h2 className="text-lg font-black tracking-tight text-white">
               Portfolio Performance
-            </h3>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">
+            </h2>
+            <span className="hidden text-[10px] font-bold uppercase tracking-widest text-white/50 sm:inline">
               End of Day
             </span>
+            {currency && (
+              <span className="text-[10px] font-bold uppercase tracking-widest text-white/50">
+                {currency}
+              </span>
+            )}
           </div>
         </div>
         <div className="h-[300px] md:h-[400px] flex items-center justify-center">
-          <p className="text-white/20 text-sm">Unable to load performance data</p>
+          <p className="text-white/60 text-sm">Unable to load performance data</p>
         </div>
       </div>
     );
@@ -86,10 +139,10 @@ export function PortfolioPerformanceChart({ accountIds }: { accountIds?: number[
 
   if (perfLoading) {
     return (
-      <div className="glass-panel p-6">
+      <div className="panel-solid p-6">
         <div className="flex items-center justify-between mb-4">
-          <div className="h-5 w-32 rounded bg-white/5 animate-pulse" />
-          <div className="h-8 w-64 rounded-full bg-white/5 animate-pulse" />
+          <div className="h-5 w-32 rounded bg-white/5 animate-pulse motion-reduce:animate-none" />
+          <div className="h-8 w-64 rounded-full bg-white/5 animate-pulse motion-reduce:animate-none" />
         </div>
         <div className="h-[300px] rounded-xl bg-white/[0.02]" />
       </div>
@@ -97,17 +150,20 @@ export function PortfolioPerformanceChart({ accountIds }: { accountIds?: number[
   }
 
   return (
-    <div className="glass-panel p-6 overflow-visible">
-      <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
-        <div className="flex items-baseline gap-2">
-          <h3 className="text-sm font-black text-white/60 uppercase tracking-widest">
+    <div className="panel-solid overflow-visible p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex w-full items-baseline gap-2 sm:w-auto">
+          <h2 className="text-lg font-black tracking-tight text-white">
             Portfolio Performance
-          </h3>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">
+          </h2>
+          <span className="hidden text-[10px] font-bold uppercase tracking-widest text-white/50 sm:inline">
             End of Day
           </span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-white/50">
+            {currency}
+          </span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
           <ChartVariantToggle value={chartVariant} onChange={setChartVariant} />
           <BenchmarkSelector
             benchmarks={benchmarks || []}
@@ -118,7 +174,9 @@ export function PortfolioPerformanceChart({ accountIds }: { accountIds?: number[
               )
             }
           />
-          <TimePeriodSelector value={period} onChange={setPeriod} />
+          <div className="no-scrollbar max-w-full overflow-x-auto">
+            <TimePeriodSelector value={period} onChange={setPeriod} />
+          </div>
         </div>
       </div>
 
@@ -137,16 +195,22 @@ export function PortfolioPerformanceChart({ accountIds }: { accountIds?: number[
       )}
       {perf?.data_quality_flag && perf.data_quality_flag !== "OK" && !perf.spike_detected && (
         <div className="mb-3 px-3 py-2 rounded-lg bg-white/[0.03] border border-white/[0.06]">
-          <p className="text-xs text-white/30">
+          <p className="text-xs text-white/60">
             Data quality: {perf.data_quality_flag.replace(/_/g, " ").toLowerCase()}
           </p>
         </div>
       )}
       {showBenchmarks && compareLoading && (
-        <div className="mb-2 text-xs text-white/30 italic">Loading benchmark data...</div>
+        <div className="mb-2 text-xs text-white/60 italic">Loading benchmark data...</div>
       )}
       {showBenchmarks && compareError && (
-        <div className="mb-2 text-xs text-red-400/60">Failed to load benchmark data</div>
+        <div className="mb-2 text-xs text-financial-down">Failed to load benchmark data</div>
+      )}
+      {unusableBenchmarks.length > 0 && !compareLoading && !compareError && (
+        <div className="mb-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-3 py-2 text-xs text-amber-300/80">
+          Benchmark history is unavailable for {unusableBenchmarks.join(', ')} in this period; the
+          line is hidden.
+        </div>
       )}
       <div ref={widthRef} className="h-[300px] md:h-[400px]">
         {hasData ? (
@@ -155,83 +219,131 @@ export function PortfolioPerformanceChart({ accountIds }: { accountIds?: number[
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
               <XAxis
                 dataKey="date"
-                tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 11 }}
+                tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 ticks={dateAxis.ticks}
                 tickFormatter={(val: string) => formatAxisTick(val, dateAxis.tickFormat)}
               />
               <YAxis
-                tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 11 }}
+                tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(val: number) => formatAxisNumber(val)}
               />
               <Tooltip
                 contentStyle={{
-                  background: "rgba(12,15,28,0.95)",
+                  background: "rgba(12,15,28,0.96)",
                   border: "1px solid rgba(255,255,255,0.1)",
                   borderRadius: "12px",
-                  backdropFilter: "blur(20px)",
+                  boxShadow: "0 12px 32px rgba(0,0,0,0.45)",
                 }}
-                labelStyle={{ color: "rgba(255,255,255,0.6)", fontSize: 12 }}
+                labelStyle={{ color: "rgba(255,255,255,0.7)", fontSize: 12 }}
                 itemStyle={{ fontSize: 13 }}
+                cursor={{
+                  stroke: "rgba(129,140,248,0.55)",
+                  strokeWidth: 1,
+                  strokeDasharray: "4 4",
+                }}
+                labelFormatter={(label) => formatTooltipDate(String(label))}
+                formatter={(value, name) => {
+                  const numeric = Number(value);
+                  if (name === "Portfolio Value" || name === "Net Deposits") {
+                    return [formatCurrency(numeric, currency), String(name)];
+                  }
+                  if (showBenchmarks && usableBenchmarks.includes(String(name))) {
+                    return [formatCurrency(numeric, currency), String(name)];
+                  }
+                  return [numeric.toLocaleString(undefined, { maximumFractionDigits: 2 }), String(name)];
+                }}
               />
-              {chartVariant === "trend"
-                ? [
-                    <Area
-                      key="area-portfolio"
-                      type="monotone"
-                      dataKey="portfolio"
-                      stroke="#818cf8"
-                      fill="#818cf8"
-                      fillOpacity={0.15}
-                      strokeWidth={2}
-                      name="Portfolio Value"
-                      dot={false}
-                    />,
-                    <Area
-                      key="area-netDeposits"
-                      type="monotone"
-                      dataKey="netDeposits"
-                      stroke="#34d399"
-                      fill="#34d399"
-                      fillOpacity={0.1}
-                      strokeWidth={2}
-                      name="Net Deposits"
-                      dot={false}
-                    />,
-                  ]
-                : [
-                    <Bar
-                      key="bar-portfolio"
-                      dataKey="portfolio"
-                      fill="#818cf8"
-                      fillOpacity={0.9}
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={32}
-                      name="Portfolio Value"
-                    />,
-                    <Bar
-                      key="bar-netDeposits"
-                      dataKey="netDeposits"
-                      fill="#34d399"
-                      fillOpacity={0.85}
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={32}
-                      name="Net Deposits"
-                    />,
-                  ]}
-              {selectedBenchmarks.map((sym, i) => (
+              {chartVariant === "trend" && (
+                <Area
+                  key="area-portfolio"
+                  type="monotone"
+                  dataKey="portfolio"
+                  stroke="#818cf8"
+                  fill="#818cf8"
+                  fillOpacity={0.15}
+                  strokeWidth={2}
+                  name="Portfolio Value"
+                  dot={false}
+                  isAnimationActive={!reduceMotion}
+                  animationDuration={450}
+                />
+              )}
+              {chartVariant === "trend" && (
+                <Line
+                  key="line-netDeposits"
+                  type="monotone"
+                  dataKey="netDeposits"
+                  stroke={NET_DEPOSITS_COLOR}
+                  strokeWidth={2}
+                  strokeDasharray="6 3"
+                  name="Net Deposits"
+                  dot={false}
+                  isAnimationActive={!reduceMotion}
+                  animationDuration={450}
+                />
+              )}
+              {chartVariant === "bar" && (
+                <Bar
+                  key="bar-portfolio"
+                  dataKey="portfolio"
+                  fill="#818cf8"
+                  fillOpacity={0.9}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={32}
+                  name="Portfolio Value"
+                  cursor="pointer"
+                  activeBar={{ fill: "#c7d2fe" }}
+                  onClick={(_data, index) => setSelectedIndex(index)}
+                  isAnimationActive={!reduceMotion}
+                  animationDuration={450}
+                >
+                  {chartData.map((row, index) => (
+                    <Cell
+                      key={String(row.date)}
+                      fill={selectedIndex === index ? "#a5b4fc" : "#818cf8"}
+                    />
+                  ))}
+                </Bar>
+              )}
+              {chartVariant === "bar" && (
+                <Bar
+                  key="bar-netDeposits"
+                  dataKey="netDeposits"
+                  fill={NET_DEPOSITS_COLOR}
+                  fillOpacity={0.85}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={32}
+                  name="Net Deposits"
+                  cursor="pointer"
+                  activeBar={{ fill: "#cbd5e1" }}
+                  onClick={(_data, index) => setSelectedIndex(index)}
+                  isAnimationActive={!reduceMotion}
+                  animationDuration={450}
+                >
+                  {chartData.map((row, index) => (
+                    <Cell
+                      key={String(row.date)}
+                      fill={selectedIndex === index ? "#cbd5e1" : NET_DEPOSITS_COLOR}
+                    />
+                  ))}
+                </Bar>
+              )}
+              {usableBenchmarks.map((sym, i) => (
                 <Line
                   key={sym}
                   type="monotone"
                   dataKey={sym}
-                  stroke={BENCHMARK_COLORS[sym] || FALLBACK_COLORS[i % FALLBACK_COLORS.length]}
+                  stroke={BENCHMARK_LINE_COLORS[i % BENCHMARK_LINE_COLORS.length]}
                   strokeWidth={2}
-                  strokeDasharray="6 3"
+                  strokeDasharray="2 3"
                   name={sym}
                   dot={false}
+                  isAnimationActive={!reduceMotion}
+                  animationDuration={450}
                 />
               ))}
               <Legend
@@ -244,7 +356,7 @@ export function PortfolioPerformanceChart({ accountIds }: { accountIds?: number[
           </ResponsiveContainer>
         ) : (
           <div className="flex h-full items-center justify-center">
-            <p className="text-white/20 text-sm">
+            <p className="text-white/60 text-sm">
               {!perf?.snapshots
                 ? "Unable to load performance data"
                 : chartData.length <= 1
@@ -254,15 +366,90 @@ export function PortfolioPerformanceChart({ accountIds }: { accountIds?: number[
           </div>
         )}
       </div>
+
+      {chartVariant === "bar" && selectedRow && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-indigo-400/20 bg-indigo-500/[0.06] px-3 py-2 text-xs">
+          <span className="font-bold text-white">{formatTooltipDate(String(selectedRow.date))}</span>
+          <span className="text-white/70">
+            Portfolio{" "}
+            {selectedRow.portfolio == null
+              ? "—"
+              : formatCurrency(Number(selectedRow.portfolio), currency)}
+          </span>
+          <span className="text-white/70">
+            Net deposits{" "}
+            {selectedRow.netDeposits == null
+              ? "—"
+              : formatCurrency(Number(selectedRow.netDeposits), currency)}
+          </span>
+          {showBenchmarks &&
+            usableBenchmarks.map((sym) => (
+              <span key={sym} className="text-white/70">
+                {sym}{" "}
+                {selectedRow[sym] == null
+                  ? "—"
+                  : formatCurrency(Number(selectedRow[sym]), currency)}
+              </span>
+            ))}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="ml-auto h-auto px-1 text-[11px] text-white/50 hover:text-white"
+            onClick={() => setSelectedIndex(null)}
+          >
+            Clear
+          </Button>
+        </div>
+      )}
+
+      <table className="sr-only">
+        <caption>Portfolio performance data</caption>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Portfolio value</th>
+            <th>Net deposits</th>
+            {usableBenchmarks.map((sym) => (
+              <th key={sym}>{sym}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {chartData.map((row) => (
+            <tr key={String(row.date)}>
+              <td>{String(row.date)}</td>
+              <td>
+                {row.portfolio == null
+                  ? "—"
+                  : formatCurrency(Number(row.portfolio), currency)}
+              </td>
+              <td>
+                {row.netDeposits == null
+                  ? "—"
+                  : formatCurrency(Number(row.netDeposits), currency)}
+              </td>
+              {usableBenchmarks.map((sym) => (
+                <td key={sym}>
+                  {row[sym] == null
+                    ? "—"
+                    : formatCurrency(Number(row[sym]), currency)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
 function buildChartData(
   snapshots:
-    { date: string; value: number; cost_basis: number; net_deposits: number }[] | undefined,
+    | { date: string; value: number; cost_basis: number; net_deposits: number }[]
+    | undefined,
   compareData: BenchmarkCompareResponse | undefined,
-  selectedBenchmarks: string[]
+  selectedBenchmarks: string[],
 ): Record<string, unknown>[] {
   if (!snapshots || snapshots.length === 0) return [];
 

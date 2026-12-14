@@ -11,23 +11,34 @@ interface DividendsHoldingsSectionProps {
     isLoading: boolean;
     error: Error | null;
     accountIds?: number[];
+    format?: (value: number | null | undefined) => string;
+    accountNameById?: Map<number, string>;
+    accountTypeById?: Map<number, string>;
 }
 
-export function DividendsHoldingsSection({ data, isLoading, error, accountIds }: DividendsHoldingsSectionProps) {
+export function DividendsHoldingsSection({
+    data,
+    isLoading,
+    error,
+    accountIds,
+    format,
+    accountNameById,
+    accountTypeById,
+}: DividendsHoldingsSectionProps) {
     const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
 
     if (error) {
         return (
-            <div className="glass-panel p-8 relative overflow-hidden text-center">
+            <div className="panel-solid p-8 relative overflow-hidden text-center">
                 <AccentLine />
-                <p className="text-xs text-rose-400">Failed to load dividend holdings</p>
+                <p className="text-sm text-financial-down">Failed to load dividend holdings</p>
             </div>
         );
     }
 
     if (isLoading) {
         return (
-            <div className="glass-panel p-8 relative overflow-hidden">
+            <div className="panel-solid p-8 relative overflow-hidden">
                 <AccentLine />
                 <SectionHeader title="Holdings" subtitle="Dividend-paying positions" />
                 <div className="space-y-3">
@@ -41,20 +52,31 @@ export function DividendsHoldingsSection({ data, isLoading, error, accountIds }:
 
     if (!data || data.length === 0) {
         return (
-            <div className="glass-panel p-8 relative overflow-hidden text-center">
+            <div className="panel-solid p-8 relative overflow-hidden text-center">
                 <AccentLine />
                 <SectionHeader title="Holdings" subtitle="Dividend-paying positions" />
-                <p className="text-sm text-white/30 italic">No dividend holdings</p>
+                <p className="text-sm italic text-white/60">No dividend holdings</p>
             </div>
         );
     }
 
     return (
-        <div className="glass-panel p-8 relative overflow-hidden">
+        <div className="panel-solid p-5 sm:p-8 relative overflow-hidden">
             <AccentLine />
             <SectionHeader title="Holdings" subtitle="Dividend-paying positions" />
-            <DividendHoldingsTable data={data} onSelect={setSelectedSymbol} />
-            <DividendDetailDrawer symbol={selectedSymbol} accountIds={accountIds} onClose={() => setSelectedSymbol(null)} />
+            <DividendHoldingsTable
+                data={data}
+                onSelect={setSelectedSymbol}
+                format={format}
+                accountNameById={accountNameById}
+                accountTypeById={accountTypeById}
+            />
+            <DividendDetailDrawer
+                symbol={selectedSymbol}
+                accountIds={accountIds}
+                onClose={() => setSelectedSymbol(null)}
+                format={format}
+            />
         </div>
     );
 }

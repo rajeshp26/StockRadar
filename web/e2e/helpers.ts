@@ -64,7 +64,7 @@ export async function selectAccount(page: Page, accountName: string): Promise<vo
 export function getTotalValueCard(page: Page): Locator {
   return page
     .locator('div.glass-panel.rounded-lg.p-5')
-    .filter({ has: page.getByText('Total Value', { exact: true }) })
+    .filter({ has: page.getByText('Portfolio Value', { exact: true }) })
     .first();
 }
 
@@ -105,14 +105,11 @@ export async function getSummaryCardValue(page: Page, label: string): Promise<st
 }
 
 export function getPerformancePanel(page: Page): Locator {
-  return page
-    .locator('div.glass-panel.p-6')
-    .filter({ has: page.getByRole('heading', { name: 'Portfolio Performance' }) })
-    .first();
+  return page.locator('div.panel-solid', { hasText: 'Portfolio Performance' }).first();
 }
 
 export function getPerformanceHeading(page: Page): Locator {
-  return getPerformancePanel(page).getByRole('heading', { name: 'Portfolio Performance' });
+  return getPerformancePanel(page).getByText('Portfolio Performance', { exact: true }).first();
 }
 
 export async function waitForPerformancePanel(page: Page): Promise<void> {
@@ -126,8 +123,13 @@ export async function waitForPerformancePanel(page: Page): Promise<void> {
  * inner scroll container, which left IntersectionObserver untriggered earlier.
  */
 export async function ensurePerformanceChartMounted(page: Page): Promise<void> {
-  await page.locator('div[class*="min-h-[200px]"]').first().scrollIntoViewIfNeeded();
-  await expect(getPerformanceHeading(page)).toBeVisible({ timeout: 20000 });
+  const heading = getPerformanceHeading(page);
+  for (let i = 0; i < 12; i++) {
+    if (await heading.count()) break;
+    await page.evaluate(() => window.scrollBy(0, 400));
+    await page.waitForTimeout(250);
+  }
+  await expect(heading).toBeVisible({ timeout: 20000 });
   await expect
     .poll(
       async () => (await page.locator('.recharts-surface').count()) > 0,

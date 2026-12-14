@@ -296,9 +296,14 @@ class MarketDataRefreshScheduler:
             companies = []
         # Never enqueue company_refresh jobs for delisted/renamed symbols —
         # they 404 on the provider and would only spin retries.
+        max_failures = getattr(self, "max_price_failures", 10)
         companies = [
             c for c in (companies or [])
             if (c.get("ticker_symbol") or "").upper() not in self.skipped_symbols
+            # The v2 loop excluded companies that had failed repeatedly; the v3
+            # planner did not, so a symbol that 404s on the provider was planned
+            # (and logged) on every cycle forever.
+            and (c.get("consecutive_price_failures") or 0) < max_failures
         ]
         jobs = []
         for c in companies or []:

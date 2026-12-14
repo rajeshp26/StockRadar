@@ -13,6 +13,11 @@ vi.mock("@/features/portfolio/hooks/usePortfolio", () => ({
     useDividendHoldings: (...args: any[]) => mockUseDividendHoldings(...args),
     useAllDividends: (...args: any[]) => mockUseAllDividends(...args),
     useDividendHoldingDetail: (...args: any[]) => mockUseDividendHoldingDetail(...args),
+    usePortfolioAccounts: () => ({
+        data: [{ account_id: 1, account_name: 'TFSA', account_type: 'TFSA' }],
+        isLoading: false,
+        error: null,
+    }),
 }));
 
 import { DividendsTab } from "@/features/portfolio/components/DividendsTab";
@@ -78,7 +83,7 @@ describe("DividendsTab", () => {
 
     it("renders sector chart section", () => {
         render(<DividendsTab accountIds={[1]} />);
-        expect(screen.getByText("Income by Sector")).toBeInTheDocument();
+        expect(screen.getByText("Income by sector")).toBeInTheDocument();
     });
 
     it("renders upcoming ex-dates section", () => {
@@ -96,6 +101,7 @@ describe("DividendsTab", () => {
         render(<DividendsTab accountIds={[1]} />);
         expect(screen.getByText("Summary")).toBeInTheDocument();
         expect(screen.getByText("Trend")).toBeInTheDocument();
+        expect(screen.getAllByText("Sector").length).toBeGreaterThan(0);
         expect(screen.getByText("Upcoming")).toBeInTheDocument();
         expect(screen.getAllByText("Holdings").length).toBeGreaterThanOrEqual(1);
     });

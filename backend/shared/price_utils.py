@@ -13,10 +13,24 @@ STALE_THRESHOLD_MIN = 5
 def get_cdr_maps_for_companies(
     supabase_client,
     company_ids: Iterable[int],
+    account_ids: Iterable[int] | None = None,
 ) -> tuple[dict[int, float], set]:
+    """CDR ratios and CDR-classified companies, scoped to one owner's accounts.
+
+    Classification must not depend on who else holds the company in the same
+    database: test/e2e users share these tables. When ``account_ids`` is not
+    given, the configured Personal owner's accounts are used; an empty scope
+    falls back to the previous global scan (no owner configured).
+    """
     ids = list({int(c) for c in company_ids})
     if not ids:
         return {}, set()
+
+    if account_ids is None:
+        from shared.owner_scope import owner_account_ids
+
+        account_ids = owner_account_ids(supabase_client)
+    scope = [int(a) for a in account_ids] if account_ids else []
 
     comp = (
         supabase_client.table("companies")
@@ -32,13 +46,14 @@ def get_cdr_maps_for_companies(
     if not ratios:
         return {}, set()
 
-    hold = (
+    hold_query = (
         supabase_client.table("portfolio_holdings")
         .select("company_id, exchange_override")
         .in_("company_id", list(ratios.keys()))
-        .execute()
     )
-    rows = hold.data or []
+    if scope:
+        hold_query = hold_query.in_("account_id", scope)
+    rows = hold_query.execute().data or []
     total_by_cid: dict[int, int] = {}
     tor_by_cid: dict[int, int] = {}
     for r in rows:
@@ -102,6 +117,7 @@ def build_price_snapshot(
     supabase_client,
     company_ids: list[int],
     source: str = "db_cached",
+    account_ids: Iterable[int] | None = None,
 ) -> dict[int, dict[str, Any]]:
     if not company_ids:
         return {}
@@ -114,7 +130,9 @@ def build_price_snapshot(
     )
     md_map = {r["company_id"]: r for r in (md_res.data or [])}
 
-    cdr_ratios, tor_cids = get_cdr_maps_for_companies(supabase_client, company_ids)
+    cdr_ratios, tor_cids = get_cdr_maps_for_companies(
+        supabase_client, company_ids, account_ids
+    )
 
     result: dict[int, dict[str, Any]] = {}
 

@@ -32,6 +32,7 @@ from services.snaptrade.jobs import (
     enqueue_snaptrade_sync,
 )
 from services.snaptrade.sync import (
+    SnapTradeOwnershipError,
     execute_sync_run,
     map_snaptrade_accounts,
     refresh_connection_status,
@@ -87,6 +88,20 @@ def _run_sync(job: dict[str, Any]) -> dict[str, Any]:
 
     try:
         result = execute_sync_run(sync_run_id)
+    except SnapTradeOwnershipError as exc:
+        # Ownership is a scope decision, not a transient failure. Retrying can
+        # never succeed, so record the run outcome and return a skipped result:
+        # the job succeeds and the dead-letter queue stays meaningful.
+        _fail_run(sync_run_id, str(exc))
+        logger.warning(
+            "Sync run %s skipped: broker account %s is outside the configured owner",
+            sync_run_id, broker_account_id,
+        )
+        return {
+            "sync_run_id": sync_run_id,
+            "status": "skipped",
+            "reason": "connection_belongs_to_another_user",
+        }
     except Exception as exc:
         # The run row is persisted before the job so the API can poll it. A
         # failure *before* ``_sync_account`` starts (vendor account read, owner
